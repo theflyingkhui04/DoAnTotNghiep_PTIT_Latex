@@ -27,7 +27,13 @@ Một số nội dung nằm ngoài phạm vi. Đồ án không cải thiện ch�
 
 \section*{Phương pháp thực hiện}
 
-Đồ án kết hợp nghiên cứu lý thuyết, phát triển hệ thống và thực nghiệm. Về lý thuyết, nhóm khảo sát các công trình về giải mã suy đoán và xây dựng mô hình chi phí để phân tích điều kiện có lợi của kỹ thuật này. Về phát triển, hệ thống được thiết kế phân tầng để logic quyết định tách khỏi vLLM và kiểm thử được trên CPU; quá trình phát triển chia theo các mốc, mỗi quyết định thiết kế quan trọng được ghi lại cùng lý do. Về thực nghiệm, nhóm dùng các workload cố định input, quét theo mức đồng thời, lặp lại mỗi ô năm lần và báo cáo trung vị; các làn được so sánh trong cùng một container GPU để loại bỏ chênh lệch giữa các máy; tính lossless được kiểm tra bằng so khớp từng token, và các sai khác được truy nguyên bằng phân tích logprob. Mọi số liệu được lưu kèm phiên bản mã nguồn và mã băm dữ liệu để có thể truy ngược.
+Đồ án kết hợp ba phương pháp: nghiên cứu lý thuyết, phát triển hệ thống và đánh giá thực nghiệm.
+
+Về lý thuyết, nhóm khảo sát các cơ chế giải mã suy đoán và xây dựng mô hình chi phí nhằm phân tích điều kiện để kỹ thuật này mang lại lợi ích theo tỉ lệ chấp nhận token nháp, kích thước batch và đặc trưng phần cứng GPU.
+
+Về phát triển hệ thống, FlexSDS được thiết kế theo kiến trúc phân tầng, tách biệt phần logic điều khiển ngân sách nháp khỏi nhân suy luận vLLM để có thể kiểm thử đơn vị độc lập trên CPU trước khi tích hợp lên GPU. Hệ thống được xây dựng và cải tiến theo từng vòng lặp dựa trên dữ liệu đo đạc thực tế.
+
+Về thực nghiệm, hệ thống được đánh giá trên các bài toán trích xuất và xử lý hoá đơn tiếng Việt với tập đầu vào cố định, khảo sát qua nhiều mức yêu cầu đồng thời và nhiều dòng GPU khác nhau (NVIDIA T4, A10 và A100). Mỗi cấu hình đo được khởi động trước, lặp lại năm lần và báo cáo giá trị trung vị nhằm giảm nhiễu ngẫu nhiên; trong các chiến dịch so sánh tốc độ chính, các chế độ giải mã (giải mã thường, ngân sách nháp cố định và ngân sách nháp thích ứng) được chạy trên cùng một container GPU để loại bỏ chênh lệch giữa các máy chủ vật lý. Tính bảo toàn đầu ra được kiểm tra bằng so khớp chuỗi token và phân tích phân phối xác suất đầu ra tại các vị trí sai khác do sai số số học, đồng thời đối chiếu trực tiếp bằng độ chính xác trích xuất các trường thông tin hoá đơn. Các kết quả đo được lưu trữ kèm thông tin phiên bản và mã kiểm tra dữ liệu để đảm bảo khả năng tái lập.
 
 \section*{Đóng góp của đồ án}
 
