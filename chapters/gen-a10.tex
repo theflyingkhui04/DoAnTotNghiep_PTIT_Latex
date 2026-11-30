@@ -1,0 +1,32 @@
+\begin{table}[htbp]
+\centering
+\caption{Kết quả chiến dịch \texttt{flexsds-fast-a10-2611b} trên một GPU NVIDIA A10}
+\label{tab:a10}
+\small
+\begin{tabular}{@{}llrrrrr@{}}
+\toprule
+\textbf{W} & \textbf{Đại lượng} & $c=1$ & $c=8$ & $c=32$ & $\bar\alpha$ & $\bar\tau$ \\
+\midrule
+W1 & TPOT \texttt{vanilla} (ms) & 17{,}86 & 20{,}97 & 27{,}06 & & \\
+ & TPOT \texttt{static} ($K=3$) (ms) & 9{,}64 & 17{,}04 & 46{,}56 & 0{,}41 & 2{,}12 \\
+ & Tăng tốc \texttt{static} ($K=3$) & 1{,}85 & 1{,}23 & \textbf{0{,}58} & & \\
+ & TPOT \texttt{adaptive} (ms) & 10{,}53 & 18{,}46 & 31{,}47 & 0{,}42 & 2{,}04 \\
+ & Tăng tốc \texttt{adaptive} & 1{,}70 & 1{,}14 & \textbf{0{,}86} & & \\
+\midrule
+W2 & TPOT \texttt{vanilla} (ms) & 16{,}49 & 22{,}28 & 30{,}87 & & \\
+ & TPOT \texttt{static} ($K=3$) (ms) & 11{,}97 & 17{,}81 & 39{,}19 & 0{,}26 & 1{,}79 \\
+ & Tăng tốc \texttt{static} ($K=3$) & 1{,}38 & 1{,}25 & \textbf{0{,}79} & & \\
+ & TPOT \texttt{adaptive} (ms) & 12{,}20 & 18{,}30 & 35{,}36 & 0{,}33 & 1{,}65 \\
+ & Tăng tốc \texttt{adaptive} & 1{,}35 & 1{,}22 & \textbf{0{,}87} & & \\
+\midrule
+W3 & TPOT \texttt{vanilla} (ms) & 16{,}21 & 16{,}80 & 17{,}64 & & \\
+ & TPOT \texttt{static} ($K=3$) (ms) & 11{,}16 & 11{,}89 & 26{,}84 & 0{,}26 & 1{,}78 \\
+ & Tăng tốc \texttt{static} ($K=3$) & 1{,}45 & 1{,}41 & \textbf{0{,}66} & & \\
+ & TPOT \texttt{adaptive} (ms) & 12{,}27 & 13{,}61 & 23{,}32 & 0{,}35 & 1{,}60 \\
+ & Tăng tốc \texttt{adaptive} & 1{,}32 & 1{,}23 & \textbf{0{,}76} & & \\
+\bottomrule
+\end{tabular}
+
+\vspace{2pt}
+{\footnotesize Mỗi ô 160 yêu cầu (5 lần lặp $\times$ 32 yêu cầu, sau 3 yêu cầu khởi động); TPOT là trung vị; tăng tốc theo TPOT so với \texttt{vanilla} cùng container, cùng workload, cùng mức đồng thời; giá trị nhỏ hơn 1 in đậm. $\bar\alpha$, $\bar\tau$: trung bình qua ba mức đồng thời. Nguồn: \path{experiments/results/flexsds_bench_flexsds-fast-a10-2611b_summary.json}.}
+\end{table}

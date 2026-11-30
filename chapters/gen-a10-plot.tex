@@ -1,0 +1,29 @@
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=3 by 1, horizontal sep=8mm, y descriptions at=edge left},
+  width=0.37\linewidth, height=48mm, xmode=log, log basis x=2, xtick={1,8,32},
+  xticklabels={1,8,32}, ymin=0.4, ymax=2.0, grid=major, grid style={gray!25},
+  xlabel={mức đồng thời $c$}, tick label style={font=\scriptsize}, label style={font=\footnotesize},
+  title style={font=\footnotesize}, legend style={font=\scriptsize}]
+\nextgroupplot[title={W1}, ylabel={hệ số tăng tốc}]
+\addplot[black, dashed, domain=1:32, samples=2, forget plot] {1};
+\addplot[green!50!black, mark=*, mark size=1.6pt] coordinates {(1,1.853) (8,1.231) (32,0.581)};
+\addplot[red, mark=triangle*, mark size=2pt] coordinates {(1,1.695) (8,1.136) (32,0.860)};
+\nextgroupplot[title={W2}]
+\addplot[black, dashed, domain=1:32, samples=2, forget plot] {1};
+\addplot[green!50!black, mark=*, mark size=1.6pt] coordinates {(1,1.378) (8,1.251) (32,0.788)};
+\addplot[red, mark=triangle*, mark size=2pt] coordinates {(1,1.352) (8,1.218) (32,0.873)};
+\nextgroupplot[title={W3}, legend to name=legfiga10]
+\addplot[black, dashed, domain=1:32, samples=2, forget plot] {1};
+\addplot[green!50!black, mark=*, mark size=1.6pt] coordinates {(1,1.453) (8,1.413) (32,0.657)};
+\addlegendentry{static (K=3)}
+\addplot[red, mark=triangle*, mark size=2pt] coordinates {(1,1.321) (8,1.234) (32,0.756)};
+\addlegendentry{adaptive}
+\end{groupplot}
+\end{tikzpicture}
+
+\vspace{2pt}\pgfplotslegendfromname{legfiga10}
+\caption{Hệ số tăng tốc theo mức đồng thời trên NVIDIA A10, hai làn cùng đầu nháp EAGLE-3.1 (đường nét đứt: hoà vốn)}
+\label{fig:a10}
+\end{figure}

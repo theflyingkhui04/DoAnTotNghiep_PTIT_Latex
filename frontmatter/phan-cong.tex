@@ -21,40 +21,40 @@
 }
 \vspace{3mm}
 
-{\fontsize{11}{14}\selectfont
+{\fontsize{10.5}{13}\selectfont
 \setlength{\tabcolsep}{4pt}
-\renewcommand{\arraystretch}{1.25}
-\noindent\begin{tabularx}{\linewidth}{|c|c|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}p{29mm}|p{15mm}|}
+\renewcommand{\arraystretch}{1.15}
+\noindent\begin{tabularx}{\linewidth}{|c|c|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}p{33mm}|p{13mm}|}
 \hline
 \textbf{STT} & \multicolumn{2}{c|}{\textbf{Nội dung chi tiết}} & \multicolumn{1}{c|}{\textbf{SV thực hiện}} & \multicolumn{1}{c|}{\textbf{Chữ ký}} \\
 \hline
-\multirow{5}{*}{1} & \multirow{5}{*}{Chương 1}
-  & Khảo sát nút thắt suy luận LLM (prefill, decode, KV cache) và bối cảnh ứng dụng tự triển khai.
+\multirow{3}{*}{1} & \multirow{3}{*}{Chương 1}
+  & Suy luận LLM (prefill, decode, KV cache), phục vụ mô hình và GPU serverless.
   & \TenSinhVienHai & \\ \cline{3-5}
-& & Cơ sở toán học giải mã suy đoán, tiêu chí chấp nhận lossless và họ kiến trúc bộ nháp EAGLE.
+& & Cơ sở toán học giải mã suy đoán, tính lossless, họ bộ nháp EAGLE (1 đến 3.1).
   & \TenSinhVien & \\ \cline{3-5}
-& & Tổng quan điều chỉnh động ngân sách nháp, các chỉ số đánh giá và khoảng trống nghiên cứu.
+& & Điều chỉnh động ngân sách nháp, chỉ số đánh giá, khoảng trống nghiên cứu.
   & \TenSinhVienBa & \\ \hline
-\multirow{5}{*}{2} & \multirow{5}{*}{Chương 2}
-  & Phân tích bài toán, câu hỏi nghiên cứu, yêu cầu hệ thống và kiến trúc tổng thể FlexSDS.
+\multirow{3}{*}{2} & \multirow{3}{*}{Chương 2}
+  & Bài toán, bốn câu hỏi nghiên cứu, yêu cầu, kiến trúc FlexSDS và triển khai serverless.
   & \TenSinhVien & \\ \cline{3-5}
-& & Thiết kế hồ sơ chi phí phần cứng, bộ điều khiển ba lớp và tích hợp bộ lập lịch bất đồng bộ vLLM.
+& & Hồ sơ chi phí phần cứng và bộ điều khiển (ước lượng tỉ lệ chấp nhận, chọn ngân sách theo batch).
+  & \TenSinhVien, \TenSinhVienHai & \\ \cline{3-5}
+& & Tích hợp bộ lập lịch bất đồng bộ vLLM, quy phản hồi đúng nguồn, các làn đối chứng.
+  & \TenSinhVienBa & \\ \hline
+\multirow{3}{*}{3} & \multirow{3}{*}{Chương 3}
+  & Huấn luyện đầu nháp EAGLE-3.1, hiện thực bộ điều khiển và công cụ dòng lệnh FlexSDS.
   & \TenSinhVien & \\ \cline{3-5}
-& & Thiết kế các làn đối chứng (vanilla, static, adaptive, EAGLE) và ứng dụng đo hóa đơn tiếng Việt.
-  & \TenSinhVienBa, \TenSinhVienHai & \\ \hline
-\multirow{5}{*}{3} & \multirow{5}{*}{Chương 3}
-  & Huấn luyện đầu nháp EAGLE-3.1, hiện thực tầng điều khiển, tích hợp vLLM và công cụ dòng lệnh FlexSDS.
-  & \TenSinhVien & \\ \cline{3-5}
-& & Hiện thực bộ đo tự động (benchmark harness), thu thập telemetry và hệ thống kiểm thử hồi quy.
-  & \TenSinhVienBa & \\ \cline{3-5}
-& & Hiện thực quy trình hóa đơn tiếng Việt (MC-OCR: JSON, Text-to-SQL, hỏi đáp) và web console minh họa.
-  & \TenSinhVienHai & \\ \hline
-\multirow{5}{*}{4} & \multirow{5}{*}{Chương 4}
-  & Thiết lập thực nghiệm trên GPU (T4, L4, A10G), chạy quét mức đồng thời 1--32 và đo chi phí thành phần.
-  & \TenSinhVienBa & \\ \cline{3-5}
-& & Đánh giá bộ điều khiển thích ứng trên EAGLE, kiểm chứng lossless và phân tích sai khác logprob.
-  & \TenSinhVien & \\ \cline{3-5}
-& & Đánh giá chất lượng nghiệp vụ quy trình hóa đơn, tổng hợp báo cáo, kết luận và tài liệu tham khảo.
+& & Hạ tầng phục vụ trên Modal, quy trình hóa đơn ba bước (MC-OCR) và web console.
+  & \TenSinhVienHai & \\ \cline{3-5}
+& & Bộ đo tự động, telemetry, đo hồ sơ chi phí và kiểm thử hồi quy lossless.
+  & \TenSinhVienBa & \\ \hline
+\multirow{3}{*}{4} & \multirow{3}{*}{Chương 4}
+  & Các chiến dịch đầu trên T4, L4; chi phí thành phần; kiểm chứng lossless ban đầu.
+  & \TenSinhVienBa, \TenSinhVien & \\ \cline{3-5}
+& & Chiến dịch đa GPU (A10, T4, A100), đánh giá bộ điều khiển, phân tích logprob.
+  & \TenSinhVienHai, \TenSinhVien & \\ \cline{3-5}
+& & Chất lượng nghiệp vụ, các trường hợp nên dùng giải mã suy đoán, tổng hợp quyển.
   & \TenSinhVienHai & \\ \hline
 \end{tabularx}\par}
 

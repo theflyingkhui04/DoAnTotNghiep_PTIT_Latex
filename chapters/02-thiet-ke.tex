@@ -9,7 +9,7 @@ Chương này trình bày phân tích bài toán và thiết kế hệ thống F
 
 \subsection{Bối cảnh sử dụng}
 
-Hệ thống hướng tới tình huống một tổ chức hoặc cá nhân tự triển khai một mô hình ngôn ngữ mã nguồn mở trên một GPU trên hai nền tảng Modal.com hoặc Google Colab để phục vụ các quy trình tự động hoá. Các quy trình này thường được xây dựng trên nền tảng điều phối như Dify hay LangGraph, gọi mô hình nhiều lần nối tiếp nhau qua API tương thích OpenAI, nên độ trễ của từng lời gọi cộng dồn vào độ trễ của cả quy trình. 
+Hệ thống hướng tới tình huống một tổ chức hoặc cá nhân tự triển khai một mô hình ngôn ngữ mã nguồn mở trên một GPU trên hai nền tảng Modal.com hoặc Google Colab để phục vụ các quy trình tự động hoá. Các quy trình này gọi mô hình qua nhiều bước nối tiếp nhau qua API tương thích OpenAI, kết quả của bước trước là đầu vào của bước sau, nên độ trễ của từng lời gọi tích tụ vào độ trễ của cả quy trình. 
 
 Có ba nhóm tác nhân trong hệ thống bao gồm: (1) \textit{người vận hành} chọn mô hình đích, bộ nháp và GPU, đo hồ sơ phần cứng và khởi chạy máy chủ; (2) \textit{ứng dụng client} gửi request có dạng \texttt{/v1/chat/completions} và (3) \textit{người nghiên cứu} chạy các phép đo đối chứng giữa các cấu hình phục vụ và thu thập telemetry.
 
@@ -36,7 +36,7 @@ trong đó $s_{\min} \ge 1$ là biên lợi ích tối thiểu để bật suy �
 
 \subsection{Câu hỏi nghiên cứu}
 
-Thiết kế của hệ thống được định hướng bởi ba câu hỏi nghiên cứu đã nêu trong phần Mở đầu. RQ1 hỏi việc chọn ngân sách nháp theo chi phí đo được trên phần cứng có cải thiện tốc độ so với cấu hình cố định hay không. RQ2 hỏi cơ chế thích ứng có loại bỏ được tăng tốc âm và tràn bộ nhớ hay không. RQ3 hỏi loại tác vụ nào trong một quy trình thực tế được hưởng lợi từ giải mã suy đoán. Các câu hỏi này đặt ra yêu cầu về khả năng đo và so sánh, không chỉ về khả năng phục vụ.
+Thiết kế của hệ thống được định hướng bởi bốn câu hỏi nghiên cứu đã nêu trong phần Mở đầu. RQ1 hỏi có thể phục vụ mô hình kèm giải mã suy đoán trên GPU serverless với chi phí và thời gian khởi động chấp nhận được hay không, nên hệ thống phải tự triển khai được lên GPU đám mây, kiểm tra trước bộ nhớ và giải phóng GPU khi không có tải. RQ2 hỏi giải mã suy đoán giảm thời gian sinh của từng bước trong quy trình nhiều bước đến mức nào tuỳ theo entropy, nên hệ thống cần một quy trình đo có các bước với mức entropy khác nhau. RQ3 hỏi việc chọn ngân sách nháp theo chi phí đo trên từng GPU có tốt hơn ngân sách cố định hay không, nên hệ thống cần hồ sơ chi phí cho từng GPU và các làn đối chứng chạy trong cùng điều kiện. RQ4 hỏi khi nào nên hoặc không nên bật giải mã suy đoán, nên mọi phép đo phải quét theo loại tác vụ, mức tải và loại GPU. Các câu hỏi này đặt ra yêu cầu về khả năng triển khai, đo và so sánh, không chỉ về khả năng phục vụ.
 
 %=====================================================================
 \section{Yêu cầu hệ thống}
@@ -88,7 +88,7 @@ FlexSDS được tổ chức thành bốn tầng như Hình~\ref{fig:kien-truc}.
   % Tang giao dien
   \node[blk, minimum width=33mm] (cli) {CLI \texttt{flexsds}\\serve · profile · test};
   \node[blk, minimum width=33mm, right=6mm of cli] (app) {Ứng dụng client\\pipeline hoá đơn, bộ đo, web};
-  \node[blk, minimum width=33mm, right=6mm of app] (dify) {Nền tảng điều phối\\(Dify, LangGraph)};
+  \node[blk, minimum width=33mm, right=6mm of app] (dify) {Quy trình gọi LLM\\nhiều bước};
   % Tang dieu khien
   \node[blk, minimum width=33mm, below=14mm of cli] (prof) {Hồ sơ chi phí\\$C(k,B)$ đã đo};
   \node[blk, minimum width=33mm, right=6mm of prof] (ctl) {AdaptiveDraftController\\(một bộ cho mỗi yêu cầu)};
@@ -100,7 +100,7 @@ FlexSDS được tổ chức thành bốn tầng như Hình~\ref{fig:kien-truc}.
   % Tang thuc thi
   \node[blk, minimum width=33mm, below=14mm of sch] (tgt) {Mô hình đích\\Qwen2.5-7B AWQ};
   \node[blk, minimum width=33mm, right=6mm of tgt] (drf) {Bộ nháp\\EAGLE-3 / 0,5B};
-  \node[blk, minimum width=33mm, right=6mm of drf] (gpu) {GPU: Modal (A10G, L4)\\hoặc cục bộ};
+  \node[blk, minimum width=33mm, right=6mm of drf] (gpu) {GPU serverless (Modal)\\hoặc Colab, cục bộ};
   % Khung tang
   \begin{scope}[on background layer]
     \node[lay, fill=gray!8, fit=(cli)(dify), label={[font=\footnotesize\bfseries]left:Giao diện}] {};
@@ -126,6 +126,8 @@ FlexSDS được tổ chức thành bốn tầng như Hình~\ref{fig:kien-truc}.
 
 Ranh giới giữa các tầng được chọn để mỗi thành phần có thể phát triển và kiểm thử độc lập. Tầng điều khiển không nhập bất kỳ mô-đun nào của vLLM, nên mọi quy tắc quyết định được kiểm thử đơn vị trên CPU. Tầng tích hợp chỉ chuyển tín hiệu từ vLLM sang tầng điều khiển và áp quyết định ngược lại, nên khi nâng cấp vLLM chỉ tầng này cần sửa. Giao diện giữa hệ thống và ứng dụng là HTTP tương thích OpenAI, nên chế độ phục vụ (thường, cố định, thích ứng) được chọn lúc khởi động máy chủ và không xuất hiện trong nội dung yêu cầu; nhờ vậy cùng một ứng dụng chạy được trên mọi chế độ mà không sửa mã.
 
+\textbf{Triển khai trên GPU serverless.} Để người dùng không sở hữu GPU vẫn phục vụ được mô hình (mục tiêu thứ nhất), tầng thực thi được thiết kế cho nền tảng GPU serverless Modal. Người vận hành chọn GPU từ một danh mục khai báo sẵn tên, dung lượng VRAM, kiến trúc tính toán và giá tham chiếu theo giờ (T4, A10, L40S, A100); công cụ ước lượng VRAM cần thiết và từ chối khởi chạy nếu không đủ, trước khi bất kỳ GPU nào được cấp. Máy chủ được đóng gói thành một container, trọng số mô hình được lưu trên ổ đĩa bền của nền tảng theo revision đã ghim để không phải tải lại. Container tự tắt sau một khoảng không có yêu cầu (mặc định 300 giây, cấu hình được) và được cấp lại khi có yêu cầu mới, nên chi phí chỉ phát sinh khi GPU thực sự phục vụ. Đổi lại, yêu cầu đầu tiên sau khi container tắt phải chờ khởi động nguội (cấp GPU, nạp mô hình, khởi tạo engine); hệ thống và các ứng dụng phía trên phải phân biệt trạng thái ``đang khởi động'' với trạng thái ``đã dừng''. Cùng một cấu hình có thể chạy trên Google Colab hoặc GPU cục bộ.
+
 %=====================================================================
 \section{Thiết kế hồ sơ chi phí phần cứng}
 \label{sec:ho-so}
@@ -134,13 +136,13 @@ Ranh giới giữa các tầng được chọn để mỗi thành phần có th�
 
 Hồ sơ chi phí là bảng $C(k, B)$ cho $k \in \{0, 1, 2, 3, 4\}$ và $B \in \{1, 2, 4, 8, 16, 32\}$ ở độ dài ngữ cảnh 1024 token. Mỗi giá trị là thời gian một bước gồm một lượt truyền xuôi của mô hình đích và lượt đề xuất $k$ token nháp của bộ nháp, đo ở chế độ eager trong tiến trình worker của vLLM, đồng bộ GPU trước khi đọc đồng hồ. Với $k=0$, giá trị đo bao gồm cả lượt truyền xuôi mà bộ nháp EAGLE vẫn phải chạy để giữ KV cache của nó đồng bộ với mô hình đích; do đó $k=0$ trong chế độ có bộ nháp không tương đương với giải mã thường. Đại lượng đo không bao gồm phần tính logit và lấy mẫu của mô hình đích cũng như chi phí của bộ lập lịch, nên nó là chi phí thành phần, không phải độ trễ đầu--cuối. Mỗi ô được đo với 5 lượt khởi động và 50 lượt đo; giá trị lưu là trung vị của 50 lượt đo.
 
-\subsection{Hồ sơ đo trên GPU A10G}
+\subsection{Hồ sơ đo trên GPU NVIDIA A10}
 
-Bảng~\ref{tab:ho-so-a10g} trình bày hồ sơ chi phí đo trên GPU A10G (dòng sm\_86) của Modal ngày 14/11/2026 cho cặp mô hình đích Qwen2.5-7B-Instruct-AWQ và đầu nháp EAGLE-3.1 của nhóm. Đây là hồ sơ đầy đủ duy nhất hiện qua được bước kiểm tra hợp lệ của hệ thống.
+Bảng~\ref{tab:ho-so-a10g} trình bày hồ sơ chi phí đo trên GPU NVIDIA A10 (sm\_86) của Modal ngày 14/11/2026 cho cặp mô hình đích Qwen2.5-7B-Instruct-AWQ và đầu nháp EAGLE-3.1 của nhóm. Cần lưu ý rằng gói GPU ``A10'' của Modal có thể được cấp phát là NVIDIA A10 hoặc NVIDIA A10G, hai biến thể có công suất khác nhau; tên thiết bị thực tế được ghi trong hồ sơ, và mọi phép đo so sánh của đồ án đều kiểm tra tên này trước khi chạy. Hồ sơ A10 là hồ sơ đầy đủ được đóng gói sẵn cùng công cụ; với các GPU khác, người vận hành đo hồ sơ bằng lệnh \texttt{flexsds profile} trước khi bật chế độ thích ứng.
 
 \begin{table}[htbp]
 \centering
-\caption{Hồ sơ chi phí $C(k,B)$ đo trên GPU A10G (ms, trung vị 50 lượt; ngữ cảnh 1024 token)}
+\caption{Hồ sơ chi phí $C(k,B)$ đo trên GPU NVIDIA A10 (ms, trung vị 50 lượt; ngữ cảnh 1024 token)}
 \label{tab:ho-so-a10g}
 \small
 \begin{tabular}{@{}crrrrrr@{}}
@@ -183,7 +185,13 @@ với $\beta = 0{,}8$ và $\alpha_{\text{init}} = 0{,}8$. Vì giá trị khởi 
 \begin{equation}\label{eq:ema-hieu-chinh}
   \hat{\alpha}_t = \operatorname{clip}_{[0,1]}\!\left(\frac{\bar{\alpha}_t - \alpha_{\text{init}}\,\beta^{t}}{1-\beta^{t}}\right).
 \end{equation}
-Nhờ hiệu chỉnh này, một yêu cầu có tỉ lệ chấp nhận thấp được phát hiện sau vài bước thay vì phải chờ giá trị khởi tạo phân rã.
+Nhờ hiệu chỉnh này, một yêu cầu có tỉ lệ chấp nhận thấp được phát hiện sau vài bước thay vì phải chờ giá trị khởi tạo phân rã. Ước lượng~\eqref{eq:ema-hieu-chinh} là cách ước lượng của phiên bản đầu và hiện chỉ được dùng khi không có hồ sơ chi phí (lớp 3).
+
+Khi có hồ sơ chi phí, bộ điều khiển dùng một ước lượng khác, khớp với giả định của công thức $\mathbb{E}[\tau(k,\alpha)] = 1+\sum_{i=1}^{k}\alpha^{i}$: xác suất chấp nhận ở từng vị trí, với điều kiện các vị trí trước đã được chấp nhận. Trong một lượt xác thực có $d_t$ token nháp và $a_t$ token được chấp nhận, số vị trí đã thực sự được ``thử'' là $n_t = a_t + \mathbb{1}[a_t < d_t]$: $a_t$ vị trí thành công cộng một vị trí thất bại nếu chuỗi bị dừng sớm. Với mô hình hình học, ước lượng hợp lý cực đại của xác suất chấp nhận từng vị trí là tổng số thành công chia tổng số lần thử. Bộ điều khiển tính ước lượng này với chiết khấu theo thời gian để bám theo nội dung đang sinh:
+\begin{equation}\label{eq:mle}
+  A_t = \gamma A_{t-1} + a_t,\qquad N_t = \gamma N_{t-1} + n_t,\qquad \hat{\alpha}_t = \operatorname{clip}_{[0,1]}\!\left(\frac{A_t}{N_t}\right),
+\end{equation}
+với hệ số chiết khấu $\gamma = 0{,}9$ và một tiên nghiệm yếu $A_0 = 2\alpha_{\text{init}}$, $N_0 = 2$ để ước lượng ổn định ở các bước đầu.
 
 \subsection{Lớp 1: bảo vệ bộ nhớ}
 
@@ -217,7 +225,7 @@ Ngoài lựa chọn $k$, bộ điều khiển còn tính \textit{ngưỡng hoà 
 \caption{Chọn ngân sách nháp cho một yêu cầu tại một bước lập lịch}
 \label{alg:chon-k}
 \begin{algorithmic}[1]
-\Require $\hat{\alpha}$ theo~\eqref{eq:ema-hieu-chinh}, kích thước batch $B$, mức dùng KV cache $u$, VRAM trống $m$, hồ sơ $C$
+\Require $\hat{\alpha}$ theo~\eqref{eq:mle}, kích thước batch $B$, mức dùng KV cache $u$, VRAM trống $m$, hồ sơ $C$
 \Ensure Ngân sách $k$ và lý do
 \If{lớp bảo vệ bộ nhớ đang hoạt động hoặc $u > 90\%$ hoặc $m < 1500$ MB}
   \State \Return $0$, ``áp lực bộ nhớ'' \Comment{lớp 1}
@@ -242,9 +250,9 @@ Ngoài lựa chọn $k$, bộ điều khiển còn tính \textit{ngưỡng hoà 
 
 Lớp 3 là quy tắc của phiên bản bộ điều khiển đầu tiên (Adaptive v0), chỉ được dùng khi không có hồ sơ chi phí, chẳng hạn ở làn đối chứng \texttt{adaptive} dùng mô hình nháp 0,5B trong các chiến dịch M2 và M3-05. Quy tắc chọn $k=4$ khi $\hat{\alpha} \ge 0{,}90$, $k=3$ khi $0{,}80 \le \hat{\alpha} < 0{,}90$, $k=2$ khi $0{,}65 \le \hat{\alpha} < 0{,}80$, và $k=0$ khi $\hat{\alpha} < 0{,}65$, kèm cơ chế thăm dò như ở lớp 2. Quy tắc này không dùng thông tin phần cứng và không phụ thuộc kích thước batch; kết quả đo ở Chương~\ref{chap:thu-nghiem} cho thấy hạn chế của nó và là động lực để thiết kế lớp 2.
 
-\subsection{Hạn chế đã nhận diện của mô hình ước lượng}
+\subsection{Vì sao cần ước lượng hình học}
 
-Công thức $\mathbb{E}[\tau(k,\alpha)] = 1+\sum_{i=1}^{k}\alpha^{i}$ giả định $\alpha$ là xác suất chấp nhận của từng vị trí với điều kiện các vị trí trước đã được chấp nhận. Trong khi đó, đại lượng mà bộ điều khiển quan sát được là tỉ lệ $a_t/d_t$ trên toàn chuỗi nháp, vốn nhỏ hơn xác suất từng vị trí khi $k>1$ (Mục~\ref{sec:chi-so}). Do đó $\hat{S}(k)$ có xu hướng bị đánh giá thấp, và bộ điều khiển có thể chọn $k$ nhỏ hơn mức tối ưu hoặc tắt suy đoán sớm hơn cần thiết. Nhóm ghi nhận điểm này như một giả thuyết cần kiểm chứng bằng telemetry; việc hiệu chỉnh $\alpha$ trước khi đưa vào mô hình là một hướng cải tiến (xem Kết luận).
+Phiên bản trước của lớp 2 đưa tỉ lệ $a_t/d_t$ trên toàn chuỗi nháp vào công thức $\mathbb{E}[\tau(k,\alpha)]$. Tỉ lệ này nhỏ hơn xác suất chấp nhận từng vị trí khi $k>1$, vì mọi token sau token bị bác bỏ đầu tiên đều bị tính là không được chấp nhận (Mục~\ref{sec:chi-so}). Telemetry từng bước trong một phép đo đối chứng trên GPU NVIDIA A10 cho thấy hệ quả cụ thể: ở $k = 3$ và $k = 4$, xác suất chấp nhận theo từng vị trí khoảng $0{,}61$, trong khi tỉ lệ $a_t/d_t$ chỉ là $0{,}42$ và $0{,}36$. Bị kéo xuống dưới $0{,}5$, bộ điều khiển chọn $k = 1$ ở 49\% số bước khi có một yêu cầu và 54\% số bước khi có 8 yêu cầu đồng thời, trong khi trên A10 một bước $k=1$ chỉ sinh trung bình $1{,}54$ token còn một bước $k=3$ sinh $2{,}20$ token với chi phí chỉ cao hơn khoảng 12\%. Ước lượng~\eqref{eq:mle} khắc phục sai lệch này bằng cách đếm đúng số vị trí đã thử thay vì số token nháp đã đề xuất; các tham số $\gamma = 0{,}9$ và trọng số tiên nghiệm 2 được chọn qua mô phỏng để ước lượng hội tụ về xác suất thật ở mọi $k$ mà không đẩy các yêu cầu ngắn về $k = 0$ quá sớm (nguồn: \path{logs/bugs/r6AlphaEstimatorAndTelemetryIoBug/}).
 
 %=====================================================================
 \section{Tích hợp vào bộ lập lịch của vLLM}
@@ -256,7 +264,15 @@ Thiết kế ban đầu của đồ án nhắm tới điều chỉnh cấu trúc
 
 \subsection{Từ quyết định theo yêu cầu đến quyết định theo batch}
 
-Vì vLLM áp một giá trị $K$ cho cả lượt đề xuất của batch, \texttt{AdaptiveBudgetPlanner} gộp các quyết định riêng $k_i$ của từng yêu cầu thành $K = \max_i k_i$ và ghi vào bảng tra cứu giải mã suy đoán động của engine cho bước hiện tại. Sau khi lập lịch, bộ lập lịch cắt số vị trí giữ chỗ cho token nháp (\textit{placeholder}) của từng yêu cầu về đúng $k_i$ của nó; vLLM sau đó cắt các token nháp thật theo độ dài giữ chỗ, nên mỗi yêu cầu chỉ được xác thực đúng số token nháp mà bộ điều khiển của nó đã chọn. Cách làm này cho phép các yêu cầu trong cùng batch có ngân sách khác nhau mà không cần sửa mã nguồn của vLLM.
+Vì vLLM áp một giá trị $K$ cho cả lượt đề xuất của batch, \texttt{AdaptiveBudgetPlanner} phải chuyển các quyết định theo từng yêu cầu thành một quyết định cho cả batch. Hệ thống có hai chế độ.
+
+Chế độ đầu tiên (\texttt{max\_k}) gộp các quyết định riêng $k_i$ thành $K = \max_i k_i$, rồi cắt số vị trí giữ chỗ cho token nháp (\textit{placeholder}) của từng yêu cầu về đúng $k_i$ của nó; vLLM sau đó cắt các token nháp thật theo độ dài giữ chỗ. Cách làm này cho phép mỗi yêu cầu có ngân sách riêng, nhưng thực nghiệm cho thấy nó có hai nhược điểm ở tải cao: chỉ cần một yêu cầu chọn $k>0$ (kể cả một bước thăm dò) là cả batch phải trả chi phí của một bước có nháp, và các yêu cầu bị cắt ngắn trong một batch $K$ lớn lãng phí phần tính toán đã trả.
+
+Chế độ thứ hai (\texttt{batch}) là chế độ mặc định khi khởi chạy qua công cụ dòng lệnh. Bộ lập kế hoạch chọn trực tiếp một ngân sách chung cho cả batch, tối đa hoá tổng số token kỳ vọng trên một đơn vị thời gian:
+\begin{equation}\label{eq:batch-k}
+  K^\ast = \arg\max_{K \in \mathcal{K}} \frac{\sum_{i=1}^{B} \mathbb{E}\bigl[\tau(K, \hat{\alpha}_i)\bigr]}{C(K, B)},
+\end{equation}
+trong đó $\hat{\alpha}_i$ là ước lượng~\eqref{eq:mle} của yêu cầu $i$. Lựa chọn $K = 0$ được tính với chi phí $C_{\text{ref}}(B)$ như ở lớp 2, và một giá trị $K > 0$ chỉ được chọn khi điểm của nó vượt điểm của $K=0$ ít nhất $s_{\min} = 1{,}05$ lần. Việc thăm dò cũng chuyển lên cấp batch: các bộ điều khiển riêng không còn tự thăm dò, mà sau 20 bước liên tiếp cả batch ở $K = 0$, bộ lập kế hoạch chỉ thăm dò với giá trị $K$ có ngưỡng hoà vốn nhỏ nhất, và chỉ khi ngưỡng đó không vượt $0{,}80$; nếu không có $K$ nào có thể hoà vốn, việc thăm dò bị bỏ qua. Yêu cầu nào đang chịu áp lực bộ nhớ vẫn bị giới hạn ở $k = 0$ theo lớp 1. Cách làm này cho phép hệ thống thực hiện đúng quyết định ``tắt suy đoán'' cho cả batch khi tải cao, điều mà chế độ \texttt{max\_k} không bảo đảm được.
 
 \subsection{Lập lịch bất đồng bộ và quy phản hồi}
 
@@ -290,7 +306,7 @@ vLLM 0.30.0 hỗ trợ lập lịch bất đồng bộ, trong đó bước lập
 \section{Thiết kế các làn đối chứng}
 \label{sec:lan-doi-chung}
 
-Để trả lời các câu hỏi nghiên cứu, hệ thống được thiết kế để chạy nhiều \textit{làn} phục vụ, mỗi làn là một cấu hình máy chủ cố định cho cùng mô hình đích Qwen2.5-7B-Instruct-AWQ. Bảng~\ref{tab:lan} liệt kê các làn được dùng trong các chiến dịch đo. Tên làn được giữ nguyên qua các chiến dịch để số liệu có thể đối chiếu; làn \texttt{adaptive} lịch sử dùng mô hình nháp 0,5B và quy tắc ngưỡng, khác với chế độ thích ứng hiện hành của sản phẩm là \texttt{eagle\_adaptive}.
+Để trả lời các câu hỏi nghiên cứu, hệ thống được thiết kế để chạy nhiều \textit{làn} phục vụ, mỗi làn là một cấu hình máy chủ cố định cho cùng mô hình đích Qwen2.5-7B-Instruct-AWQ. Bảng~\ref{tab:lan} liệt kê các làn được dùng trong các chiến dịch đo. Tên làn được giữ nguyên qua các chiến dịch để số liệu có thể đối chiếu; làn \texttt{adaptive} lịch sử dùng mô hình nháp 0,5B và quy tắc ngưỡng, khác với chế độ thích ứng hiện hành của sản phẩm là \texttt{eagle\_adaptive}. Trong bộ benchmark đa GPU hiện hành (Chương~\ref{chap:trien-khai}), ba làn được đặt tên ngắn \texttt{vanilla}, \texttt{static} và \texttt{adaptive}, trong đó \texttt{static} và \texttt{adaptive} đều dùng đầu nháp EAGLE-3.1, tương ứng với \texttt{eagle} và \texttt{eagle\_adaptive} ở Bảng~\ref{tab:lan}.
 
 \begin{table}[htbp]
 \centering
@@ -310,7 +326,7 @@ vLLM 0.30.0 hỗ trợ lập lịch bất đồng bộ, trong đó bước lập
 \end{tabularx}
 \end{table}
 
-So sánh giữa các làn chỉ có ý nghĩa khi khác biệt duy nhất là chính sách chọn ngân sách. Chế độ thích ứng yêu cầu một số thiết lập thực thi riêng: chạy eager (không dùng CUDA graph và không biên dịch đồ thị), bật lập lịch bất đồng bộ và dùng bộ thực thi quy phản hồi. Các làn cố định mặc định lại dùng CUDA graph, vốn nhanh hơn chế độ eager. Nếu so trực tiếp, chênh lệch đo được sẽ lẫn hiệu ứng của chế độ thực thi với hiệu ứng của thuật toán. Vì vậy hệ thống cung cấp một \textit{hợp đồng thực thi tương đồng} (\textit{matched execution contract}): khi bật, làn \texttt{vanilla} và làn suy đoán $K$ cố định được khởi chạy với cùng các thiết lập thực thi như làn thích ứng. Hợp đồng này đi kèm một tuỳ chọn tắt bộ nhớ đệm tiền tố (\textit{prefix caching}), dùng cho phép kiểm tra lossless để kết quả không bị ảnh hưởng bởi việc dùng lại KV cache giữa các yêu cầu.
+So sánh giữa các làn chỉ có ý nghĩa khi khác biệt duy nhất là chính sách chọn ngân sách. Chế độ thích ứng yêu cầu một số thiết lập thực thi riêng: chạy eager (không dùng CUDA graph và không biên dịch đồ thị), bật lập lịch bất đồng bộ và dùng bộ thực thi quy phản hồi. Các làn cố định mặc định lại dùng CUDA graph, vốn nhanh hơn chế độ eager. Nếu so trực tiếp, chênh lệch đo được sẽ lẫn hiệu ứng của chế độ thực thi với hiệu ứng của thuật toán. Vì vậy hệ thống cung cấp một \textit{hợp đồng thực thi tương đồng} (\textit{matched execution contract}): khi bật, làn \texttt{vanilla} và làn suy đoán $K$ cố định được khởi chạy với cùng các thiết lập thực thi như làn thích ứng. Hợp đồng này đi kèm một tuỳ chọn tắt bộ nhớ đệm tiền tố (\textit{prefix caching}), dùng cho phép kiểm tra lossless để kết quả không bị ảnh hưởng bởi việc dùng lại KV cache giữa các yêu cầu. Bộ benchmark đa GPU luôn bật hợp đồng này và tắt bộ nhớ đệm tiền tố cho cả ba làn. Ngoài ra, vì hai container cùng loại GPU có thể chênh nhau vài phần trăm về tốc độ, cả ba làn của một phép so sánh được chạy lần lượt trong cùng một container trên cùng một GPU.
 
 %=====================================================================
 \section{Thiết kế ứng dụng đo}

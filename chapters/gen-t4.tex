@@ -1,0 +1,32 @@
+\begin{table}[htbp]
+\centering
+\caption{Kết quả chiến dịch \texttt{flexsds-fast-t4-2711c} trên một GPU Tesla T4}
+\label{tab:t4}
+\small
+\begin{tabular}{@{}llrrrrr@{}}
+\toprule
+\textbf{W} & \textbf{Đại lượng} & $c=1$ & $c=8$ & $c=32$ & $\bar\alpha$ & $\bar\tau$ \\
+\midrule
+W1 & TPOT \texttt{vanilla} (ms) & 27{,}57 & 62{,}23 & 152{,}56 & & \\
+ & TPOT \texttt{static} ($K=3$) (ms) & 23{,}47 & 66{,}03 & 165{,}42 & 0{,}41 & 2{,}12 \\
+ & Tăng tốc \texttt{static} ($K=3$) & 1{,}17 & \textbf{0{,}94} & \textbf{0{,}92} & & \\
+ & TPOT \texttt{adaptive} (ms) & 23{,}75 & 68{,}67 & 166{,}26 & 0{,}41 & 2{,}11 \\
+ & Tăng tốc \texttt{adaptive} & 1{,}16 & \textbf{0{,}91} & \textbf{0{,}92} & & \\
+\midrule
+W2 & TPOT \texttt{vanilla} (ms) & 25{,}84 & 42{,}79 & 87{,}64 & & \\
+ & TPOT \texttt{static} ($K=3$) (ms) & 18{,}82 & 46{,}45 & 112{,}91 & 0{,}27 & 1{,}80 \\
+ & Tăng tốc \texttt{static} ($K=3$) & 1{,}37 & \textbf{0{,}92} & \textbf{0{,}78} & & \\
+ & TPOT \texttt{adaptive} (ms) & 20{,}34 & 46{,}81 & 100{,}79 & 0{,}28 & 1{,}73 \\
+ & Tăng tốc \texttt{adaptive} & 1{,}27 & \textbf{0{,}91} & \textbf{0{,}87} & & \\
+\midrule
+W3 & TPOT \texttt{vanilla} (ms) & 25{,}41 & 29{,}48 & 50{,}88 & & \\
+ & TPOT \texttt{static} ($K=3$) (ms) & 18{,}85 & 31{,}73 & 73{,}25 & 0{,}26 & 1{,}78 \\
+ & Tăng tốc \texttt{static} ($K=3$) & 1{,}35 & \textbf{0{,}93} & \textbf{0{,}69} & & \\
+ & TPOT \texttt{adaptive} (ms) & 20{,}21 & 32{,}06 & 66{,}30 & 0{,}29 & 1{,}74 \\
+ & Tăng tốc \texttt{adaptive} & 1{,}26 & \textbf{0{,}92} & \textbf{0{,}77} & & \\
+\bottomrule
+\end{tabular}
+
+\vspace{2pt}
+{\footnotesize Mỗi ô 160 yêu cầu (5 lần lặp $\times$ 32 yêu cầu, sau 3 yêu cầu khởi động); TPOT là trung vị; tăng tốc theo TPOT so với \texttt{vanilla} trên cùng card, cùng workload, cùng mức đồng thời; giá trị nhỏ hơn 1 in đậm. $\bar\alpha$, $\bar\tau$: trung bình qua ba mức đồng thời. Nguồn: \path{experiments/results/flexsds_bench_flexsds-fast-t4-2711c_summary.json}.}
+\end{table}

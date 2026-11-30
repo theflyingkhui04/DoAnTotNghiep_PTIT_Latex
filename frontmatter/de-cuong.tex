@@ -6,7 +6,7 @@
 \noindent\begin{tabularx}{\linewidth}{@{} >{\centering\arraybackslash}p{82mm} @{\hspace{4mm}} >{\centering\arraybackslash}X @{}}
 {\fontsize{9.5}{12}\selectfont \TenHocVien} & {\fontsize{9.5}{12}\selectfont CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM} \\
 {\fontsize{10}{13}\selectfont \TenKhoa} & {\bfseries\fontsize{10.5}{13}\selectfont Độc lập -- Tự do -- Hạnh phúc} \\
-{\bfseries\fontsize{10}{13}\selectfont BỘ MÔN: \TenBoMon} & \rule{36mm}{0.5pt} \\[-2pt]
+% {\bfseries\fontsize{10}{13}\selectfont BỘ MÔN: \TenBoMon} & \rule{36mm}{0.5pt} \\[-2pt]
 \rule{36mm}{0.5pt} & \\
 \end{tabularx}
 
@@ -17,7 +17,7 @@
 \vspace{3mm}
 
 {\fontsize{12.5}{16}\selectfont
-\noindent\textbf{Họ và tên nhóm sinh viên, nhóm số \SoNhom\ (\TenNhom):}\par
+\noindent\textbf{Họ và tên nhóm sinh viên, nhóm số ........:}\par
 \noindent 1) \TenSinhVien\ -- Mã SV: \MaSinhVien\ (\VaiTroSinhVienMot); Lớp: \LopSinhVien\par
 \noindent 2) \TenSinhVienHai\ -- Mã SV: \MaSinhVienHai\ (\VaiTroSinhVienHai); Lớp: \LopSinhVien\par
 \noindent 3) \TenSinhVienBa\ -- Mã SV: \MaSinhVienBa\ (\VaiTroSinhVienBa); Lớp: \LopSinhVien\par
@@ -27,14 +27,14 @@
 \smallskip
 \noindent\textbf{1/ Tên đồ án tốt nghiệp:} \TenDeTai\par
 \smallskip
-\noindent\textbf{2/ Nội dung, nhiệm vụ nghiên cứu} \textit{(không quá 1 trang, không quá chi tiết):}
+\noindent\textbf{2/ Nội dung, nhiệm vụ nghiên cứu}
 \begin{itemize}
  \setlength{\itemsep}{2pt}
  \setlength{\parskip}{0pt}
  \item \textbf{Chương 1 -- Cơ sở lý thuyết và các nghiên cứu liên quan:} Khảo sát quá trình suy luận mô hình ngôn ngữ lớn (prefill, decode, KV cache, giới hạn băng thông bộ nhớ), cơ sở toán học của giải mã suy đoán và tính lossless, các kiến trúc bộ nháp (mô hình nháp độc lập, Medusa, họ EAGLE, xác thực theo cây), các phương pháp điều chỉnh động ngân sách nháp và khoảng trống nghiên cứu.
- \item \textbf{Chương 2 -- Phân tích và thiết kế hệ thống:} Phân tích bài toán, câu hỏi nghiên cứu và yêu cầu hệ thống; thiết kế kiến trúc tổng thể FlexSDS, hồ sơ chi phí phần cứng, bộ điều khiển ngân sách nháp ba lớp, cơ chế tích hợp vào bộ lập lịch bất đồng bộ của vLLM 0.30.0, các làn đối chứng và ứng dụng đo hóa đơn tiếng Việt.
- \item \textbf{Chương 3 -- Triển khai và hiện thực hệ thống:} Trình bày môi trường công nghệ, cấu trúc mã nguồn, quy trình huấn luyện đầu nháp EAGLE-3.1 cho Qwen2.5-7B-Instruct, hiện thực tầng điều khiển, tầng tích hợp vLLM, công cụ dòng lệnh FlexSDS, quy trình xử lý hóa đơn tiếng Việt (MC-OCR), bộ đo tự động, web console minh họa và kiểm thử.
- \item \textbf{Chương 4 -- Thực nghiệm và đánh giá:} Thiết lập thực nghiệm trên ba GPU (NVIDIA T4, L4, A10G) với ba nhóm workload từ MC-OCR ở mức đồng thời 1--32; đánh giá tốc độ, chi phí thành phần, hiệu quả hai phiên bản bộ điều khiển thích ứng, kiểm chứng tính lossless bằng phân tích logprob, đánh giá chất lượng nghiệp vụ và thảo luận hạn chế.
+ \item \textbf{Chương 2 -- Phân tích và thiết kế hệ thống:} Phân tích bài toán, bốn câu hỏi nghiên cứu và yêu cầu hệ thống; thiết kế kiến trúc tổng thể FlexSDS và cách triển khai trên GPU serverless, hồ sơ chi phí phần cứng, bộ điều khiển ngân sách nháp (ước lượng tỉ lệ chấp nhận, chọn một ngân sách cho cả batch theo chi phí đo, bảo vệ bộ nhớ), cơ chế tích hợp vào bộ lập lịch bất đồng bộ của vLLM 0.30.0, các làn đối chứng và ứng dụng đo hóa đơn tiếng Việt nhiều bước.
+ \item \textbf{Chương 3 -- Triển khai và hiện thực hệ thống:} Trình bày môi trường công nghệ, cấu trúc mã nguồn, quy trình huấn luyện đầu nháp EAGLE-3.1 cho Qwen2.5-7B-Instruct, hiện thực tầng điều khiển, tầng tích hợp vLLM, công cụ dòng lệnh FlexSDS (triển khai trên Modal, đo hồ sơ, benchmark đa GPU), quy trình xử lý hóa đơn tiếng Việt (MC-OCR), bộ đo tự động, web console minh họa và kiểm thử.
+ \item \textbf{Chương 4 -- Thực nghiệm và đánh giá:} Thiết lập thực nghiệm trên GPU serverless (kết quả chính trên NVIDIA A10, bổ sung T4 và A100; các chiến dịch đầu trên T4 và L4) với ba bước của quy trình hóa đơn MC-OCR ở mức đồng thời 1--32; trả lời bốn câu hỏi nghiên cứu về triển khai serverless, mức tăng tốc theo entropy, hiệu quả bộ điều khiển theo chi phí phần cứng và các trường hợp nên dùng giải mã suy đoán; kiểm chứng tính lossless và chất lượng nghiệp vụ, thảo luận hạn chế.
 \end{itemize}
 \noindent\textbf{3/ Tài liệu tham khảo chính:}
 \begin{itemize}
@@ -46,8 +46,8 @@
  \item Liu T. và cộng sự (2025, 2026), \textit{PEARL}, \textit{TALON} và \textit{D-cut} (điều chỉnh động ngân sách giải mã suy đoán).
  \item Vu X.-S. và cộng sự (2021), \textit{MC-OCR Challenge: Mobile-Captured Image Document Recognition for Vietnamese Receipts}, RIVF 2021.
 \end{itemize}
-\noindent\textbf{4/ Ngày giao:} \NgayGiaoDeTai\par
-\noindent\textbf{5/ Ngày nộp quyển:} \NgayNopQuyen\par
+\noindent\textbf{4/ Ngày giao:} ..........\par
+\noindent\textbf{5/ Ngày nộp quyển:} ..........\par
 
 \vspace{8mm}
 \noindent\begin{minipage}{\linewidth}
