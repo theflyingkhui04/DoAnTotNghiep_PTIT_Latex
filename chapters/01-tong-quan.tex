@@ -1,63 +1,37 @@
 \chapter{Cơ sở lý thuyết và các nghiên cứu liên quan}
 \label{chap:tong-quan}
 
-Chương này trình bày cơ sở lý thuyết về suy luận mô hình ngôn ngữ lớn, nguyên lý giải mã suy đoán (speculative decoding) và các yếu tố ảnh hưởng đến hiệu năng. Các nghiên cứu liên quan được khảo sát nhằm xác định hướng tiếp cận và các chỉ số đánh giá của đồ án.
+Chương này trình bày cơ sở lý thuyết về suy luận LLM, nguyên lý speculative decoding và các yếu tố ảnh hưởng đến hiệu năng. Các nghiên cứu liên quan được khảo sát nhằm xác định hướng tiếp cận và các chỉ số đánh giá của đồ án.
 
 %=====================================================================
-\section{Suy luận mô hình ngôn ngữ lớn}
+\section{Suy luận LLM}
 \label{sec:suy-luan-llm}
 
 \subsection{Sinh văn bản tự hồi quy}
 
-Nhiều mô hình ngôn ngữ lớn (Large Language Model -- LLM) hiện nay sử dụng kiến trúc Transformer~\cite{vaswani2017attention} chỉ gồm khối giải mã (decoder-only). Văn bản được chia thành các đơn vị gọi là token.
+Nhiều LLM hiện nay sử dụng kiến trúc Transformer~\cite{vaswani2017attention} dạng decoder-only. Văn bản được chia thành các đơn vị gọi là token.
 
-Theo cơ chế tự hồi quy (autoregressive), mỗi token mới được sinh dựa trên các token đứng trước nó. Xác suất của toàn bộ chuỗi được biểu diễn theo quy tắc chuỗi:
+Theo cơ chế tự hồi quy, mỗi token mới được sinh dựa trên các token đứng trước nó. Xác suất của toàn bộ chuỗi được biểu diễn theo quy tắc chuỗi:
 
 \begin{equation}\label{eq:tu-hoi-quy}
   p(x_{1:T})
   =
-  \prod_{t=1}^{T}p(x_t\mid x_{<t}),
+  \prod_{t=1}^{T}p(x_t\mid x_{<t})
 \end{equation}
 
-trong đó:
+trong đó $T$ là tổng số token trong chuỗi, $x_t$ là token tại vị trí $t$, $x_{1:T}$ là toàn bộ chuỗi và $x_{<t}$ là chuỗi token đứng trước vị trí $t$. Xác suất của toàn bộ chuỗi bằng tích các xác suất có điều kiện tại từng vị trí. Trong bài toán sinh văn bản từ đầu vào, các xác suất này còn phụ thuộc vào ngữ cảnh đầu vào đã cho.
 
-\begin{itemize}
-  \setlength{\itemsep}{1pt}
-  \setlength{\parsep}{0pt}
-  \setlength{\parskip}{0pt}
-  \item $T$: tổng số token trong chuỗi.
-  \item $t$: vị trí token đang xét.
-  \item $x_t$: token tại vị trí $t$.
-  \item $x_{1:T}$: toàn bộ chuỗi gồm $T$ token.
-  \item $x_{<t}$: chuỗi token đứng trước vị trí $t$.
-  \item $p(x_t\mid x_{<t})$: xác suất sinh token $x_t$ khi đã biết các token trước đó.
-\end{itemize}
+Greedy decoding chọn token có xác suất cao nhất, trong khi sampling chọn token theo phân phối xác suất.
 
-Ký hiệu $\prod$ biểu diễn phép nhân. Công thức~\eqref{eq:tu-hoi-quy} cho thấy xác suất của toàn bộ chuỗi bằng tích các xác suất có điều kiện tại từng vị trí. Trong bài toán sinh văn bản từ đầu vào, các xác suất này còn phụ thuộc vào ngữ cảnh đầu vào đã cho.
+Trong giải mã thông thường, mô hình cần thực hiện một forward pass cho mỗi bước sinh token tiếp theo. Sự phụ thuộc tuần tự này hạn chế khả năng song song hoá quá trình sinh văn bản.
 
-Giải mã tham lam (greedy decoding) chọn token có xác suất cao nhất, trong khi lấy mẫu ngẫu nhiên (sampling) chọn token theo phân phối xác suất.
+\subsection{Hai pha prefill và decode, KV cache}
 
-Trong giải mã thông thường, mô hình cần thực hiện một lượt truyền xuôi (forward pass) cho mỗi bước sinh token tiếp theo. Sự phụ thuộc tuần tự này hạn chế khả năng song song hoá quá trình sinh văn bản.
+Quá trình suy luận gồm hai pha chính là prefill và decode. Trong pha prefill, mô hình xử lý chuỗi đầu vào, xây dựng KV cache và tính phân phối xác suất của token đầu ra đầu tiên. Sau đó, ở pha decode, các token tiếp theo được sinh lần lượt dựa trên ngữ cảnh đã có.
 
-\subsection{Hai pha prefill và decode, bộ nhớ đệm KV}
+KV cache lưu các vector key và value của những token đã xử lý, giúp tránh tính toán lại các vector này trong cơ chế self-attention.
 
-Quá trình suy luận gồm hai pha chính:
-
-\begin{itemize}
-  \setlength{\itemsep}{2pt}
-  \setlength{\parsep}{0pt}
-  \setlength{\parskip}{0pt}
-
-  \item \textbf{Prefill (xử lý đầu vào):}
-  xử lý chuỗi đầu vào, xây dựng bộ nhớ đệm KV và tính phân phối xác suất của token đầu ra đầu tiên.
-
-  \item \textbf{Decode (sinh đầu ra):}
-  sinh lần lượt các token tiếp theo dựa trên ngữ cảnh đã có.
-\end{itemize}
-
-Bộ nhớ đệm KV (KV cache) lưu các vector khoá (key) và giá trị (value) của những token đã xử lý, giúp tránh tính toán lại các vector này trong cơ chế tự chú ý (self-attention).
-
-Pha prefill ảnh hưởng lớn đến thời gian nhận token đầu tiên (Time to First Token -- TTFT), còn pha decode ảnh hưởng trực tiếp đến thời gian trung bình trên mỗi token đầu ra (Time per Output Token -- TPOT). Với các tác vụ có đầu ra dài, pha decode có thể chiếm phần lớn thời gian xử lý.
+Pha prefill ảnh hưởng lớn đến TTFT, còn pha decode ảnh hưởng trực tiếp đến TPOT. Với các tác vụ có đầu ra dài, pha decode có thể chiếm phần lớn thời gian xử lý. Hai chỉ số này được trình bày ở Mục~\ref{sec:chi-so}.
 
 \subsection{Giới hạn băng thông bộ nhớ}
 \label{subsec:bang-thong}
@@ -65,21 +39,21 @@ Pha prefill ảnh hưởng lớn đến thời gian nhận token đầu tiên (T
 Mô hình Roofline~\cite{williams2009roofline} mô tả giới hạn hiệu năng dựa trên năng lực tính toán và băng thông bộ nhớ:
 
 \begin{equation}\label{eq:roofline}
-  P(I)=\min\bigl(P_{\text{peak}},\,I B_{\text{mem}}\bigr),
+  P(I)=\min\bigl(P_{\text{peak}},\,I B_{\text{mem}}\bigr)
 \end{equation}
 
-trong đó $P(I)$ là hiệu năng tính toán tối đa theo mô hình, $P_{\text{peak}}$ là năng lực tính toán đỉnh, $B_{\text{mem}}$ là băng thông bộ nhớ tính bằng byte/giây và $I$ là cường độ tính toán (arithmetic intensity), tính bằng số phép toán trên mỗi byte dữ liệu được truyền.
+trong đó $P(I)$ là hiệu năng tính toán tối đa theo mô hình, $P_{\text{peak}}$ là năng lực tính toán đỉnh, $B_{\text{mem}}$ là băng thông bộ nhớ tính bằng byte/giây và $I$ là cường độ tính toán, tính bằng số phép toán trên mỗi byte dữ liệu được truyền.
 
-Khi cường độ tính toán thấp, hiệu năng chủ yếu bị giới hạn bởi băng thông bộ nhớ (memory-bound). Khi cường độ tính toán đủ cao, năng lực tính toán của GPU trở thành yếu tố giới hạn (compute-bound).
+Khi cường độ tính toán thấp, hiệu năng chủ yếu bị giới hạn bởi băng thông bộ nhớ. Khi cường độ tính toán đủ cao, năng lực tính toán của GPU trở thành yếu tố giới hạn.
 
-Ở pha decode với kích thước lô nhỏ, mô hình phải truy cập một lượng lớn trọng số để sinh một số ít token. Vì vậy, hiệu năng thường bị giới hạn bởi băng thông bộ nhớ~\cite{pope2023scaling}.
+Ở pha decode với batch size nhỏ, mô hình phải truy cập một lượng lớn trọng số để sinh một số ít token. Vì vậy, hiệu năng thường bị giới hạn bởi băng thông bộ nhớ~\cite{pope2023scaling}.
 
 Nếu giả sử toàn bộ trọng số cần được đọc từ bộ nhớ GPU trong mỗi bước, thời gian giải mã thông thường có thể được ước lượng theo giới hạn băng thông:
 
 \begin{equation}\label{eq:can-duoi-decode}
   C_T
   \gtrsim
-  \frac{M_{\text{weights}}}{B_{\text{mem}}},
+  \frac{M_{\text{weights}}}{B_{\text{mem}}}
 \end{equation}
 
 trong đó $M_{\text{weights}}$ là lượng dữ liệu trọng số cần đọc, tính bằng byte, và $C_T$ là thời gian một bước giải mã thông thường của mô hình đích, tính bằng giây.
@@ -89,50 +63,36 @@ Ví dụ, giả sử lượng dữ liệu cần đọc trong một bước là $
 \[
   \frac{5{,}29\times 2^{30}}
        {300\times 10^9}
-  \approx 18{,}93~\text{ms}.
+  \approx 18{,}93~\text{ms}
 \]
 
-Đây là ví dụ minh hoạ theo giả định về lượng dữ liệu cần đọc, không phải thời gian đo thực tế của mô hình.
+Đây là giá trị ước lượng theo giả định về lượng dữ liệu cần đọc, không phải thời gian đo thực tế của mô hình.
 
-Khi kích thước lô (batch size) $B$, tức số yêu cầu được xử lý cùng một bước giải mã, tăng lên, trọng số có thể được tái sử dụng cho nhiều token hơn. Tuy nhiên, chi phí tính toán và truy cập bộ nhớ đệm KV (KV cache) cũng có thể tăng.
+Khi batch size $B$, tức số yêu cầu được xử lý cùng một bước giải mã, tăng lên, trọng số có thể được tái sử dụng cho nhiều token hơn. Tuy nhiên, chi phí tính toán và truy cập KV cache cũng có thể tăng.
 
-Do đó, hiệu quả của giải mã suy đoán (speculative decoding) phụ thuộc vào đặc tính GPU, kích thước lô (batch size), độ dài ngữ cảnh và cấu hình mô hình.
+Do đó, hiệu quả của speculative decoding phụ thuộc vào đặc tính GPU, batch size, độ dài ngữ cảnh và cấu hình mô hình.
 
 \subsection{Các kỹ thuật phục vụ LLM liên quan}
 
-Các kỹ thuật phục vụ mô hình ngôn ngữ lớn (LLM serving) có liên quan đến đồ án gồm:
+Continuous batching cho phép thêm hoặc loại bỏ yêu cầu tại từng bước xử lý thay vì chờ toàn bộ batch kết thúc. Orca~\cite{yu2022orca} sử dụng cơ chế lập lịch theo từng bước.
 
-\begin{itemize}
-  \setlength{\itemsep}{2pt}
-  \setlength{\parsep}{0pt}
-  \setlength{\parskip}{0pt}
+PagedAttention~\cite{kwon2023vllm} quản lý KV cache theo các khối, giảm lãng phí bộ nhớ và hỗ trợ nhiều yêu cầu đồng thời. FlashAttention~\cite{dao2022flashattention} giảm lượng dữ liệu trao đổi giữa các cấp bộ nhớ GPU khi thực hiện self-attention.
 
-  \item \textbf{Gộp lô liên tục (continuous batching):}
-  cho phép thêm hoặc loại bỏ yêu cầu tại từng bước xử lý thay vì chờ toàn bộ lô kết thúc. Orca~\cite{yu2022orca} sử dụng cơ chế lập lịch theo từng bước.
+Các phương pháp lượng tử hoá trọng số như GPTQ~\cite{frantar2023gptq} và AWQ~\cite{lin2024awq} biểu diễn trọng số ở độ chính xác thấp hơn nhằm giảm dung lượng bộ nhớ.
 
-  \item \textbf{PagedAttention:}
-  quản lý bộ nhớ đệm KV (KV cache) theo các khối, giảm lãng phí bộ nhớ và hỗ trợ nhiều yêu cầu đồng thời~\cite{kwon2023vllm}.
+AWQ sử dụng thông tin activation để lựa chọn cách điều chỉnh trọng số trước khi lượng tử hoá. Trọng số 4-bit có dung lượng biểu diễn lý tưởng bằng một phần tư so với 16-bit, chưa tính dữ liệu phụ trợ. Mức giảm dung lượng này không đồng nghĩa với mức tăng tốc tương ứng.
 
-  \item \textbf{FlashAttention:}
-  giảm lượng dữ liệu trao đổi giữa các cấp bộ nhớ GPU khi thực hiện phép tính tự chú ý (self-attention)~\cite{dao2022flashattention}.
-
-  \item \textbf{Lượng tử hoá trọng số (weight quantization):}
-  GPTQ~\cite{frantar2023gptq} và AWQ~\cite{lin2024awq} biểu diễn trọng số ở độ chính xác thấp hơn nhằm giảm dung lượng bộ nhớ.
-\end{itemize}
-
-AWQ (Activation-aware Weight Quantization) sử dụng thông tin kích hoạt (activation) để lựa chọn cách điều chỉnh trọng số trước khi lượng tử hoá. Trọng số 4-bit có dung lượng biểu diễn lý tưởng bằng một phần tư so với 16-bit, chưa tính dữ liệu phụ trợ. Mức giảm dung lượng này không đồng nghĩa với mức tăng tốc tương ứng.
-
-Đồ án sử dụng mô hình Qwen2.5-7B-Instruct-AWQ~\cite{qwen2024qwen25,lin2024awq} và hệ thống phục vụ mô hình vLLM phiên bản 0.30.0~\cite{vllm-repo}, với giao diện lập trình ứng dụng (Application Programming Interface -- API) tương thích OpenAI.
+Trong đồ án, chúng em sử dụng mô hình Qwen2.5-7B-Instruct-AWQ~\cite{qwen2024qwen25,lin2024awq} và vLLM phiên bản 0.30.0~\cite{vllm-repo}, với API tương thích OpenAI.
 
 %=====================================================================
-\section{Giải mã suy đoán}
+\section{Speculative decoding}
 \label{sec:giai-ma-suy-doan}
 
 \subsection{Ý tưởng cơ bản}
 
-Giải mã suy đoán (speculative decoding) được đề xuất nhằm tăng tốc quá trình sinh token trong các nghiên cứu của \mbox{Leviathan et al.~\cite{leviathan2023speculative}} và \mbox{Chen et al.~\cite{chen2023speculative}}.
+Speculative decoding được đề xuất nhằm tăng tốc quá trình sinh token trong các nghiên cứu của Leviathan~et~al.~\cite{leviathan2023speculative} và Chen~et~al.~\cite{chen2023speculative}.
 
-Thay vì chỉ sử dụng mô hình đích (target model) để sinh từng token, phương pháp sử dụng một bộ nháp (drafter) có chi phí tính toán thấp hơn để dự đoán trước $K$ token. Mô hình đích sau đó xác thực các dự đoán trong một lượt truyền xuôi (forward pass).
+Thay vì chỉ sử dụng mô hình đích để sinh từng token, phương pháp sử dụng một bộ nháp có chi phí tính toán thấp hơn để dự đoán trước $K$ token. Mô hình đích sau đó xác thực các dự đoán trong một forward pass.
 
 \par\smallskip
 \noindent
@@ -188,11 +148,11 @@ Hình~\ref{fig:sd-timeline} minh hoạ hai phương pháp cùng sinh sáu token 
 
 \draw[gray!60] (0,-1.55)--(14,-1.55);
 
-% b) Giai ma suy doan
+% b) Speculative decoding
 
 \node[anchor=west,font=\small\bfseries]
   at (0,-1.9)
-  {b) Giải mã suy đoán ($K=3$)};
+  {b) Speculative decoding ($K=3$)};
 
 \node[font=\bfseries]
   at (3.5,-2.45) {Sinh nháp};
@@ -287,70 +247,63 @@ Hình~\ref{fig:sd-timeline} minh hoạ hai phương pháp cùng sinh sáu token 
 
 \end{tikzpicture}
 
-\caption{So sánh giải mã tự hồi quy và giải mã suy đoán với độ dài nháp $K=3$}
+\caption{So sánh giải mã tự hồi quy và speculative decoding với độ dài nháp $K=3$}
 \label{fig:sd-timeline}
 
 \end{figure}
 \end{minipage}
 \par\smallskip
 
-Một vòng giải mã suy đoán tuyến tính (linear speculative decoding) gồm ba bước:
+Một vòng speculative decoding tuyến tính gồm ba bước:
 
 \begin{enumerate}
   \setlength{\itemsep}{2pt}
   \setlength{\parsep}{0pt}
   \setlength{\parskip}{0pt}
 
-  \item \textbf{Sinh nháp (drafting):}
-  bộ nháp sinh tuần tự $K$ token dự đoán.
+  \item Bộ nháp sinh tuần tự $K$ token dự đoán.
 
-  \item \textbf{Xác thực (verification):}
-  mô hình đích đánh giá các token nháp trong một lượt truyền xuôi.
+  \item Mô hình đích đánh giá các token nháp trong một forward pass.
 
-  \item \textbf{Chấp nhận (acceptance):}
-  kiểm tra các token nháp theo thứ tự. Nếu một token bị bác bỏ, hệ thống sinh token thay thế và loại bỏ phần nháp còn lại. Nếu toàn bộ chuỗi nháp được chấp nhận, hệ thống có thể sinh thêm một token bổ sung (bonus token).
+  \item Các token nháp được kiểm tra theo thứ tự. Nếu một token bị bác bỏ, hệ thống sinh token thay thế và loại bỏ phần nháp còn lại. Nếu toàn bộ chuỗi nháp được chấp nhận, hệ thống có thể sinh thêm một token bổ sung.
 \end{enumerate}
 
-Khi chưa gặp điều kiện kết thúc chuỗi và còn đủ ngân sách đầu ra, mỗi vòng có thể sinh từ $1$ đến $K+1$ token.
+Khi chưa gặp điều kiện kết thúc chuỗi và còn đủ ngân sách đầu ra, mỗi vòng sinh từ $1$ đến $K+1$ token.
 
-Việc giảm số lượt thực thi mô hình đích tạo cơ hội tăng tốc, nhưng hiệu quả thực tế còn phụ thuộc vào chi phí sinh nháp (drafting cost) và xác thực (verification cost).
+Việc giảm số lượt thực thi mô hình đích tạo cơ hội tăng tốc, nhưng hiệu quả thực tế còn phụ thuộc vào chi phí sinh nháp và xác thực.
 
 \subsection{Tiêu chí chấp nhận}
 \label{subsec:tieu-chi}
 
-Gọi $M_p$ là mô hình đích (target model), $M_q$ là bộ nháp (drafter) và $\mathcal{V}$ là tập từ vựng (vocabulary), tức tập các token có thể được lựa chọn.
+Gọi $M_p$ là mô hình đích, $M_q$ là bộ nháp và $\mathcal{V}$ là tập từ vựng.
 
 Tại một vị trí sinh, hai thành phần cung cấp các phân phối xác suất $p$ và $q$ trên cùng ngữ cảnh và tập từ vựng $\mathcal{V}$. Trong đó, $p(x)$ và $q(x)$ lần lượt là xác suất của token $x$ theo mô hình đích và bộ nháp.
 
-Theo phương pháp lấy mẫu suy đoán (speculative sampling)~\cite{leviathan2023speculative,chen2023speculative}, gọi $\tilde{x}$ là token được lấy mẫu từ phân phối $q$. Xác suất chấp nhận token này là
+Theo phương pháp speculative sampling~\cite{leviathan2023speculative,chen2023speculative}, gọi $\tilde{x}$ là token được lấy mẫu từ phân phối $q$. Xác suất chấp nhận token này là
 
 \begin{equation}\label{eq:xs-chap-nhan}
   a(\tilde{x})
   =
   \min\left(
     1,\frac{p(\tilde{x})}{q(\tilde{x})}
-  \right),
+  \right)
 \end{equation}
-
-trong đó $a(\tilde{x})$ nằm trong khoảng từ 0 đến 1.
 
 Nếu $p(\tilde{x})\geq q(\tilde{x})$, token nháp luôn được chấp nhận. Ngược lại, xác suất chấp nhận bằng tỉ số $p(\tilde{x})/q(\tilde{x})$.
 
-Token có xác suất lấy mẫu bằng 0 không thể được chọn từ phân phối $q$. Vì $\tilde{x}$ là token đã được bộ nháp lấy mẫu nên $q(\tilde{x})>0$, bảo đảm mẫu số trong công thức khác 0.
+Vì $\tilde{x}$ được lấy mẫu từ phân phối $q$ nên $q(\tilde{x})>0$, bảo đảm mẫu số trong công thức khác 0.
 
-Nếu token nháp bị bác bỏ, token thay thế được lấy mẫu từ phân phối dư (residual distribution):
+Nếu token nháp bị bác bỏ, token thay thế được lấy mẫu từ phân phối dư:
 
 \begin{equation}\label{eq:phan-phoi-du}
   p'(x)
   =
   \frac{\max(0,p(x)-q(x))}
        {\displaystyle\sum_{y\in\mathcal{V}}
-        \max(0,p(y)-q(y))}.
+        \max(0,p(y)-q(y))}
 \end{equation}
 
-Trong đó $x$ là token đang xét và $y$ là biến duyệt qua toàn bộ tập từ vựng $\mathcal{V}$. Mẫu số chuẩn hoá tổng xác suất của phân phối dư về 1.
-
-Phân phối dư chỉ được sử dụng khi xảy ra bác bỏ, tức khi mẫu số dương. Các token nháp phía sau vị trí bị bác bỏ không được sử dụng.
+Mẫu số chuẩn hoá tổng xác suất của phân phối dư về 1. Phân phối này chỉ được sử dụng khi xảy ra bác bỏ, tức khi mẫu số dương. Các token nháp phía sau vị trí bị bác bỏ không được sử dụng.
 
 Gọi $h$ là ngữ cảnh hiện tại và $\tilde{x}_{1:K}$ là chuỗi gồm $K$ token nháp. Tại vị trí $i$, $q_i$ và $p_i$ là các phân phối của bộ nháp và mô hình đích trên ngữ cảnh gồm $h$ và các token nháp đứng trước vị trí đó.
 
@@ -360,10 +313,10 @@ Mô hình đích còn tính phân phối $p_{K+1}$ để sinh token bổ sung n�
 \noindent
 \begin{minipage}{\linewidth}
 
-Thuật toán~\ref{alg:sd} trình bày một vòng lấy mẫu suy đoán (speculative sampling) tuyến tính khi chưa gặp điều kiện kết thúc và còn đủ ngân sách đầu ra.
+Thuật toán~\ref{alg:sd} trình bày một vòng speculative sampling tuyến tính khi chưa gặp điều kiện kết thúc và còn đủ ngân sách đầu ra.
 
 \begin{algorithm}[H]
-\caption{Một vòng giải mã suy đoán tuyến tính~\cite{leviathan2023speculative}}
+\caption{Một vòng speculative decoding tuyến tính~\cite{leviathan2023speculative}}
 \label{alg:sd}
 
 \small
@@ -419,12 +372,12 @@ bộ nháp $M_q$, độ dài nháp $K$
 \end{minipage}
 \par\smallskip
 
-Ký hiệu $\sim$ biểu diễn thao tác lấy mẫu từ một phân phối. $\mathcal{U}(0,1)$ là phân phối đều trên khoảng $(0,1)$; $p'_i$ là phân phối dư tại vị trí $i$.
+Ký hiệu $\sim$ biểu diễn thao tác lấy mẫu từ một phân phối. $\mathcal{U}(0,1)$ là phân phối đều trên khoảng $(0,1)$ và $p'_i$ là phân phối dư tại vị trí $i$.
 
 \subsection{Tính bảo toàn phân phối}
 \label{subsec:lossless}
 
-Giải mã suy đoán (speculative decoding) bảo toàn phân phối xác suất (distribution preservation) của mô hình đích nếu cơ chế lấy mẫu và xác thực được thực hiện đúng~\cite{leviathan2023speculative}.
+Speculative decoding bảo toàn phân phối xác suất của mô hình đích nếu cơ chế lấy mẫu và xác thực được thực hiện đúng~\cite{leviathan2023speculative}.
 
 Xét một vị trí sinh token. Token $x$ có thể được sinh theo hai trường hợp: được bộ nháp đề xuất và chấp nhận, hoặc được lấy mẫu thay thế sau khi xảy ra bác bỏ.
 
@@ -435,14 +388,14 @@ Với $q(x)>0$, xác suất của trường hợp thứ nhất là
     1,\frac{p(x)}{q(x)}
   \right)
   =
-  \min\bigl(p(x),q(x)\bigr).
+  \min\bigl(p(x),q(x)\bigr)
 \end{equation}
 
 Khi $q(x)=0$, xác suất của trường hợp này cũng bằng 0.
 
 Xác suất xảy ra bác bỏ là
 $\sum_{y\in\mathcal{V}}\max(0,p(y)-q(y))$.
-Kết hợp với phân phối dư (residual distribution) ở~\eqref{eq:phan-phoi-du}, xác suất sinh token $x$ theo trường hợp thứ hai bằng
+Kết hợp với phân phối dư ở~\eqref{eq:phan-phoi-du}, xác suất sinh token $x$ theo trường hợp thứ hai bằng
 $\max(0,p(x)-q(x))$.
 
 Gọi $X$ là token đầu ra tại vị trí đang xét. Tổng xác suất sinh token $x$ là
@@ -454,25 +407,23 @@ Gọi $X$ là token đầu ra tại vị trí đang xét. Tổng xác suất sin
   +
   \max\bigl(0,p(x)-q(x)\bigr)
   =
-  p(x).
+  p(x)
 \end{equation}
 
 Khi cơ chế trên được áp dụng đúng tại từng vị trí, phân phối xác suất của toàn bộ chuỗi đầu ra được bảo toàn.
 
-\textbf{Trường hợp giải mã tham lam (greedy decoding).}
+Với cấu hình \texttt{temperature=0}, hệ thống sử dụng greedy decoding, tức chọn token có điểm dự đoán cao nhất thay vì lấy mẫu ngẫu nhiên.
 
-Nhiệt độ (temperature) là tham số điều khiển mức độ ngẫu nhiên khi lựa chọn token. Với nhiệt độ bằng 0, hệ thống sử dụng giải mã tham lam (greedy decoding), tức chọn token có điểm dự đoán cao nhất thay vì lấy mẫu ngẫu nhiên.
+Trong trường hợp này, token nháp được chấp nhận nếu trùng với token do mô hình đích lựa chọn. Với cùng quy tắc chọn token và trong điều kiện tính toán lý tưởng, đầu ra trùng khớp với greedy decoding thông thường.
 
-Trong trường hợp này, token nháp được chấp nhận nếu trùng với token do mô hình đích lựa chọn. Với cùng quy tắc chọn token và trong điều kiện tính toán lý tưởng, đầu ra trùng khớp với giải mã tham lam thông thường.
+Tuy nhiên, trên phần cứng thực tế, sai số dấu phẩy động giữa các đường thực thi có thể ảnh hưởng đến việc lựa chọn những token có điểm dự đoán gần nhau.
 
-Tuy nhiên, trên phần cứng thực tế, sai số dấu phẩy động (floating-point error) giữa các đường thực thi có thể ảnh hưởng đến việc lựa chọn những token có điểm dự đoán gần nhau.
-
-Vì vậy, tính bảo toàn phân phối xác suất về lý thuyết cần được phân biệt với mức độ trùng khớp chuỗi token (exact token match) được kiểm tra trong Chương~\ref{chap:thu-nghiem}.
+Vì vậy, tính bảo toàn phân phối về lý thuyết cần được phân biệt với mức độ trùng khớp chuỗi token được kiểm tra trong Chương~\ref{chap:thu-nghiem}.
 
 \subsection{Phân tích tăng tốc và điều kiện hoà vốn}
 \label{subsec:phan-tich-tang-toc}
 
-Hiệu quả của giải mã suy đoán (speculative decoding) phụ thuộc vào số token đầu ra sinh được trong một vòng và thời gian thực hiện vòng đó.
+Hiệu quả của speculative decoding phụ thuộc vào số token đầu ra sinh được trong một vòng và thời gian thực hiện vòng đó.
 
 Xét các đại lượng:
 
@@ -490,14 +441,14 @@ Xét các đại lượng:
   \item $C_V(K)$: thời gian xác thực chuỗi gồm $K$ token nháp, tính bằng ms.
 \end{itemize}
 
-Các chi phí được xét trong cùng điều kiện phần cứng, mô hình, ngữ cảnh và kích thước lô (batch size).
+Các chi phí được xét trong cùng điều kiện phần cứng, mô hình, ngữ cảnh và batch size.
 
-Giả sử các token nháp được sinh tuần tự với chi phí trung bình không đổi và bỏ qua các chi phí phụ trợ, tổng thời gian một vòng giải mã suy đoán được biểu diễn bởi
+Giả sử các token nháp được sinh tuần tự với chi phí trung bình không đổi và bỏ qua các chi phí phụ trợ, tổng thời gian một vòng speculative decoding được biểu diễn bởi
 
 \begin{equation}\label{eq:thoi-gian-vong}
   T_{\text{vòng}}(K)
   =
-  K C_D+C_V(K),
+  K C_D+C_V(K)
 \end{equation}
 
 trong đó $K C_D$ là tổng thời gian sinh nháp và $C_V(K)$ là thời gian xác thực.
@@ -506,12 +457,12 @@ Gọi $\alpha_{\mathrm{cond}}$ là xác suất chấp nhận một token nháp v
 
 Nếu xác suất có điều kiện này không đổi giữa các vị trí, xác suất chấp nhận liên tiếp ít nhất $i$ token nháp là $\alpha_{\mathrm{cond}}^i$, với $i=1,\ldots,K$.
 
-Gọi $\tau(K)$ là số token đầu ra trong một vòng. Khi chưa gặp điều kiện kết thúc và còn đủ ngân sách đầu ra, số token đầu ra kỳ vọng (expected output tokens) là
+Gọi $\tau(K)$ là số token đầu ra trong một vòng. Khi chưa gặp điều kiện kết thúc và còn đủ ngân sách đầu ra, số token đầu ra kỳ vọng là
 
 \begin{equation}\label{eq:tau-ky-vong}
   \mathbb{E}[\tau(K)]
   =
-  1+\sum_{i=1}^{K}\alpha_{\mathrm{cond}}^i,
+  1+\sum_{i=1}^{K}\alpha_{\mathrm{cond}}^i
 \end{equation}
 
 trong đó $\mathbb{E}$ biểu diễn giá trị kỳ vọng, còn số hạng 1 tương ứng với token thay thế hoặc token bổ sung.
@@ -525,23 +476,23 @@ Ví dụ, với $K=3$ và $\alpha_{\mathrm{cond}}=0{,}8$, số token đầu ra k
   =
   1+0{,}8+0{,}8^2+0{,}8^3
   =
-  2{,}952.
+  2{,}952
 \]
 
-Kết quả trên là giá trị trung bình theo mô hình lý thuyết, không phải số token nguyên được sinh trong một vòng cụ thể.
+Đây là giá trị trung bình theo mô hình lý thuyết, không phải số token sinh được trong một vòng cụ thể.
 
-Trong cùng điều kiện thực thi, giải mã thông thường cần trung bình $\mathbb{E}[\tau(K)]C_T$ thời gian để sinh số token tương ứng. Hệ số tăng tốc lý thuyết (theoretical speedup) được ước lượng bởi~\cite{leviathan2023speculative}
+Trong cùng điều kiện thực thi, giải mã thông thường cần trung bình $\mathbb{E}[\tau(K)]C_T$ thời gian để sinh số token tương ứng. Hệ số tăng tốc lý thuyết được ước lượng bởi~\cite{leviathan2023speculative}
 
 \begin{equation}\label{eq:speedup}
   S(K)
   =
   \frac{\mathbb{E}[\tau(K)]C_T}
-       {K C_D+C_V(K)}.
+       {K C_D+C_V(K)}
 \end{equation}
 
-Tử số là thời gian ước lượng của giải mã thông thường, còn mẫu số là thời gian một vòng giải mã suy đoán theo mô hình giản lược. Hệ số $S(K)$ không có đơn vị.
+Tử số là thời gian ước lượng của giải mã thông thường, còn mẫu số là thời gian một vòng speculative decoding theo mô hình giản lược.
 
-Khi pha decode chủ yếu bị giới hạn bởi băng thông bộ nhớ (memory-bound) và GPU còn đủ khả năng xử lý song song chuỗi nháp, có thể xấp xỉ $C_V(K)\approx C_T$.
+Khi pha decode chủ yếu bị giới hạn bởi băng thông bộ nhớ và GPU còn đủ khả năng xử lý song song chuỗi nháp, có thể xấp xỉ $C_V(K)\approx C_T$.
 
 Đặt $\rho=C_D/C_T$, với $C_T>0$, là tỉ số chi phí sinh một token nháp so với một bước giải mã thông thường. Khi đó,
 
@@ -549,37 +500,24 @@ Khi pha decode chủ yếu bị giới hạn bởi băng thông bộ nhớ (memo
   S(K)
   \approx
   \frac{\mathbb{E}[\tau(K)]}
-       {1+K\rho}.
+       {1+K\rho}
 \end{equation}
 
-Giải mã suy đoán được dự đoán có lợi khi $S(K)>1$. Với $K=1$, theo công thức xấp xỉ trên, điều kiện tăng tốc là
+Speculative decoding được dự đoán có lợi khi $S(K)>1$. Với $K=1$, theo công thức xấp xỉ trên, điều kiện tăng tốc là
 
 \[
   \alpha_{\mathrm{cond}}
   >
   \rho
   =
-  \frac{C_D}{C_T}.
+  \frac{C_D}{C_T}
 \]
 
-Ngưỡng hoà vốn (break-even threshold)
-$\alpha_{\mathrm{cond}}^\ast(K)$ là giá trị xác suất chấp nhận có điều kiện tại đó $S(K)=1$, nếu phương trình có nghiệm trong miền $[0,1]$.
+Với $K>0$ cố định, ngưỡng hoà vốn $\alpha_{\mathrm{cond}}^\ast(K)$ là giá trị xác suất chấp nhận có điều kiện tại đó $S(K)=1$, nếu phương trình có nghiệm trong miền $[0,1]$.
 
-Giải mã suy đoán có thể làm giảm hiệu năng khi:
+Speculative decoding có thể làm giảm hiệu năng khi khả năng chấp nhận thấp, chi phí sinh nháp lớn hoặc chi phí xác thực tăng theo batch size và độ dài nháp.
 
-\begin{itemize}
-  \setlength{\itemsep}{2pt}
-  \setlength{\parsep}{0pt}
-  \setlength{\parskip}{0pt}
-
-  \item Khả năng chấp nhận thấp khiến số token đầu ra tăng thêm không đủ bù chi phí sinh nháp.
-
-  \item Chi phí xác thực tăng khi kích thước lô lớn hoặc chuỗi nháp dài.
-
-  \item Chi phí bộ nháp trở nên đáng kể so với chi phí giải mã thông thường.
-\end{itemize}
-
-Do đó, việc lựa chọn ngân sách nháp (draft budget) cần xét đồng thời khả năng chấp nhận và chi phí thực thi. Đây là cơ sở cho thiết kế bộ điều khiển thích ứng theo phần cứng (hardware-aware controller) ở Chương~\ref{chap:thiet-ke}.
+Do đó, việc lựa chọn ngân sách nháp cần xét đồng thời khả năng chấp nhận và chi phí thực thi. Đây là cơ sở cho thiết kế bộ điều khiển thích ứng theo phần cứng ở Chương~\ref{chap:thiet-ke}.
 
 %=====================================================================
 \section{Các kiến trúc bộ nháp}
@@ -589,176 +527,35 @@ Hiệu quả của bộ nháp phụ thuộc vào khả năng dự đoán token c
 
 \subsection{Mô hình nháp độc lập}
 
-Mô hình nháp độc lập (draft model) sử dụng một mô hình nhỏ hơn để dự đoán các token tiếp theo~\cite{leviathan2023speculative,chen2023speculative}.
+Phương pháp này sử dụng một mô hình nhỏ hơn để dự đoán các token tiếp theo~\cite{leviathan2023speculative,chen2023speculative}.
 
-Phương pháp không cần huấn luyện thêm nếu đã có mô hình nháp phù hợp. Tuy nhiên, việc lưu trữ thêm trọng số và bộ nhớ đệm KV (KV cache) làm tăng nhu cầu bộ nhớ GPU (VRAM). Hai mô hình cũng cần có cơ chế biểu diễn token tương thích.
+Phương pháp không cần huấn luyện thêm nếu đã có mô hình nháp phù hợp. Tuy nhiên, việc lưu trữ thêm trọng số và KV cache làm tăng nhu cầu VRAM. Hai mô hình cũng cần có cơ chế biểu diễn token tương thích.
 
-Trong các mốc thực nghiệm đầu, đồ án sử dụng Qwen2.5-0.5B-Instruct làm mô hình nháp cho Qwen2.5-7B-Instruct-AWQ~\cite{qwen2024qwen25}.
+Trong các mốc thực nghiệm đầu, chúng em sử dụng Qwen2.5-0.5B-Instruct làm mô hình nháp cho Qwen2.5-7B-Instruct-AWQ~\cite{qwen2024qwen25}.
 
 \subsection{Nhiều đầu giải mã: Medusa}
 
-Medusa~\cite{cai2024medusa} bổ sung nhiều đầu giải mã (decoding heads) vào mô hình đích để dự đoán song song các token ở những vị trí tiếp theo. Các ứng viên được tổ chức thành cây để xác thực trong một lượt.
+Medusa~\cite{cai2024medusa} bổ sung nhiều decoding head vào mô hình đích để dự đoán song song các token ở những vị trí tiếp theo.
 
-Phương pháp không cần mô hình nháp độc lập, nhưng cần huấn luyện các đầu giải mã bổ sung. Khả năng dự đoán có thể giảm tại những vị trí xa hơn trong chuỗi.
+Phương pháp không cần mô hình nháp độc lập, nhưng cần huấn luyện các head bổ sung. Khả năng dự đoán có thể giảm tại những vị trí xa hơn trong chuỗi.
 
-\subsection{Nháp ở mức đặc trưng: họ EAGLE}
+\subsection{Họ EAGLE}
 
-EAGLE~\cite{li2024eagle} sử dụng bộ nháp nhẹ để dự đoán các biểu diễn đặc trưng (features) bên trong mô hình đích, kết hợp thông tin token nhằm giảm sự bất định trong quá trình dự đoán. Các đặc trưng dự đoán được chuyển thành phân phối xác suất token thông qua đầu dự đoán của mô hình đích.
+EAGLE~\cite{li2024eagle} sử dụng bộ nháp nhẹ để dự đoán các đặc trưng bên trong mô hình đích, kết hợp thông tin token nhằm giảm sự bất định trong quá trình dự đoán. Các đặc trưng dự đoán được chuyển thành phân phối xác suất token thông qua đầu dự đoán của mô hình đích.
 
-EAGLE-2~\cite{li2024eagle2} kế thừa bộ nháp EAGLE và xây dựng cây nháp động (dynamic draft tree) dựa trên độ tự tin (confidence) của các dự đoán, không yêu cầu huấn luyện thêm bộ nháp so với EAGLE.
+EAGLE-2~\cite{li2024eagle2} cải tiến EAGLE bằng cách xây dựng cây nháp động dựa trên độ tự tin của các dự đoán mà không cần huấn luyện thêm bộ nháp.
 
-EAGLE-3~\cite{li2025eagle3} chuyển sang dự đoán token trực tiếp, kết hợp đặc trưng từ nhiều tầng của mô hình đích. Quá trình huấn luyện mô phỏng việc sử dụng các dự đoán của bộ nháp ở những bước tiếp theo (training-time test).
+EAGLE-3~\cite{li2025eagle3} chuyển sang dự đoán token trực tiếp, kết hợp đặc trưng từ nhiều tầng của mô hình đích. Quá trình huấn luyện mô phỏng việc sử dụng các dự đoán của bộ nháp ở những bước tiếp theo.
 
-Họ EAGLE là cơ sở cho kiến trúc bộ nháp chính của đồ án. Quá trình huấn luyện và tích hợp được trình bày ở Chương~\ref{chap:trien-khai}.
+Chúng em lựa chọn họ EAGLE làm cơ sở cho kiến trúc bộ nháp chính của đồ án. Quá trình huấn luyện và tích hợp được trình bày ở Chương~\ref{chap:trien-khai}.
 
 \subsection{Phương pháp không cần huấn luyện}
 
-Lookahead Decoding~\cite{fu2024lookahead} sử dụng phép lặp Jacobi (Jacobi iteration) để tạo và xác thực các chuỗi ứng viên mà không cần một mô hình nháp riêng.
+Lookahead Decoding~\cite{fu2024lookahead} sử dụng phép lặp Jacobi để tạo và xác thực các chuỗi ứng viên mà không cần một mô hình nháp riêng.
 
-Một hướng khác là tra cứu chuỗi $n$-gram (n-gram lookup), tức tìm các chuỗi gồm $n$ token liên tiếp đã xuất hiện trong đầu vào hoặc văn bản được sinh trước đó.
+Một hướng khác là $n$-gram lookup, tức tìm các chuỗi gồm $n$ token liên tiếp đã xuất hiện trong đầu vào hoặc văn bản được sinh trước đó.
 
-Hai hướng này không cần huấn luyện thêm bộ nháp. Tuy nhiên, Lookahead phát sinh chi phí tính toán bổ sung, còn tra cứu chuỗi $n$-gram phụ thuộc vào mức độ lặp lại của nội dung.
-
-\subsection{Cây nháp và xác thực theo cây}
-
-Với chuỗi nháp tuyến tính (linear draft), khi một token bị bác bỏ, phần nháp phía sau không được sử dụng.
-
-SpecInfer~\cite{miao2024specinfer} tổ chức các ứng viên thành cây nháp (draft tree), cho phép mô hình đích xác thực nhiều khả năng tiếp nối trong cùng một lượt.
-
-Mặt nạ chú ý cây (tree attention mask) quy định mỗi nút chỉ được chú ý đến chính nó, các nút tổ tiên và ngữ cảnh chung. Điều này giúp ngăn thông tin từ những nhánh không liên quan ảnh hưởng đến quá trình xác thực.
-
-\par\smallskip
-\noindent
-\begin{minipage}{\linewidth}
-
-Hình~\ref{fig:cay-nhap} minh hoạ cây nháp (draft tree) và mặt nạ chú ý tương ứng. Năm nút $a,b,c,e,f$ được chọn xác thực, còn hai nút $d,g$ bị loại trước khi xác thực.
-
-\begin{figure}[H]
-\centering
-
-\begin{tikzpicture}[
-  x=1cm,
-  y=1cm,
-  font=\footnotesize,
-  nd/.style={
-    circle,
-    draw,
-    minimum size=7mm,
-    inner sep=1pt
-  },
-  sel/.style={nd,fill=blue!20},
-  rem/.style={
-    nd,
-    dashed,
-    draw=gray,
-    text=gray
-  },
-  edge/.style={-{Stealth},semithick},
-  cut/.style={-{Stealth},dashed,draw=gray}
-]
-
-% a) Cay nhap
-
-\node[font=\small\bfseries]
-  at (3,0) {a) Cây nháp};
-
-\node[nd,fill=gray!12]
-  (root) at (3,-0.8) {Gốc};
-
-\node[sel] (a) at (1.4,-1.8) {$a$};
-\node[sel] (b) at (3.5,-1.8) {$b$};
-\node[rem] (g) at (5.3,-1.8) {$g$};
-
-\node[sel] (c) at (0.7,-2.8) {$c$};
-\node[rem] (d) at (2.1,-2.8) {$d$};
-\node[sel] (f) at (3.5,-2.8) {$f$};
-
-\node[sel] (e) at (0.7,-3.8) {$e$};
-
-\draw[edge] (root)--(a);
-\draw[edge] (root)--(b);
-\draw[cut] (root)--(g);
-
-\draw[edge] (a)--(c);
-\draw[cut] (a)--(d);
-
-\draw[edge] (b)--(f);
-\draw[edge] (c)--(e);
-
-\node[align=center]
-  at (3,-4.65)
-  {Nét liền: chọn xác thực.\\
-   Nét đứt: loại trước xác thực.};
-
-% b) Mat na chu y cay
-
-\node[font=\small\bfseries]
-  at (10.1,0)
-  {b) Mặt nạ chú ý cây};
-
-\begin{scope}[
-  shift={(8.1,-0.8)},
-  x=8mm,
-  y=8mm
-]
-
-% Nhan hang va cot
-
-\foreach \lab [count=\i from 0]
-  in {a,b,c,e,f} {
-
-  \node at ({\i+0.5},0.5) {$\lab$};
-
-  \node at (-0.5,{-\i-0.5}) {$\lab$};
-}
-
-% Moi phan tu gom:
-% chi so hang / chi so cot / gia tri.
-% Khong truyen danh sach long nhau qua macro.
-
-\foreach \r/\c/\val in {
-  0/0/1,0/1/0,0/2/0,0/3/0,0/4/0,
-  1/0/0,1/1/1,1/2/0,1/3/0,1/4/0,
-  2/0/1,2/1/0,2/2/1,2/3/0,2/4/0,
-  3/0/1,3/1/0,3/2/1,3/3/1,3/4/0,
-  4/0/0,4/1/1,4/2/0,4/3/0,4/4/1
-} {
-
-  \ifnum\val=1\relax
-    \fill[blue!20]
-      (\c,-\r) rectangle ++(1,-1);
-  \fi
-
-  \draw[gray!75]
-    (\c,-\r) rectangle ++(1,-1);
-
-  \node at ({\c+0.5},{-\r-0.5})
-    {\val};
-}
-
-\end{scope}
-
-\node[align=center]
-  at (10.1,-5.35)
-  {Hàng: nút đang xét; cột: nút được chú ý.\\
-   1: cho phép; 0: không cho phép.};
-
-\end{tikzpicture}
-
-\caption{Cây nháp và mặt nạ chú ý tương ứng, minh hoạ theo nguyên lý của SpecInfer và EAGLE-2~\cite{miao2024specinfer,li2024eagle2}}
-\label{fig:cay-nhap}
-
-\end{figure}
-\end{minipage}
-\par\smallskip
-
-Trong hình, nút $e$ được chú ý đến các nút $a$, $c$ và chính nó. Nút $f$ chỉ được chú ý đến nút $b$ và chính nó. Phần ngữ cảnh chung không được biểu diễn trong ma trận để đơn giản hoá hình minh hoạ.
-
-Các giá trị 0 và 1 trong ma trận biểu diễn quyền chú ý, không phải xác suất chấp nhận token.
-
-EAGLE-2~\cite{li2024eagle2} xây dựng cây nháp động (dynamic draft tree) dựa trên độ tự tin của bộ nháp, ưu tiên những nút có khả năng được chấp nhận cao.
-
-Số nút được chọn xác thực không đồng nghĩa với số token được chấp nhận. Đầu ra chỉ tiếp tục theo một đường đi hợp lệ trong cây. Số nút cây và độ sâu cây cũng khác với độ dài nháp $K$ của phương pháp tuyến tính.
+Hai hướng này không cần huấn luyện thêm bộ nháp. Tuy nhiên, Lookahead phát sinh chi phí tính toán bổ sung, còn $n$-gram lookup phụ thuộc vào mức độ lặp lại của nội dung.
 
 \par\smallskip
 \noindent
@@ -810,9 +607,9 @@ Tốn thêm bộ nhớ, cần tương thích token
 
 Medusa~\cite{cai2024medusa}
 &
-Nhiều đầu giải mã
+Nhiều decoding head
 &
-Huấn luyện các đầu bổ sung
+Huấn luyện các head bổ sung
 &
 Phụ thuộc chất lượng dự đoán
 \\
@@ -828,7 +625,7 @@ Phụ thuộc mô hình đích
 
 EAGLE-2~\cite{li2024eagle2}
 &
-Cây nháp động
+Lựa chọn ứng viên theo độ tự tin
 &
 Tái sử dụng bộ nháp EAGLE
 &
@@ -853,7 +650,7 @@ Không cần huấn luyện thêm
 Phát sinh tính toán bổ sung
 \\
 
-Tra cứu $n$-gram
+$n$-gram lookup
 &
 Tận dụng chuỗi đã xuất hiện
 &
@@ -862,22 +659,11 @@ Không cần huấn luyện thêm
 Phụ thuộc mức độ lặp lại
 \\
 
-SpecInfer~\cite{miao2024specinfer}
-&
-Tổ chức ứng viên thành cây
-&
-Dùng mô hình nháp đã huấn luyện
-&
-Cần cơ chế xác thực cây
-\\
-
 \bottomrule
 \end{tabularx}
 
 \par\smallskip
 {\footnotesize
-\textbf{Ghi chú:}
-Các phương pháp trong bảng có thể kết hợp với nhau.
 Khi đã có trọng số bộ nháp phù hợp, không nhất thiết phải huấn luyện lại.
 \par}
 
@@ -885,35 +671,21 @@ Khi đã có trọng số bộ nháp phù hợp, không nhất thiết phải hu
 \end{minipage}
 \par\smallskip
 
-Đồ án lựa chọn họ EAGLE làm hướng tiếp cận chính, đồng thời sử dụng mô hình nháp độc lập trong các cấu hình đối chứng.
+Mô hình nháp độc lập cũng được sử dụng trong các cấu hình đối chứng của đồ án.
 
 %=====================================================================
 \section{Điều chỉnh động ngân sách nháp}
 \label{sec:dieu-chinh-dong}
 
-Ngân sách nháp (draft budget) phù hợp phụ thuộc vào khả năng dự đoán, tải hệ thống và chi phí thực thi. Các nghiên cứu liên quan tiếp cận vấn đề theo những hướng sau.
-
-\textbf{Theo độ tự tin của bộ nháp (draft confidence).}
-
-EAGLE-2~\cite{li2024eagle2} điều chỉnh việc mở rộng và lựa chọn các nút trong cây dựa trên độ tự tin của bộ nháp.
-
-TALON~\cite{liu2026talon} phân bổ số nút giữa các tầng trong giới hạn ngân sách tổng thể. Cây có thể sâu và hẹp khi dự đoán có độ tự tin cao, hoặc nông và rộng khi tồn tại nhiều khả năng tiếp nối.
-
-\textbf{Theo lịch thực thi (execution scheduling).}
+Ngân sách nháp phù hợp phụ thuộc vào khả năng dự đoán, tải hệ thống và chi phí thực thi. Một số nghiên cứu đã đề xuất các phương pháp điều chỉnh ngân sách trong quá trình suy luận.
 
 PEARL~\cite{liu2025pearl} cho phép quá trình sinh nháp và xác thực chồng lấn về thời gian. Phương pháp xác thực sớm token đầu tiên hoặc tiếp tục sinh nháp trong khi mô hình đích đang xác thực, qua đó điều chỉnh độ dài nháp và giảm thời gian chờ giữa hai thành phần.
 
-\textbf{Theo chi phí thực thi và tải hệ thống.}
+D-cut~\cite{liu2026dcut} lựa chọn các vị trí nháp cần xác thực trên toàn batch dựa trên độ tự tin của bộ nháp và bảng chi phí thực thi được đo trước. Phương pháp hướng tới giảm lượng tính toán lãng phí khi tải cao và thích ứng với môi trường triển khai.
 
-D-cut~\cite{liu2026dcut} lựa chọn các vị trí nháp cần xác thực trên toàn lô dựa trên độ tự tin của bộ nháp và bảng chi phí của bước giải mã suy đoán được đo trước.
+Trong phạm vi tích hợp với vLLM 0.30.0~\cite{vllm-repo}, chúng em tập trung điều chỉnh ngân sách nháp dưới dạng số lượng token $K$.
 
-Phương pháp hướng tới giảm lượng tính toán lãng phí khi tải cao và thích ứng với môi trường triển khai.
-
-\textbf{Hướng tiếp cận của đồ án.}
-
-Trong phạm vi tích hợp với vLLM 0.30.0~\cite{vllm-repo}, đồ án tập trung điều chỉnh ngân sách nháp dưới dạng số lượng token $K$, thay vì trực tiếp điều khiển cấu trúc cây tuỳ ý.
-
-Bộ điều khiển xét xác suất chấp nhận ước lượng, kích thước lô (batch size), hồ sơ chi phí phần cứng (hardware cost profile) và điều kiện bộ nhớ. Thiết kế ở Chương~\ref{chap:thiet-ke} xem xét cả quyết định theo từng yêu cầu và quyết định ngân sách chung cho toàn lô.
+Bộ điều khiển xét xác suất chấp nhận ước lượng, batch size, hồ sơ chi phí phần cứng và điều kiện bộ nhớ. Thiết kế ở Chương~\ref{chap:thiet-ke} xem xét cả quyết định theo từng yêu cầu và quyết định ngân sách chung cho toàn batch.
 
 \par\smallskip
 \noindent
@@ -953,24 +725,6 @@ Bảng~\ref{tab:so-sanh-thich-ung} so sánh đối tượng điều chỉnh và 
 
 \midrule
 
-EAGLE-2~\cite{li2024eagle2}
-&
-Mở rộng và lựa chọn nút cây
-&
-Độ tự tin theo ngữ cảnh
-&
-Không trực tiếp
-\\
-
-TALON~\cite{liu2026talon}
-&
-Độ rộng và độ sâu trong ngân sách nút
-&
-Độ tự tin của bộ nháp
-&
-Không trực tiếp
-\\
-
 PEARL~\cite{liu2025pearl}
 &
 Độ dài nháp và lịch thực thi
@@ -982,16 +736,16 @@ Không trực tiếp
 
 D-cut~\cite{liu2026dcut}
 &
-Các vị trí nháp được xác thực trên toàn lô
+Các vị trí nháp được xác thực trên toàn batch
 &
-Độ tự tin, kích thước lô và chi phí
+Độ tự tin, batch size và chi phí
 &
 Có
 \\
 
 FlexSDS (thiết kế)
 &
-Ngân sách token nháp theo yêu cầu hoặc theo lô
+Ngân sách token nháp theo yêu cầu hoặc theo batch
 &
 Xác suất chấp nhận, tải, chi phí và bộ nhớ
 &
@@ -1003,9 +757,7 @@ Có, theo hồ sơ $(K,B)$
 
 \par\smallskip
 {\footnotesize
-\textbf{Ghi chú:}
-Cột cuối xét việc sử dụng trực tiếp chi phí đo phần cứng trong quyết định điều chỉnh.
-Hàng FlexSDS mô tả thiết kế của đồ án, không phải kết quả so sánh hiệu năng thực nghiệm.
+Cột cuối xét việc sử dụng trực tiếp chi phí đo phần cứng trong quyết định điều chỉnh. Hàng FlexSDS mô tả thiết kế của đồ án, không phải kết quả so sánh hiệu năng thực nghiệm.
 \par}
 
 \end{table}
@@ -1016,44 +768,31 @@ Hàng FlexSDS mô tả thiết kế của đồ án, không phải kết quả s
 \section{Các hướng tăng tốc khác đã được cân nhắc}
 \label{sec:huong-khac}
 
-Ngoài giải mã suy đoán (speculative decoding), nhóm đã cân nhắc hai hướng tăng tốc suy luận:
+Ngoài speculative decoding, chúng em đã cân nhắc các phương pháp giảm dung lượng KV cache và nén đầu vào.
 
-\begin{itemize}
-  \setlength{\itemsep}{2pt}
-  \setlength{\parsep}{0pt}
-  \setlength{\parskip}{0pt}
+H$_2$O~\cite{zhang2023h2o} ưu tiên giữ các token quan trọng và các token gần nhất trong KV cache. StreamingLLM~\cite{xiao2024streamingllm} giữ các token đầu chuỗi và một cửa sổ ngữ cảnh gần nhất.
 
-  \item \textbf{Giảm dung lượng bộ nhớ đệm KV (KV cache):}
-  H$_2$O~\cite{zhang2023h2o} ưu tiên giữ các token quan trọng và các token gần nhất.
-  StreamingLLM~\cite{xiao2024streamingllm} giữ các token đầu chuỗi và một cửa sổ ngữ cảnh gần nhất.
-
-  \item \textbf{Nén đầu vào (prompt compression):}
-  LLMLingua~\cite{jiang2023llmlingua} rút gọn chuỗi đầu vào nhằm giảm chi phí xử lý ở pha prefill.
-\end{itemize}
+LLMLingua~\cite{jiang2023llmlingua} rút gọn chuỗi đầu vào nhằm giảm chi phí xử lý ở pha prefill.
 
 Các phương pháp trên có thể thay đổi thông tin mà mô hình sử dụng, do đó cần đánh giá ảnh hưởng đến chất lượng đầu ra.
 
-Đồ án tập trung vào giải mã suy đoán vì phương pháp tác động trực tiếp đến pha decode và có cơ sở lý thuyết về bảo toàn phân phối xác suất đầu ra.
+Chúng em tập trung vào speculative decoding vì phương pháp tác động trực tiếp đến pha decode và có cơ sở lý thuyết về bảo toàn phân phối xác suất đầu ra.
 
 %=====================================================================
 \section{Các chỉ số đánh giá}
 \label{sec:chi-so}
 
-Đồ án sử dụng các chỉ số về độ trễ, thông lượng, hiệu quả sinh nháp, tài nguyên và chất lượng đầu ra. Phương pháp đo và tổng hợp kết quả được trình bày ở Chương~\ref{chap:thu-nghiem}.
+Chúng em sử dụng các chỉ số về độ trễ, thông lượng, hiệu quả sinh nháp, tài nguyên và chất lượng đầu ra. Phương pháp đo và tổng hợp kết quả được trình bày ở Chương~\ref{chap:thu-nghiem}.
 
-\textbf{Độ trễ (latency).}
+TTFT là thời gian từ khi gửi yêu cầu đến khi nhận đầu ra đầu tiên chứa token. E2E là thời gian từ khi gửi yêu cầu đến khi hoàn tất theo quy ước đo của hệ thống.
 
-Thời gian nhận token đầu tiên (Time to First Token -- TTFT) được tính từ khi gửi yêu cầu đến khi nhận đầu ra đầu tiên chứa token.
-
-Độ trễ đầu--cuối (End-to-End Latency -- E2E) là thời gian từ khi gửi yêu cầu đến khi hoàn tất theo quy ước đo của hệ thống.
-
-Thời gian trung bình trên mỗi token đầu ra (Time per Output Token -- TPOT), không tính token đầu tiên, được xác định bởi
+TPOT là thời gian trung bình trên mỗi token đầu ra, không tính token đầu tiên, được xác định bởi
 
 \begin{equation}\label{eq:tpot}
   \mathrm{TPOT}
   =
   \frac{T_{\text{E2E}}-\mathrm{TTFT}}
-       {n_{\text{out}}-1},
+       {n_{\text{out}}-1}
 \end{equation}
 
 trong đó $T_{\text{E2E}}$ là độ trễ đầu--cuối và $n_{\text{out}}>1$ là số token đầu ra. Nếu thời gian được đo bằng ms, TPOT có đơn vị ms/token.
@@ -1062,38 +801,20 @@ Khi mốc kết thúc tương ứng với thời điểm nhận token cuối cù
 
 TPOT là chỉ số chính để đánh giá hiệu quả của pha decode trong đồ án.
 
-Độ trễ giữa hai token (Inter-Token Latency -- ITL) là khoảng thời gian giữa hai token đầu ra liên tiếp.
+ITL là khoảng thời gian giữa hai token đầu ra liên tiếp. Khi máy chủ truyền dữ liệu qua SSE, một sự kiện có thể chứa nhiều token. Vì vậy, khoảng thời gian giữa hai sự kiện không nhất thiết bằng độ trễ giữa hai token.
 
-Khi máy chủ truyền dữ liệu theo từng sự kiện bằng cơ chế Server-Sent Events (SSE), một sự kiện có thể chứa nhiều token. Vì vậy, khoảng thời gian giữa hai sự kiện không nhất thiết bằng độ trễ giữa hai token.
+Throughput được tính bằng tổng số token đầu ra trong một lượt đo chia cho thời gian của lượt đo, có đơn vị token/giây.
 
-\textbf{Thông lượng (throughput).}
+Concurrency là số yêu cầu mà client gửi và duy trì đồng thời, khác với batch size thực tế, tức số yêu cầu được xử lý cùng một bước.
 
-Thông lượng token đầu ra (output token throughput) là tổng số token đầu ra được tính trong một lượt đo chia cho thời gian của lượt đo, có đơn vị token/giây.
+Để đánh giá hiệu quả sinh nháp, gọi $N_a$ là tổng số token nháp được chấp nhận, $N_d$ là tổng số token nháp được đề xuất và $N_v$ là tổng số lượt suy đoán tương ứng.
 
-Mức đồng thời (concurrency) là số yêu cầu mà phía khách gửi và duy trì đồng thời, khác với kích thước lô thực thi (effective batch size) là số yêu cầu thực tế được xử lý cùng một bước.
-
-\textbf{Hiệu quả sinh nháp.}
-
-Gọi:
-
-\begin{itemize}
-  \setlength{\itemsep}{1pt}
-  \setlength{\parsep}{0pt}
-  \setlength{\parskip}{0pt}
-
-  \item $N_a$: tổng số token nháp được chấp nhận.
-
-  \item $N_d$: tổng số token nháp được đề xuất.
-
-  \item $N_v$: tổng số lượt suy đoán tương ứng.
-\end{itemize}
-
-Tỉ lệ chấp nhận (acceptance rate) $\alpha$ và độ dài chấp nhận trung bình (mean acceptance length) $\tau$ theo quy ước tổng hợp của đồ án được tính bởi
+Tỉ lệ chấp nhận $\alpha$ và độ dài chấp nhận trung bình $\tau$ theo quy ước tổng hợp của đồ án được tính bởi
 
 \begin{equation}\label{eq:alpha-tau}
-  \alpha=\frac{N_a}{N_d},
+  \alpha=\frac{N_a}{N_d}
   \qquad
-  \tau=1+\frac{N_a}{N_v}.
+  \tau=1+\frac{N_a}{N_v}
 \end{equation}
 
 Các chỉ số chỉ được xác định khi mẫu số tương ứng lớn hơn 0.
@@ -1110,88 +831,45 @@ Với độ dài nháp cố định $K>0$, giả sử xác suất chấp nhận 
   \alpha_{\text{lt}}
   =
   \frac{1}{K}
-  \sum_{i=1}^{K}\alpha_{\mathrm{cond}}^i.
-\]
-
-Trong đó $\alpha_{\text{lt}}$ là tỉ lệ chấp nhận kỳ vọng trên tổng số token nháp được đề xuất.
-
-Ví dụ, với $K=3$ và $\alpha_{\mathrm{cond}}=0{,}8$, ta có
-
-\[
-  \alpha_{\text{lt}}
-  =
-  \frac{0{,}8+0{,}8^2+0{,}8^3}{3}
-  \approx 65{,}07\%.
+  \sum_{i=1}^{K}\alpha_{\mathrm{cond}}^i
 \]
 
 Khi $K>1$ và $0<\alpha_{\mathrm{cond}}<1$, tỉ lệ $\alpha_{\text{lt}}$ nhỏ hơn $\alpha_{\mathrm{cond}}$ vì các token nằm sau vị trí bị bác bỏ đầu tiên không được chấp nhận.
 
 Trong mô hình chi phí ở Chương~\ref{chap:thiet-ke}, ký hiệu $\hat{\alpha}$ được sử dụng cho ước lượng xác suất chấp nhận có điều kiện, tương ứng với $\alpha_{\mathrm{cond}}$ trong phân tích trên. Cơ chế dự phòng theo ngưỡng sử dụng một phương pháp ước lượng khác dựa trên tỉ lệ chấp nhận toàn chuỗi.
 
-\textbf{Hệ số tăng tốc (speedup).}
-
-Để đánh giá tốc độ sinh token, đồ án sử dụng tỉ số giữa TPOT của cấu hình giải mã thông thường (\texttt{vanilla}) và cấu hình đang đánh giá:
+Để đánh giá tốc độ sinh token, chúng em sử dụng tỉ số giữa TPOT của cấu hình giải mã thông thường (\texttt{vanilla}) và cấu hình đang đánh giá:
 
 \begin{equation}\label{eq:speedup-do}
   S_{\text{đo}}
   =
   \frac{\mathrm{TPOT}_{p50}^{\text{vanilla}}}
-       {\mathrm{TPOT}_{p50}^{\text{eval}}},
+       {\mathrm{TPOT}_{p50}^{\text{eval}}}
 \end{equation}
 
-trong đó:
+trong đó $S_{\text{đo}}$ là hệ số tăng tốc thực nghiệm xét theo TPOT, $p50$ là trung vị và \texttt{eval} là cấu hình đang được đánh giá.
 
-\begin{itemize}
-  \setlength{\itemsep}{1pt}
-  \setlength{\parsep}{0pt}
-  \setlength{\parskip}{0pt}
-
-  \item $S_{\text{đo}}$: hệ số tăng tốc thực nghiệm xét theo TPOT.
-
-  \item $p50$: trung vị (median), theo quy ước tổng hợp kết quả của đồ án.
-
-  \item $\mathrm{TPOT}_{p50}^{\text{vanilla}}$:
-  TPOT trung vị của cấu hình giải mã thông thường.
-
-  \item $\mathrm{TPOT}_{p50}^{\text{eval}}$:
-  TPOT trung vị của cấu hình đang được đánh giá.
-\end{itemize}
-
-Hai giá trị TPOT được so sánh trong cùng điều kiện phần cứng, tác vụ, mức đồng thời và quy trình đo.
+Hai giá trị TPOT được so sánh trong cùng điều kiện phần cứng, tác vụ, concurrency và quy trình đo.
 
 Hệ số lớn hơn 1 thể hiện TPOT được cải thiện, bằng 1 thể hiện không thay đổi và nhỏ hơn 1 thể hiện tình trạng giảm tốc.
 
-Ví dụ, nếu TPOT của cấu hình giải mã thông thường là $30$~ms/token và của cấu hình đang đánh giá là $20$~ms/token thì
+Hệ số tăng tốc thực nghiệm ở~\eqref{eq:speedup-do} khác với hệ số tăng tốc lý thuyết ở~\eqref{eq:speedup} và không thay thế cho chỉ số throughput.
 
-\[
-  S_{\text{đo}}
-  =
-  \frac{30}{20}
-  =
-  1{,}5.
-\]
+Peak VRAM là mức sử dụng bộ nhớ GPU cao nhất quan sát được trong lượt đo, được dùng để đánh giá nhu cầu bộ nhớ của hệ thống.
 
-Trong ví dụ này, tốc độ sinh token xét theo TPOT tăng $1{,}5$ lần, tương ứng với thời gian trung bình trên mỗi token giảm khoảng $33{,}3\%$.
+Chất lượng đầu ra được đánh giá thông qua mức độ trùng khớp chuỗi token với cấu hình giải mã thông thường và độ chính xác của các trường thông tin trích xuất từ hoá đơn so với nhãn dữ liệu.
 
-Hệ số tăng tốc thực nghiệm ở~\eqref{eq:speedup-do} khác với hệ số tăng tốc lý thuyết ở~\eqref{eq:speedup} và không thay thế cho chỉ số thông lượng.
-
-\textbf{Tài nguyên và chất lượng đầu ra.}
-
-Mức sử dụng bộ nhớ GPU cao nhất quan sát được (peak VRAM) trong lượt đo được sử dụng để đánh giá nhu cầu bộ nhớ của hệ thống.
-
-Chất lượng đầu ra được đánh giá thông qua mức độ trùng khớp chuỗi token (exact token match) với cấu hình giải mã thông thường và độ chính xác của các trường thông tin trích xuất từ hoá đơn so với nhãn dữ liệu.
-
-Việc so khớp token ở nhiệt độ (temperature) bằng 0 đánh giá tính tương đương đầu ra trong phạm vi cấu hình thực nghiệm, không thay thế cho chứng minh bảo toàn phân phối xác suất tổng quát.
+Việc so khớp token với cấu hình \texttt{temperature=0} đánh giá tính tương đương đầu ra trong phạm vi thực nghiệm, không thay thế cho chứng minh bảo toàn phân phối xác suất tổng quát.
 
 %=====================================================================
 \section{Khoảng trống nghiên cứu và định hướng của đồ án}
 \label{sec:khoang-trong}
 
-Các nghiên cứu đã khảo sát cho thấy hiệu quả của giải mã suy đoán (speculative decoding) phụ thuộc vào khả năng chấp nhận token nháp, tải hệ thống và chi phí thực thi.
+Các nghiên cứu đã khảo sát cho thấy hiệu quả của speculative decoding phụ thuộc vào khả năng chấp nhận token nháp, tải hệ thống và chi phí thực thi. Việc sử dụng độ dài nháp cố định có thể không phù hợp khi các yếu tố này thay đổi trong quá trình phục vụ.
 
-Bên cạnh các hướng tối ưu cây nháp theo nội dung và điều chỉnh lịch thực thi, những phương pháp như D-cut đã xem xét chi phí phần cứng khi lựa chọn ngân sách xác thực.
+Bên cạnh các phương pháp điều chỉnh độ dài nháp và lịch thực thi, những nghiên cứu như D-cut đã xem xét chi phí phần cứng khi lựa chọn ngân sách xác thực.
 
-Trên cơ sở đó, đồ án tập trung tích hợp và đánh giá cơ chế điều chỉnh ngân sách nháp theo phần cứng trong hệ thống FlexSDS, khi phục vụ mô hình ngôn ngữ lớn lượng tử hoá trên GPU có tài nguyên giới hạn với các tác vụ nghiệp vụ tiếng Việt.
+Trên cơ sở đó, chúng em tập trung tích hợp và đánh giá cơ chế điều chỉnh ngân sách nháp theo phần cứng trong hệ thống FlexSDS, khi phục vụ LLM lượng tử hoá trên GPU có tài nguyên giới hạn với các tác vụ nghiệp vụ tiếng Việt.
 
 Cụ thể, đồ án hướng tới ba mục tiêu:
 
@@ -1200,18 +878,18 @@ Cụ thể, đồ án hướng tới ba mục tiêu:
   \setlength{\parsep}{0pt}
   \setlength{\parskip}{0pt}
 
-  \item Xây dựng hệ thống FlexSDS có giao diện lập trình ứng dụng (API) tương thích OpenAI, hỗ trợ kiểm tra khả năng tương thích phần cứng và triển khai trên hạ tầng GPU theo nhu cầu.
+  \item Xây dựng hệ thống FlexSDS có API tương thích OpenAI, hỗ trợ kiểm tra khả năng tương thích phần cứng và triển khai trên hạ tầng GPU theo nhu cầu.
 
-  \item Đánh giá hiệu quả giải mã suy đoán trên các tác vụ xử lý hoá đơn tiếng Việt, gồm trích xuất JSON, sinh truy vấn SQL và viết báo cáo tại nhiều mức đồng thời.
+  \item Đánh giá hiệu quả của speculative decoding trên các tác vụ xử lý hoá đơn tiếng Việt, gồm trích xuất JSON, sinh truy vấn SQL và viết báo cáo tại nhiều mức concurrency.
 
-  \item Xây dựng bộ điều khiển thích ứng theo phần cứng (hardware-aware controller), lựa chọn ngân sách nháp dựa trên hồ sơ chi phí phần cứng, xác suất chấp nhận ước lượng và trạng thái hệ thống, cho phép lựa chọn $K=0$ khi việc sinh nháp được dự đoán không có lợi.
+  \item Xây dựng bộ điều khiển thích ứng theo phần cứng, lựa chọn ngân sách nháp dựa trên hồ sơ chi phí phần cứng, xác suất chấp nhận ước lượng và trạng thái hệ thống, cho phép lựa chọn $K=0$ khi việc sinh nháp được dự đoán không có lợi.
 \end{enumerate}
 
-Từ kết quả thực nghiệm, đồ án phân tích các điều kiện mà giải mã suy đoán mang lại lợi ích hoặc gây giảm hiệu năng, qua đó xác định phạm vi áp dụng phù hợp.
+Từ kết quả thực nghiệm, chúng em phân tích các điều kiện mà speculative decoding mang lại lợi ích hoặc gây giảm hiệu năng, qua đó xác định phạm vi áp dụng phù hợp.
 
 %=====================================================================
 \section{Kết chương}
 
-Chương này đã trình bày cơ sở lý thuyết của suy luận mô hình ngôn ngữ lớn, nguyên lý giải mã suy đoán (speculative decoding), các kiến trúc bộ nháp và phương pháp điều chỉnh ngân sách nháp.
+Chương này đã trình bày cơ sở lý thuyết của suy luận LLM, nguyên lý speculative decoding, các kiến trúc bộ nháp và phương pháp điều chỉnh ngân sách nháp.
 
 Phân tích cho thấy khả năng tăng tốc phụ thuộc đồng thời vào xác suất chấp nhận, chi phí thực thi và tải hệ thống. Đây là cơ sở cho thiết kế hệ thống FlexSDS ở Chương~\ref{chap:thiet-ke}.
