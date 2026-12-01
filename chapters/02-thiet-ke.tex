@@ -169,42 +169,32 @@ Máy chủ phục vụ được đóng gói thành một container, trong đó t
 \section{Thiết kế hồ sơ chi phí phần cứng}
 \label{sec:ho-so}
 
-\subsection{Định nghĩa đại lượng đo}
+\subsection{Định nghĩa đại lượng đo và lưới hiệu chuẩn}
 
-Hồ sơ chi phí là bảng $C(k, B)$ cho $k \in \{0, 1, 2, 3, 4\}$ và $B \in \{1, 2, 4, 8, 16, 32\}$ ở độ dài ngữ cảnh 1024 token. Mỗi giá trị là thời gian một bước gồm một lượt truyền xuôi của mô hình đích và lượt đề xuất $k$ token nháp của bộ nháp, đo ở chế độ eager trong tiến trình worker của vLLM, đồng bộ GPU trước khi đọc đồng hồ. Với $k=0$, giá trị đo bao gồm cả lượt truyền xuôi mà bộ nháp EAGLE vẫn phải chạy để giữ KV cache của nó đồng bộ với mô hình đích; do đó $k=0$ trong chế độ có bộ nháp không tương đương với giải mã thường. Đại lượng đo không bao gồm phần tính logit và lấy mẫu của mô hình đích cũng như chi phí của bộ lập lịch, nên nó là chi phí thành phần, không phải độ trễ đầu--cuối. Mỗi ô được đo với 5 lượt khởi động và 50 lượt đo; giá trị lưu là trung vị của 50 lượt đo.
+Hồ sơ chi phí phần cứng được thiết kế dưới dạng bảng thực nghiệm $C(k, B)$ đo ở độ dài ngữ cảnh cố định 1\,024 token cho các ngân sách nháp $k \in \{0, 1, 2, 3, 4\}$ và các mốc kích thước batch $B$ là tập tiền tố của lưới $\{1, 2, 4, 8, 16, 32\}$. Việc cho phép lưới tiền tố giúp các GPU có dung lượng VRAM hạn chế (như NVIDIA T4 16~GB) vẫn tạo được hồ sơ hợp lệ khi bước prefill đồng thời $B \times 1\,024$ token vượt giới hạn bộ nhớ ở các mốc batch lớn.
 
-\subsection{Hồ sơ đo trên GPU NVIDIA A10}
+Tại mỗi cặp $(k, B)$, tiến trình worker của vLLM chạy ở chế độ eager (tắt CUDA graph và tắt biên dịch đồ thị) để khớp với đường thực thi của chế độ thích ứng. Ở từng lần lặp $r$, hai thành phần thời gian được bấm giờ độc lập ngay trong worker với đồng bộ GPU trước và sau mỗi phép đo: thời gian lượt truyền xuôi mô hình đích xác thực đúng $k+1$ token trên mỗi yêu cầu ($t_{\text{target}}^{(r)}$) và thời gian thực thi hàm đề xuất của đầu nháp EAGLE ($t_{\text{draft}}^{(r)}$). Chi phí đại diện của ô $(k, B)$ là trung vị của tổng hai thành phần qua $R$ lần lặp đo:
+\begin{equation}\label{eq:chi-phi-do}
+  C(k, B) = \operatorname{median}_{r=1,\dots,R}\!\bigl(t_{\text{target}}^{(r)}(k, B) + t_{\text{draft}}^{(r)}(k, B)\bigr).
+\end{equation}
+Hệ thống hỗ trợ hai chế độ đo: chế độ đầy đủ dùng 5 lượt khởi động và $R = 50$ lượt đo (mặc định), và chế độ nhanh dùng 2 lượt khởi động và $R = 5$ lượt đo.
 
-Bảng~\ref{tab:ho-so-a10g} trình bày hồ sơ chi phí đo trên GPU NVIDIA A10 (sm\_86) của Modal ngày 14/11/2026 cho cặp mô hình đích Qwen2.5-7B-Instruct-AWQ và đầu nháp EAGLE-3.1 của nhóm. Cần lưu ý rằng gói GPU ``A10'' của Modal có thể được cấp phát là NVIDIA A10 hoặc NVIDIA A10G, hai biến thể có công suất khác nhau; tên thiết bị thực tế được ghi trong hồ sơ, và mọi phép đo so sánh của đồ án đều kiểm tra tên này trước khi chạy. Hồ sơ A10 là hồ sơ đầy đủ được đóng gói sẵn cùng công cụ; với các GPU khác, người vận hành đo hồ sơ bằng lệnh \texttt{flexsds profile} trước khi bật chế độ thích ứng.
+Thiết kế đại lượng đo cần chú ý hai đặc tính sau:
+\begin{itemize}
+  \setlength{\itemsep}{2pt}
+  \setlength{\parsep}{0pt}
+  \setlength{\parskip}{0pt}
+  \item Tại $k = 0$, đầu nháp EAGLE vẫn phải thực hiện một lượt truyền xuôi để giữ KV cache của nó đồng bộ với mô hình đích; do đó $C(0, B)$ trong chế độ có nạp đầu nháp không tương đương với chi phí giải mã thường (\texttt{vanilla}).
+  \item Đại lượng $C(k, B)$ chỉ đo phần tính toán thành phần trên GPU, chưa bao gồm bước tính logit, lấy mẫu của mô hình đích và chi phí lập lịch trên CPU, nên không phải là độ trễ đầu--cuối của một bước phục vụ.
+\end{itemize}
 
-\begin{table}[htbp]
-\centering
-\caption{Hồ sơ chi phí $C(k,B)$ đo trên GPU NVIDIA A10 (ms, trung vị 50 lượt; ngữ cảnh 1024 token)}
-\label{tab:ho-so-a10g}
-\small
-\begin{tabular}{@{}crrrrrr@{}}
-\toprule
- & \multicolumn{6}{c}{\textbf{Kích thước batch $B$}} \\
-\cmidrule(l){2-7}
-\textbf{$k$} & \textbf{1} & \textbf{2} & \textbf{4} & \textbf{8} & \textbf{16} & \textbf{32} \\
-\midrule
-0 & 17,43 & 17,91 & 18,32 & 18,24 & 18,23 & 18,72 \\
-1 & 15,20 & 15,34 & 15,39 & 18,56 & 25,25 & 43,46 \\
-2 & 17,69 & 17,72 & 17,82 & 21,76 & 29,99 & 55,79 \\
-3 & 18,47 & 18,14 & 19,05 & 23,24 & 35,28 & 68,06 \\
-4 & 19,69 & 20,09 & 21,08 & 28,09 & 45,44 & 71,30 \\
-\bottomrule
-\end{tabular}
+\subsection{Cấu trúc lưu trữ, xác minh hợp lệ và tra cứu}
 
-\vspace{2pt}
-{\footnotesize Nguồn: \texttt{src/flexsds/profiles/profile\_sm\_86\_remote\_a10g\_fcda5486b12d.json} (nhánh \texttt{develop}).}
-\end{table}
+Mỗi hồ sơ được lưu dưới dạng tệp JSON gồm ba thành phần: siêu dữ liệu (lược đồ \texttt{flexsds-component-v2}, trạng thái đo, tên GPU vật lý, kiến trúc tính toán, phiên bản vLLM, revision của hai mô hình và mã băm SHA-256), ma trận chi phí $C(k, B)$ và toàn bộ bản ghi đo thô của từng lần lặp. Hệ thống đóng gói sẵn hồ sơ cho ba dòng GPU sử dụng trong đồ án là NVIDIA T4, NVIDIA A10 và NVIDIA A100; với phần cứng hoặc cặp mô hình khác, người vận hành đo mới bằng lệnh \texttt{flexsds profile} trước khi bật chế độ thích ứng.
 
-Bảng~\ref{tab:ho-so-a10g} cho thấy hai đặc điểm định hướng thiết kế bộ điều khiển. Thứ nhất, ở batch nhỏ ($B \le 4$), chi phí gần như không đổi theo $k$: một bước với $k=4$ chỉ tốn hơn bước $k=1$ khoảng 30\%, phù hợp với nhận định về chế độ bị giới hạn bởi băng thông ở Mục~\ref{subsec:bang-thong}. Ở batch lớn, chi phí tăng mạnh theo $k$: tại $B=32$, bước $k=4$ tốn $71{,}30$~ms so với $18{,}72$~ms của $k=0$, tức gần gấp bốn lần. Một cấu hình $K$ cố định vì vậy không thể tối ưu cho mọi mức tải. Thứ hai, hồ sơ \emph{không đơn điệu} theo $k$: ở $B \le 4$, $C(0, B)$ lớn hơn $C(1, B)$. Nguyên nhân chưa được xác lập; có thể đến từ đường thực thi khác nhau của bộ nháp khi không sinh token. Vì vậy công thức~\eqref{eq:s-hat} chuẩn hoá theo $C_{\text{ref}}(B) = \min_j C(j, B)$ thay vì theo $C(0, B)$, để mọi lựa chọn được so trên cùng một mốc, và hệ thống ghi cảnh báo khi phát hiện hồ sơ không đơn điệu.
+Trước khi kích hoạt chế độ thích ứng, hệ thống kiểm tra hợp lệ theo nguyên tắc an toàn khi thiếu dữ liệu (NFR-02): xác minh trạng thái ``đã đo'', đúng lược đồ, khớp tên GPU vật lý (tránh lẫn các biến thể thiết bị khác nhau trong cùng gói đám mây như NVIDIA A10 và NVIDIA A10G), khớp cặp mô hình và mã băm SHA-256, đồng thời tái dựng lại toàn bộ ma trận $C(k, B)$ từ các bản ghi đo thô để bảo đảm số liệu không bị chỉnh sửa thủ công. Mọi hồ sơ tổng hợp từ công thức hoặc thiếu bằng chứng đo đều bị từ chối.
 
-\subsection{Kiểm tra hợp lệ và tra cứu}
-
-Hồ sơ được lưu dưới dạng JSON gồm siêu dữ liệu (lược đồ, trạng thái đo, tên GPU, kiến trúc, phiên bản vLLM, revision của mô hình), bảng chi phí và toàn bộ bản ghi thô kèm mã băm SHA-256. Trước khi bật chế độ thích ứng, hệ thống kiểm tra hồ sơ có trạng thái ``đã đo'', đúng lược đồ, khớp GPU, khớp cặp mô hình và mã băm của bản ghi thô khớp với giá trị khai báo; các hồ sơ tổng hợp từ công thức hoặc thiếu bằng chứng bị từ chối. Khi tra cứu $C(k, B)$ cho một kích thước batch không có trong lưới, hệ thống dùng giá trị của batch đo gần nhất với cùng $k$ và không bao giờ nội suy hay tự tạo giá trị cho một $k$ chưa đo.
+Ở pha tra cứu trong lúc phục vụ, hai quy tắc thiết kế được áp dụng. Thứ nhất, để tránh sai lệch khi dữ liệu đo thực tế không đơn điệu theo $k$ ở batch nhỏ (chẳng hạn $C(0, B) > C(1, B)$ do khác nhánh thực thi khi không sinh token), công thức~\eqref{eq:s-hat} chuẩn hoá theo mốc nhỏ nhất $C_{\text{ref}}(B) = \min_j C(j, B)$ thay vì $C(0, B)$, đồng thời hệ thống ghi cảnh báo khi phát hiện ô không đơn điệu. Thứ hai, khi kích thước batch $B$ nằm giữa hoặc vượt lưới đo, hệ thống tra theo mốc batch đo gần nhất có cùng $k$, không nội suy và không tự sinh giá trị cho bất kỳ $k$ nào chưa được đo. Kết quả đo hồ sơ chi phí thực tế trên NVIDIA A10 được trình bày ở Chương~\ref{chap:thu-nghiem} (Bảng~\ref{tab:ho-so-a10g}).
 
 %=====================================================================
 \section{Thiết kế bộ điều khiển ngân sách nháp}

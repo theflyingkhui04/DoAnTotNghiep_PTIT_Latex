@@ -1,7 +1,7 @@
 \chapter{Thực nghiệm và đánh giá}
 \label{chap:thu-nghiem}
 
-Chương này trình bày các thực nghiệm đánh giá hệ thống. Mục~\ref{sec:muc-tieu-tn} nêu mục tiêu. Mục~\ref{sec:thiet-lap} và Mục~\ref{sec:workload} mô tả thiết lập, các chiến dịch đo và các workload. Mục~\ref{sec:ket-qua} trình bày các kết quả thực nghiệm: triển khai trên GPU serverless, bộ điều khiển theo chi phí trên NVIDIA A10, mở rộng trên NVIDIA T4 và NVIDIA A100, tính lossless và chất lượng nghiệp vụ. Mục~\ref{sec:thao-luan} thảo luận kết quả theo ba câu hỏi nghiên cứu, và Mục~\ref{sec:de-doa} phân tích các yếu tố đe doạ tính hợp lệ.
+Chương này trình bày các thực nghiệm đánh giá hệ thống. Mục~\ref{sec:muc-tieu-tn} nêu mục tiêu. Mục~\ref{sec:thiet-lap} và Mục~\ref{sec:workload} mô tả thiết lập, các chiến dịch đo và các workload. Mục~\ref{sec:ket-qua} trình bày các kết quả thực nghiệm: triển khai trên GPU serverless, kết quả đo hồ sơ chi phí trên NVIDIA A10, bộ điều khiển theo chi phí trên NVIDIA A10, mở rộng trên NVIDIA T4 và NVIDIA A100, tính lossless và chất lượng nghiệp vụ. Mục~\ref{sec:thao-luan} thảo luận kết quả theo ba câu hỏi nghiên cứu, và Mục~\ref{sec:de-doa} phân tích các yếu tố đe doạ tính hợp lệ.
 
 Mọi con số trong chương được lấy trực tiếp từ các tệp kết quả của dự án; nguồn được ghi dưới mỗi bảng. Các bảng hệ số tăng tốc được sinh tự động từ tệp kết quả bằng một script để tránh sai sót khi chép tay.
 
@@ -83,7 +83,6 @@ Toàn bộ các chiến dịch thực nghiệm chính và quá trình huấn luy
 \midrule
 T4 & 16 & sm\_75 & 0,59 \\
 A10 & 24 & sm\_86 & 1,10 \\
-L40S & 48 & sm\_89 & 1,95 \\
 A100 & 80 & sm\_80 & 2,50 \\
 \bottomrule
 \end{tabular}
@@ -93,6 +92,43 @@ A100 & 80 & sm\_80 & 2,50 \\
 \end{table}
 
 Cái giá của mô hình serverless là thời gian khởi động nguội. Có hai thành phần. Thứ nhất là thời gian nền tảng cấp GPU và khởi động container, phụ thuộc vào tình trạng tài nguyên của nền tảng: với web console trên gói A10, nhóm quan sát làn \texttt{vanilla} sẵn sàng sau khoảng 142 giây và làn thích ứng sau khoảng 256 giây, phần lớn là thời gian chờ cấp GPU. Thứ hai là thời gian khởi tạo engine sau khi đã có GPU. Trong chiến dịch A10-2611b, khi trọng số đã nằm sẵn trên ổ đĩa bền của nền tảng, mỗi máy chủ vLLM nạp mô hình trong khoảng 5--7 giây, khởi tạo engine trong khoảng 4--5 giây, và sẵn sàng phục vụ khoảng 25 giây sau khi tiến trình bắt đầu ở 7 trên 9 máy chủ (\path{experiments/runs/flexsds_bench/flexsds-fast-a10-2611b/servers/A10/*/vllm.log}); hai máy chủ chạy đầu tiên trong container mất lâu hơn đáng kể do phải chuẩn bị bộ nhớ đệm lần đầu. Như vậy, khi đã ấm, việc chuyển đổi giữa các cấu hình phục vụ là nhanh; thời gian chờ chủ yếu đến từ lần cấp GPU đầu tiên. \CanBoSung{chi phí GPU thực tế (USD) của một chiến dịch đo, nếu nhóm muốn nêu số cụ thể}
+
+\subsection{Kết quả đo hồ sơ chi phí trên NVIDIA A10}
+\label{subsec:kq-ho-so}
+
+Bảng~\ref{tab:ho-so-a10g} trình bày hồ sơ chi phí thành phần $C(k, B)$ đo trên GPU NVIDIA A10 (sm\_86) của Modal ngày 14/11/2026 cho cặp mô hình đích Qwen2.5-7B-Instruct-AWQ và đầu nháp EAGLE-3.1 của nhóm. Do gói ``A10'' của Modal có thể cấp phát card NVIDIA A10 hoặc NVIDIA A10G (hai biến thể có công suất khác nhau), tên thiết bị thực tế được kiểm tra trước khi đo và ghi trực tiếp vào tệp hồ sơ.
+
+\begin{table}[H]
+\centering
+\caption{Hồ sơ chi phí $C(k,B)$ đo trên GPU NVIDIA A10 (ms, trung vị 50 lượt; ngữ cảnh 1\,024 token)}
+\label{tab:ho-so-a10g}
+\small
+\begin{tabular}{@{}crrrrrr@{}}
+\toprule
+ & \multicolumn{6}{c}{\textbf{Kích thước batch $B$}} \\
+\cmidrule(l){2-7}
+\textbf{$k$} & \textbf{1} & \textbf{2} & \textbf{4} & \textbf{8} & \textbf{16} & \textbf{32} \\
+\midrule
+0 & 17,43 & 17,91 & 18,32 & 18,24 & 18,23 & 18,72 \\
+1 & 15,20 & 15,34 & 15,39 & 18,56 & 25,25 & 43,46 \\
+2 & 17,69 & 17,72 & 17,82 & 21,76 & 29,99 & 55,79 \\
+3 & 18,47 & 18,14 & 19,05 & 23,24 & 35,28 & 68,06 \\
+4 & 19,69 & 20,09 & 21,08 & 28,09 & 45,44 & 71,30 \\
+\bottomrule
+\end{tabular}
+
+\vspace{2pt}
+{\footnotesize Nguồn: \texttt{src/flexsds/profiles/profile\_sm\_86\_remote\_a10g\_fcda5486b12d.json} (nhánh \texttt{develop}; trường \texttt{metadata.device} ghi nhận thiết bị thực là NVIDIA A10, còn chuỗi \texttt{a10g} trong tên tệp bắt nguồn từ nhãn gói cũ của Modal).}
+\end{table}
+
+Bảng~\ref{tab:ho-so-a10g} cho thấy hai đặc trưng thực nghiệm rõ rệt:
+\begin{itemize}
+  \setlength{\itemsep}{2pt}
+  \setlength{\parsep}{0pt}
+  \setlength{\parskip}{0pt}
+  \item Ở batch nhỏ ($B \le 4$), chi phí tăng chậm theo $k$: một bước với $k=4$ chỉ tốn hơn bước $k=1$ khoảng 30\%, phù hợp với nhận định về chế độ giới hạn bởi băng thông bộ nhớ ở Mục~\ref{subsec:bang-thong}. Ở batch lớn ($B=32$), chi phí tăng mạnh theo $k$: bước $k=4$ tốn $71{,}30$~ms so với $18{,}72$~ms của $k=0$ (gần gấp bốn lần), khẳng định một cấu hình $K$ cố định không thể tối ưu cho mọi mức tải.
+  \item Ở $B \le 4$, dữ liệu đo không đơn điệu theo $k$ ($C(0, B)$ lớn hơn $C(1, B)$), nhiều khả năng do khác nhánh thực thi của đầu nháp khi không sinh token. Đây là cơ sở thực tế để bộ điều khiển chuẩn hoá theo $C_{\text{ref}}(B) = \min_j C(j, B)$ trong~\eqref{eq:s-hat}.
+\end{itemize}
 
 \subsection{Bộ điều khiển theo chi phí trên NVIDIA A10}
 \label{subsec:kq-r6}
