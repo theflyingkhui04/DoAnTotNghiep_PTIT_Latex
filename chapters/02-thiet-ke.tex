@@ -42,34 +42,55 @@ Thiết kế của hệ thống được định hướng bởi ba câu hỏi ng
 \section{Yêu cầu hệ thống}
 \label{sec:yeu-cau}
 
+Từ bối cảnh sử dụng, phát biểu bài toán và ba câu hỏi nghiên cứu ở Mục~\ref{sec:phan-tich}, các yêu cầu của hệ thống FlexSDS được chia thành nhóm yêu cầu chức năng và nhóm yêu cầu phi chức năng.
+
 \subsection{Yêu cầu chức năng}
 
-Bảng~\ref{tab:yeu-cau-chuc-nang} liệt kê các yêu cầu chức năng được rút ra từ bối cảnh sử dụng và câu hỏi nghiên cứu.
+Các yêu cầu chức năng đặc tả những khả năng mà hệ thống phải cung cấp cho người vận hành, ứng dụng client và người nghiên cứu, được tổng hợp trong Bảng~\ref{tab:yeu-cau-chuc-nang}.
 
 \begin{table}[H]
 \centering
-\caption{Yêu cầu chức năng của hệ thống FlexSDS}
+\caption{Danh mục yêu cầu chức năng của hệ thống FlexSDS}
 \label{tab:yeu-cau-chuc-nang}
 \small
-\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}X@{}}
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}p{32mm}>{\raggedright\arraybackslash}X@{}}
 \toprule
-\textbf{Mã} & \textbf{Nội dung yêu cầu} \\
+\textbf{Mã} & \textbf{Nhóm chức năng} & \textbf{Mô tả chi tiết} \\
 \midrule
-FR-01 & Phục vụ mô hình đích qua giao diện HTTP tương thích OpenAI (\texttt{/v1/models}, \texttt{/v1/chat/completions}), để ứng dụng client không cần sửa đổi. \\
-FR-02 & Hỗ trợ hai loại bộ nháp: mô hình nháp độc lập (\texttt{draft\_model}) và đầu nháp EAGLE-3 (\texttt{eagle3}); kiểm tra tính tương thích giữa mô hình đích và bộ nháp trước khi khởi chạy. \\
-FR-03 & Đo hồ sơ chi phí $C(k, B)$ trên GPU đích, lưu thành tệp có bằng chứng đo và gắn với phiên bản mô hình. \\
-FR-04 & Chọn ngân sách nháp $k$ cho từng yêu cầu ở từng bước lập lịch theo~\eqref{eq:bai-toan}, có khả năng tắt suy đoán ($k=0$). \\
-FR-05 & Bảo vệ bộ nhớ: ép $k=0$ khi KV cache hoặc VRAM trống chạm ngưỡng nguy hiểm. \\
-FR-06 & Ghi telemetry từng bước và từng yêu cầu: $k$ được chọn, lý do, $\alpha$ ước lượng, chi phí tra cứu, số token nháp và số token được chấp nhận. \\
-FR-07 & Cung cấp các chế độ đối chứng chạy trên cùng hợp đồng thực thi: giải mã thường (\texttt{vanilla}) và suy đoán với $K$ cố định (\texttt{static}). \\
-FR-08 & Khởi chạy trên GPU cục bộ hoặc trên GPU đám mây (Modal), và chỉ báo sẵn sàng sau khi đã có một lần sinh văn bản thành công. \\
+FR-01 & Phục vụ suy luận tương thích OpenAI & Hệ thống phải phục vụ mô hình đích qua giao diện HTTP tương thích OpenAI (\texttt{/health}, \texttt{/v1/models}, \texttt{/v1/completions}, \texttt{/v1/chat/completions}) để các ứng dụng client tích hợp trực tiếp mà không cần sửa đổi. \\
+FR-02 & Hỗ trợ bộ nháp và kiểm tra tương thích & Hệ thống phải hỗ trợ mô hình nháp độc lập (\texttt{draft\_model}) và họ đầu nháp EAGLE (\texttt{eagle}, \texttt{eagle3}); tự động nhận diện loại bộ nháp, kiểm tra tính tương thích giữa mô hình đích và bộ nháp cũng như ước lượng bộ nhớ VRAM trước khi khởi chạy. \\
+FR-03 & Đo và quản lý hồ sơ chi phí phần cứng & Hệ thống phải cho phép đo hồ sơ chi phí thực nghiệm $C(k, B)$ trên GPU cục bộ hoặc GPU đám mây, lưu trữ thành tệp kèm siêu dữ liệu phần cứng, phiên bản mô hình và bằng chứng đo để kiểm tra tính hợp lệ trước khi sử dụng. \\
+FR-04 & Điều khiển ngân sách nháp thích ứng & Hệ thống phải chọn ngân sách nháp động ở từng bước lập lịch dựa trên hồ sơ chi phí và tỉ lệ chấp nhận ước lượng (theo từng yêu cầu~\eqref{eq:bai-toan} hoặc tổng hợp một ngân sách chung cho cả batch~\eqref{eq:batch-k}), đồng thời hỗ trợ tắt giải mã suy đoán ($K=0$) khi không mang lại lợi ích. \\
+FR-05 & Bảo vệ bộ nhớ trong lúc phục vụ & Hệ thống phải giám sát tỉ lệ sử dụng KV cache và dung lượng VRAM trống, tự động ép $k=0$ khi chạm ngưỡng nguy hiểm và duy trì độ trễ phục hồi nhằm tránh tràn bộ nhớ (OOM) và tránh dao động trạng thái. \\
+FR-06 & Ghi nhận dữ liệu giám sát (telemetry) & Hệ thống phải ghi lại nhật ký chi tiết theo từng bước lập lịch và từng yêu cầu, gồm ngân sách $k$ được chọn, lý do quyết định, tỉ lệ chấp nhận $\hat{\alpha}$ ước lượng, chi phí tra cứu, số token nháp và số token được chấp nhận. \\
+FR-07 & Chế độ đối chứng và đo hiệu năng & Hệ thống phải cung cấp các cấu hình phục vụ đối chứng chạy trên cùng hợp đồng thực thi, gồm giải mã thường (\texttt{vanilla}), giải mã suy đoán với $K$ cố định (\texttt{static}) và giải mã thích ứng (\texttt{adaptive}), cùng quy trình benchmark có kiểm soát. \\
+FR-08 & Triển khai đa nền tảng và xác minh sẵn sàng & Hệ thống phải hỗ trợ khởi chạy trên GPU đám mây serverless (Modal), Google Colab hoặc GPU cục bộ, tự động giải phóng GPU khi không có tải (trên Modal), và chỉ báo trạng thái sẵn sàng sau khi xác minh thành công qua một lượt sinh văn bản thực tế. \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 \subsection{Yêu cầu phi chức năng}
 
-Yêu cầu quan trọng nhất là \textbf{tính đúng đắn}: hệ thống không được sửa tiêu chí chấp nhận hay bộ lấy mẫu của engine, để tính lossless về lý thuyết của giải mã suy đoán được giữ nguyên. Thứ hai là \textbf{an toàn khi thiếu thông tin}: chế độ thích ứng chỉ được bật khi có hồ sơ chi phí đo thật, hợp lệ và khớp với GPU, mô hình và phiên bản đang dùng; khi thiếu, hệ thống từ chối chạy chế độ thích ứng thay vì dùng giá trị giả định. Thứ ba là \textbf{chi phí điều khiển thấp}: quyết định ở mỗi bước chỉ gồm tra bảng và vài phép tính số học, không thêm lượt truyền xuôi hay đồng bộ GPU nào. Thứ tư là \textbf{khả năng tái lập}: phiên bản vLLM, revision của mô hình và mã băm của hồ sơ chi phí được ghim và ghi vào kết quả. Thứ năm là \textbf{khả năng kiểm thử}: toàn bộ logic quyết định phải chạy được và kiểm thử được trên CPU, không cần GPU hay vLLM. Cuối cùng, vì bộ lập lịch tuỳ biến phụ thuộc vào chi tiết nội bộ của vLLM, hệ thống chỉ hỗ trợ đúng phiên bản vLLM 0.30.0 và kiểm tra mã băm các tệp nguồn liên quan trước khi bật các thành phần tuỳ biến.
+Bên cạnh các chức năng cốt lõi, hệ thống phải thoả mãn các ràng buộc về tính đúng đắn, độ an toàn, hiệu năng điều khiển và khả năng tái lập thực nghiệm như trình bày trong Bảng~\ref{tab:yeu-cau-phi-chuc-nang}.
+
+\begin{table}[H]
+\centering
+\caption{Danh mục yêu cầu phi chức năng của hệ thống FlexSDS}
+\label{tab:yeu-cau-phi-chuc-nang}
+\small
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}p{32mm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Mã} & \textbf{Thuộc tính} & \textbf{Mô tả chi tiết} \\
+\midrule
+NFR-01 & Tính đúng đắn & Hệ thống không được thay đổi tiêu chí chấp nhận hay bộ lấy mẫu của engine suy luận, nhằm bảo toàn phân phối đầu ra về lý thuyết của giải mã suy đoán (Mục~\ref{subsec:lossless}). \\
+NFR-02 & An toàn khi thiếu dữ liệu (fail-closed) & Chế độ thích ứng chỉ được phép hoạt động khi có hồ sơ chi phí đo thực nghiệm hợp lệ và khớp với GPU, mô hình đích và bộ nháp đang dùng; khi thiếu hoặc không khớp, hệ thống phải từ chối khởi chạy chế độ thích ứng thay vì dùng tham số giả định. \\
+NFR-03 & Chi phí điều khiển thấp & Quyết định ngân sách ở mỗi bước lập lịch chỉ được thực hiện bằng tra bảng hồ sơ và các phép toán số học nhẹ trên CPU, không bổ sung lượt truyền xuôi mô hình hay tác vụ tính toán mới trên GPU. \\
+NFR-04 & Khả năng tái lập & Phiên bản vLLM, revision của mô hình và mã băm SHA-256 của hồ sơ chi phí cũng như dữ liệu thực nghiệm phải được ghim cố định và lưu kèm vào kết quả đo. \\
+NFR-05 & Khả năng kiểm thử và tách tầng & Toàn bộ logic điều khiển ngân sách nháp phải tách biệt khỏi vLLM để có thể chạy và kiểm thử đơn vị tự động hoàn toàn trên CPU mà không cần GPU hay engine suy luận. \\
+NFR-06 & Toàn vẹn tích hợp engine & Do bộ lập lịch tuỳ biến và cơ chế quy phản hồi phụ thuộc vào cấu trúc nội bộ của vLLM 0.30.0, hệ thống phải kiểm tra mã băm SHA-256 của các tệp nguồn vLLM liên quan trước khi kích hoạt, tránh chạy sai lệch khi khác phiên bản. \\
+\bottomrule
+\end{tabularx}
+\end{table}
 
 %=====================================================================
 \section{Kiến trúc tổng thể}
