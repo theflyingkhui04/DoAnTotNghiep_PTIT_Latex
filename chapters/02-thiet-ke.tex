@@ -118,7 +118,7 @@ Hệ thống FlexSDS được tổ chức theo kiến trúc phân tầng gồm b
   % Tang tich hop
   \node[blk, minimum width=33mm, below=14mm of prof] (sch) {AdaptiveAsyncScheduler};
   \node[blk, minimum width=33mm, right=6mm of sch] (pl) {AdaptiveBudgetPlanner\\chọn $K$ theo batch};
-  \node[blk, minimum width=33mm, right=6mm of pl] (lin) {LineageUniProcExecutor\\(quy phản hồi)};
+  \node[blk, minimum width=33mm, right=6mm of pl] (lin) {LineageUniProcExecutor\\(truy nguồn phản hồi)};
   % Tang thuc thi
   \node[blk, minimum width=33mm, below=14mm of sch] (tgt) {Mô hình đích\\Qwen2.5-7B AWQ};
   \node[blk, minimum width=33mm, right=6mm of tgt] (drf) {Đầu nháp EAGLE\\(EAGLE-3.1)};
@@ -152,18 +152,18 @@ Chức năng cụ thể của từng tầng được phân định như sau:
   \setlength{\parsep}{0pt}
   \setlength{\parskip}{0pt}
   \item Tầng giao diện: gồm công cụ dòng lệnh \texttt{flexsds} dành cho người vận hành (hỗ trợ kiểm tra tương thích, đo hồ sơ chi phí, khởi chạy máy chủ và chạy benchmark), cùng các ứng dụng client, quy trình hoá đơn và web console giao tiếp qua API tương thích OpenAI.
-  \item Tầng điều khiển thích ứng: gồm hồ sơ chi phí phần cứng $C(k, B)$, mô hình chi phí và bộ điều khiển \texttt{AdaptiveDraftController} (được khởi tạo riêng cho từng yêu cầu); tầng này hoàn toàn độc lập với vLLM.
-  \item Tầng tích hợp engine: gồm bộ lập lịch \texttt{AdaptiveAsyncScheduler} kế thừa bộ lập lịch bất đồng bộ của vLLM, bộ lập kế hoạch \texttt{AdaptiveBudgetPlanner} tổng hợp ngân sách cấp batch, và bộ thực thi \texttt{LineageUniProcExecutor} quy phản hồi xác thực về đúng quyết định đã sinh ra chuỗi nháp.
+  \item Tầng điều khiển thích ứng: gồm hồ sơ chi phí phần cứng $C(k, B)$, mô hình chi phí và bộ điều khiển \texttt{AdaptiveDraftController} được khởi tạo riêng cho từng yêu cầu; tầng này hoàn toàn độc lập với vLLM.
+  \item Tầng tích hợp engine: gồm bộ lập lịch \texttt{AdaptiveAsyncScheduler} kế thừa bộ lập lịch bất đồng bộ của vLLM, bộ lập kế hoạch \texttt{AdaptiveBudgetPlanner} tổng hợp ngân sách cấp batch, và bộ thực thi \texttt{LineageUniProcExecutor} truy nguồn phản hồi xác thực về đúng quyết định đã sinh ra chuỗi nháp.
   \item Tầng thực thi: là máy chủ vLLM nạp mô hình đích cùng đầu nháp EAGLE trên GPU, có thể triển khai trên nền tảng serverless Modal, Google Colab hoặc GPU cục bộ.
 \end{itemize}
 
-Ranh giới giữa các tầng được thiết kế để các thành phần có thể phát triển và kiểm thử độc lập. Tầng điều khiển không nhập bất kỳ mô-đun nào của vLLM, cho phép kiểm thử đơn vị toàn bộ quy tắc quyết định trên CPU. Tầng tích hợp chỉ làm cầu nối truyền tín hiệu trạng thái từ vLLM lên tầng điều khiển và áp ngân sách nháp xuống engine, giúp cô lập ảnh hưởng khi nâng cấp phiên bản vLLM. Giao diện giữa hệ thống và ứng dụng là HTTP tương thích OpenAI, nên chế độ phục vụ (thường, cố định, thích ứng) được cấu hình lúc khởi chạy máy chủ và ẩn hoàn toàn khỏi nội dung yêu cầu, giúp cùng một ứng dụng client chạy được trên mọi chế độ mà không cần sửa mã.
+Ranh giới giữa các tầng được thiết kế để các thành phần có thể phát triển và kiểm thử độc lập. Tầng điều khiển không nhập bất kỳ mô-đun nào của vLLM, cho phép kiểm thử đơn vị toàn bộ quy tắc quyết định trên CPU. Tầng tích hợp chỉ làm cầu nối truyền tín hiệu trạng thái từ vLLM lên tầng điều khiển và áp ngân sách nháp xuống engine, giúp cô lập ảnh hưởng khi nâng cấp phiên bản vLLM. Giao diện giữa hệ thống và ứng dụng là HTTP tương thích OpenAI, nên chế độ phục vụ được cấu hình lúc khởi chạy máy chủ và ẩn hoàn toàn khỏi nội dung yêu cầu, giúp cùng một ứng dụng client chạy được trên mọi chế độ mà không cần sửa mã.
 
 \subsection{Cơ chế triển khai trên hạ tầng GPU serverless}
 
-Để đáp ứng mục tiêu phục vụ mô hình mà người dùng không cần sở hữu phần cứng, tầng thực thi được thiết kế hướng tới nền tảng GPU serverless Modal. Người vận hành lựa chọn GPU từ danh mục cấu hình sẵn tên thiết bị, dung lượng VRAM, kiến trúc tính toán và đơn giá tham chiếu theo giờ (T4, A10, L40S, A100); công cụ tự động ước lượng VRAM cần thiết và từ chối khởi chạy nếu có nguy cơ tràn bộ nhớ trước khi cấp phát GPU.
+Để đáp ứng mục tiêu phục vụ mô hình mà người dùng không cần sở hữu phần cứng, tầng thực thi được thiết kế hướng tới nền tảng GPU serverless Modal. Người vận hành lựa chọn GPU từ danh mục cấu hình sẵn tên thiết bị, dung lượng VRAM, kiến trúc tính toán, rồi công cụ tự động ước lượng VRAM cần thiết và từ chối khởi chạy nếu có nguy cơ tràn bộ nhớ trước khi cấp phát GPU.
 
-Máy chủ phục vụ được đóng gói thành một container, trong đó trọng số mô hình và đầu nháp được lưu trên ổ đĩa bền của nền tảng theo revision đã ghim để tránh tải lại ở các lần khởi chạy sau. Container tự động giải phóng GPU sau một khoảng thời gian không có yêu cầu (mặc định 300 giây, cấu hình được) và được cấp phát lại khi có yêu cầu mới, nhờ đó chi phí chỉ phát sinh trong thời gian phục vụ thực tế. Đổi lại, yêu cầu đầu tiên sau khi container tắt phải chịu độ trễ khởi động nguội (cấp GPU, nạp mô hình và khởi tạo engine), đòi hỏi hệ thống và ứng dụng phía trên phân biệt rõ trạng thái đang khởi động với trạng thái đã dừng. Ngoài Modal, cùng cấu hình máy chủ có thể chạy trên Google Colab hoặc GPU cục bộ.
+Máy chủ phục vụ được đóng gói thành một container, trong đó trọng số mô hình và đầu nháp được lưu trên ổ đĩa của platform để tránh tải lại ở các lần khởi chạy sau. Container tự động giải phóng GPU sau một khoảng thời gian không có yêu cầu và được cấp phát lại khi có yêu cầu mới, nhờ đó chi phí chỉ phát sinh trong thời gian phục vụ thực tế. Đổi lại, yêu cầu đầu tiên sau khi container tắt phải chịu độ trễ khởi động nguội để cấp GPU, nạp mô hình và khởi tạo engine, đòi hỏi hệ thống và ứng dụng phía trên phân biệt rõ trạng thái đang khởi động với trạng thái đã dừng. Ngoài Modal, cùng cấu hình máy chủ có thể chạy trên Google Colab hoặc GPU cục bộ.
 
 %=====================================================================
 \section{Thiết kế hồ sơ chi phí phần cứng}
