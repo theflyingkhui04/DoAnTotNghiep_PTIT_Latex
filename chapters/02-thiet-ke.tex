@@ -252,13 +252,17 @@ Tại mỗi bước lập lịch, nếu tỉ lệ sử dụng KV cache vượt q
 
 \subsection{Lớp 2: chọn ngân sách theo chi phí đo}
 
-Từ hồ sơ chi phí hợp lệ đã được xác minh, bộ điều khiển giải bài toán~\eqref{eq:bai-toan} bằng cách duyệt các ứng viên $k > 0$, tính $\hat{S}(k)$ theo~\eqref{eq:s-hat} với $\hat{\alpha}$ của yêu cầu và $B$ của bước hiện tại, rồi chọn $k$ có $\hat{S}$ lớn nhất trong số các ứng viên đạt $\hat{S}(k) \ge s_{\min} = 1{,}05$. Nếu không ứng viên nào đạt, bộ điều khiển chọn $k=0$. Thuật toán~\ref{alg:chon-k} tóm tắt quy trình.
+Khi lớp bảo vệ bộ nhớ không kích hoạt, bộ điều khiển sử dụng hồ sơ chi phí hợp lệ đã được xác minh để giải bài toán~\eqref{eq:bai-toan}. Với ước lượng tỉ lệ chấp nhận $\hat{\alpha}$ hiện tại của yêu cầu và kích thước batch $B$, bộ điều khiển lần lượt tính hệ số tăng tốc kỳ vọng $\hat{S}(k)$ theo~\eqref{eq:s-hat} cho từng ứng viên $k \in \mathcal{K}\setminus\{0\}$. Chỉ những giá trị $k$ đạt mức lợi ích tối thiểu $\hat{S}(k) \ge s_{\min} = 1{,}05$ (tức dự kiến nhanh hơn ít nhất $5\%$ nhằm tránh bật suy đoán do nhiễu đo đạc) mới được xét, và giá trị cho $\hat{S}(k)$ lớn nhất sẽ được chọn. Nếu không ứng viên nào đạt ngưỡng này, bộ điều khiển tắt suy đoán ($k = 0$). Thuật toán~\ref{alg:chon-k} tóm tắt toàn bộ quy trình quyết định của hai lớp.
 
-Lựa chọn $k=0$ tạo ra một vấn đề: khi không sinh token nháp thì không có phản hồi xác thực, nên $\hat{\alpha}$ không được cập nhật và bộ điều khiển có thể bị kẹt vĩnh viễn ở $k=0$ dù nội dung đã trở nên dễ đoán. Để tránh tình trạng này, sau mỗi 20 bước liên tiếp ở $k=0$ do lớp 2 quyết định, bộ điều khiển thực hiện một bước \textit{thăm dò} với $k=2$ để thu mẫu mới. Giá trị 20 bước được chọn sau thử nghiệm sơ bộ trên T4: với chu kỳ 5 bước, khoảng một phần ba số bước của workload văn bản tự do bị ép nháp vô ích; với 20 bước, tỉ lệ thăm dò giảm xuống dưới 5\% mà vẫn giữ khả năng tự phục hồi.
+Tuy nhiên, việc tắt suy đoán ($k = 0$) kéo theo một hệ quả: khi không sinh token nháp, hệ thống không nhận được phản hồi xác thực mới nên $\hat{\alpha}$ bị đóng băng ở giá trị thấp cũ. Nếu nội dung sinh ra sau đó trở nên dễ đoán hơn, bộ điều khiển có thể bị kẹt vĩnh viễn ở $k = 0$. Để khắc phục, bộ điều khiển đếm số bước liên tiếp bị lớp 2 giữ ở $k = 0$ (biến $n_0$); cứ sau mỗi 20 bước liên tiếp, hệ thống thực hiện một bước \textit{thăm dò} (\textit{probing}) với $k = 2$ để thu mẫu xác thực mới rồi đặt lại bộ đếm. Chu kỳ 20 bước giúp giới hạn tỉ lệ bước thăm dò xuống dưới $5\%$ ngay cả trên nội dung khó đoán (tránh lãng phí tính toán như khi thăm dò quá dày), đồng thời vẫn giữ khả năng tự mở lại suy đoán khi nội dung thay đổi.
 
-Ngoài lựa chọn $k$, bộ điều khiển còn tính \textit{ngưỡng hoà vốn} $\alpha^\ast(k)$, là nghiệm của $\mathbb{E}[\tau(k, \alpha)] = s_{\min}\, C(k,B)/C_{\text{ref}}(B)$ trên đoạn $[0,1]$, giải bằng phương pháp chia đôi. Giá trị này không tham gia quyết định nhưng được ghi vào telemetry, cho biết tỉ lệ chấp nhận tối thiểu để lựa chọn hiện tại có lợi; nó giúp giải thích các quyết định khi phân tích kết quả.
+Song song với việc chọn $k$, bộ điều khiển tính thêm \textit{ngưỡng hoà vốn} $\alpha^\ast(k)$ — là tỉ lệ chấp nhận tối thiểu để ngân sách $k$ tại kích thước batch $B$ đạt đúng biên lợi ích $s_{\min}$, tức nghiệm trên đoạn $[0, 1]$ của phương trình
+\[
+  \mathbb{E}\bigl[\tau(k, \alpha)\bigr] = s_{\min}\,\frac{C(k, B)}{C_{\text{ref}}(B)}.
+\]
+Vì $\mathbb{E}[\tau(k, \alpha)]$ tăng đơn điệu theo $\alpha$, nghiệm này được tính nhanh bằng phương pháp chia đôi (40 vòng lặp; vô nghiệm nếu ngay cả $\alpha = 1$ cũng không đạt). Ở cấp từng yêu cầu, $\alpha^\ast(k)$ không trực tiếp thay đổi lựa chọn $k$ mà được ghi vào telemetry để giải thích quyết định khi phân tích kết quả, đồng thời được dùng làm điều kiện lọc bước thăm dò ở cấp batch (Mục~\ref{sec:tich-hop}).
 
-\begin{algorithm}[htbp]
+\begin{algorithm}[H]
 \caption{Chọn ngân sách nháp cho một yêu cầu tại một bước lập lịch}
 \label{alg:chon-k}
 \begin{algorithmic}[1]
