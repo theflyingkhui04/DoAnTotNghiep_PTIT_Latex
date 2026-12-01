@@ -16,14 +16,14 @@ Có ba nhóm tác nhân trong hệ thống bao gồm: (1) \textit{người vận
 \subsection{Phát biểu bài toán}
 \label{subsec:bai-toan}
 
-Phân tích ở Mục~\ref{subsec:phan-tich-tang-toc} cho thấy lợi ích của giải mã suy đoán phụ thuộc vào ba đại lượng thay đổi trong lúc chạy: xác suất chấp nhận của bộ nháp trên nội dung đang sinh, kích thước batch hiện tại, và chi phí của một bước trên GPU cụ thể ứng với từng độ dài nháp. Bài toán của đồ án là chọn $K$ trong lúc phục vụ sao cho tốc độ sinh token kỳ vọng là lớn nhất, đồng thời không gây tràn bộ nhớ và không thay đổi đầu ra.
+Phân tích ở Mục~\ref{subsec:phan-tich-tang-toc} cho thấy lợi ích của giải mã suy đoán phụ thuộc vào hai đại lượng thay đổi trong lúc chạy -- xác suất chấp nhận của bộ nháp trên nội dung đang sinh và kích thước batch hiện tại -- kết hợp với chi phí thực thi một bước trên GPU đang dùng ứng với từng độ dài nháp và kích thước batch. Bài toán của đồ án là chọn ngân sách nháp $K$ trong lúc phục vụ sao cho tốc độ sinh token kỳ vọng là lớn nhất, đồng thời không gây tràn bộ nhớ và bảo toàn phân phối đầu ra về lý thuyết.
 
-Gọi $\mathcal{K} = \{0, 1, \dots, K_{\max}\}$ là tập ngân sách sinh token của bộ nháp, trong đó $K=0$ nghĩa là không sinh token nháp. Tại bước lập lịch $t$, với kích thước batch $B_t$ và ước lượng tỉ lệ chấp nhận $\hat{\alpha}_t$ của một yêu cầu, gọi $C(k, B)$ là thời gian một bước khi mỗi yêu cầu trong batch được cấp $k$ token nháp, đo trước trên đúng GPU đang chạy. Tốc độ tương đối kỳ vọng của lựa chọn $k$ được ước lượng bởi
+Gọi $\mathcal{K} = \{0, 1, \dots, K_{\max}\}$ là tập ngân sách sinh token của bộ nháp, trong đó $K=0$ tương ứng với việc tắt giải mã suy đoán. Tại bước lập lịch $t$, với kích thước batch $B_t$ và ước lượng tỉ lệ chấp nhận $\hat{\alpha}_t$ của một yêu cầu, gọi $C(k, B)$ là thời gian một bước khi mỗi yêu cầu trong batch được cấp $k$ token nháp, được đo trước trên đúng GPU đang chạy (tra theo mốc batch gần nhất trong hồ sơ phần cứng). Tốc độ tương đối kỳ vọng của lựa chọn $k$ được ước lượng bởi
 \begin{equation}\label{eq:s-hat}
   \hat{S}_t(k) = \mathbb{E}\bigl[\tau(k, \hat{\alpha}_t)\bigr] \cdot \frac{C_{\text{ref}}(B_t)}{C(k, B_t)},
   \qquad C_{\text{ref}}(B) = \min_{j \in \mathcal{K}} C(j, B),
 \end{equation}
-với $\mathbb{E}[\tau(k,\alpha)] = 1 + \sum_{i=1}^{k} \alpha^{i}$ theo~\eqref{eq:tau-ky-vong}. Bài toán chọn ngân sách tại bước $t$ là
+với $\mathbb{E}[\tau(k,\alpha)] = 1 + \sum_{i=1}^{k} \alpha^{i}$ theo~\eqref{eq:tau-ky-vong}, còn $C_{\text{ref}}(B_t)$ là mốc chi phí tham chiếu nhỏ nhất tại kích thước batch $B_t$. Bài toán chọn ngân sách tại bước $t$ được phát biểu như sau:
 \begin{equation}\label{eq:bai-toan}
   k_t^\ast =
   \begin{cases}
@@ -32,7 +32,7 @@ với $\mathbb{E}[\tau(k,\alpha)] = 1 + \sum_{i=1}^{k} \alpha^{i}$ theo~\eqref{e
     0, & \text{trong trường hợp còn lại},
   \end{cases}
 \end{equation}
-trong đó $s_{\min} \ge 1$ là biên lợi ích tối thiểu để bật suy đoán. So với mô hình~\eqref{eq:speedup}, công thức~\eqref{eq:s-hat} thay giả định $C_V(K) \approx C_T$ bằng chi phí đo thực $C(k, B)$, nhờ đó phản ánh được cả việc chi phí xác thực tăng theo kích thước batch. Ràng buộc then chốt là bộ điều khiển chỉ được thay đổi \emph{số lượng} token nháp; tiêu chí chấp nhận của engine giữ nguyên, nên tính lossless về lý thuyết được bảo toàn (Mục~\ref{subsec:lossless}).
+trong đó $s_{\min} \ge 1$ là biên lợi ích tối thiểu để bật suy đoán nhằm tránh nhiễu đo đạc. So với mô hình lý thuyết~\eqref{eq:speedup}, công thức~\eqref{eq:s-hat} thay giả định $C_V(K) \approx C_T$ bằng chi phí đo thực $C(k, B)$, nhờ đó phản ánh trực tiếp việc chi phí xác thực tăng theo kích thước batch. Khi nhiều yêu cầu cùng chạy trong một batch, mục tiêu này được tổng hợp trên toàn batch để chọn một ngân sách chung phù hợp với cơ chế thực thi của vLLM, như trình bày ở Mục~\ref{sec:tich-hop} (phương trình~\eqref{eq:batch-k}). Ràng buộc then chốt là bộ điều khiển chỉ được thay đổi \emph{số lượng} token nháp; tiêu chí chấp nhận của engine được giữ nguyên, nên tính lossless về lý thuyết được bảo toàn (Mục~\ref{subsec:lossless}).
 
 \subsection{Câu hỏi nghiên cứu}
 
