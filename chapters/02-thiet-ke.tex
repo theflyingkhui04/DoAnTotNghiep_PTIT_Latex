@@ -208,7 +208,7 @@ Khi tra cứu $C(k, B)$ trong lúc phục vụ, hệ thống xử lý thêm hai 
 \section{Thiết kế bộ điều khiển ngân sách nháp}
 \label{sec:bo-dieu-khien}
 
-Trong quá trình phục vụ, mỗi yêu cầu đang ở pha decode được gán một đối tượng \texttt{AdaptiveDraftController} riêng biệt, vì mức độ dễ đoán của văn bản, đồng thời là tỉ lệ chấp nhận token nháp, phụ thuộc trực tiếp vào nội dung từng yêu cầu. Sau mỗi lượt xác thực, bộ điều khiển cập nhật ước lượng tỉ lệ chấp nhận $\hat{\alpha}_t$, rồi đánh giá tuần tự qua ba lớp quy tắc theo thứ tự ưu tiên giảm dần: bảo vệ bộ nhớ (lớp 1), chọn ngân sách theo hồ sơ chi phí phần cứng (lớp 2) và quy tắc ngưỡng dự phòng khi không có hồ sơ (lớp 3). Khi phục vụ nhiều yêu cầu đồng thời, thông tin ước lượng và ràng buộc từ các bộ điều khiển riêng này được tổng hợp ở cấp batch tại tầng tích hợp (Mục~\ref{sec:tich-hop}).
+Trong quá trình phục vụ, mỗi yêu cầu đang ở pha decode được gán một đối tượng \texttt{AdaptiveDraftController} riêng biệt, vì mức độ dễ đoán của văn bản, đồng thời là tỉ lệ chấp nhận token nháp, phụ thuộc trực tiếp vào nội dung từng yêu cầu. Sau mỗi lượt xác thực, bộ điều khiển cập nhật ước lượng tỉ lệ chấp nhận $\hat{\alpha}_t$, rồi đánh giá tuần tự qua hai lớp quy tắc theo thứ tự ưu tiên giảm dần: bảo vệ bộ nhớ (lớp 1) và chọn ngân sách theo hồ sơ chi phí phần cứng (lớp 2). Khi phục vụ nhiều yêu cầu đồng thời, thông tin ước lượng và ràng buộc từ các bộ điều khiển riêng này được tổng hợp ở cấp batch tại tầng tích hợp (Mục~\ref{sec:tich-hop}).
 
 \subsection{Ước lượng tỉ lệ chấp nhận}
 
@@ -227,15 +227,6 @@ gồm $a_t$ vị trí thành công cộng thêm $1$ vị trí thất bại nếu
   \hat{\alpha}_t = \operatorname{clip}_{[0,1]}\!\left(\frac{A_t}{N_t}\right),
 \end{equation}
 trong đó $\gamma = 0{,}9$ là hệ số chiết khấu giúp ưu tiên các bước gần nhất, còn giá trị khởi tạo với trọng số nhỏ $A_0 = 2\alpha_{\text{init}}$ và $N_0 = 2$ (với $\alpha_{\text{init}} = 0{,}8$) tương đương hai lần thử giả lập ban đầu nhằm tránh chia cho 0 và ngăn ước lượng tụt đột ngột về 0 ngay ở bước đầu tiên.
-
-Bên cạnh đó, để phục vụ lớp quy tắc ngưỡng dự phòng khi không có hồ sơ chi phí (lớp 3), bộ điều khiển vẫn duy trì bộ ước lượng trung bình trượt hàm mũ (EMA) trên tỉ lệ $x_t = a_t / d_t$:
-\begin{equation}\label{eq:ema}
-  \bar{\alpha}_t = \beta\, \bar{\alpha}_{t-1} + (1-\beta)\, x_t, \qquad \bar{\alpha}_0 = \alpha_{\text{init}},
-\end{equation}
-với $\beta = 0{,}8$, kèm bước hiệu chỉnh độ lệch khởi tạo ở các bước đầu:
-\begin{equation}\label{eq:ema-hieu-chinh}
-  \hat{\alpha}_t = \operatorname{clip}_{[0,1]}\!\left(\frac{\bar{\alpha}_t - \alpha_{\text{init}}\,\beta^{t}}{1-\beta^{t}}\right).
-\end{equation}
 
 \subsection{Lớp 1: bảo vệ bộ nhớ}
 
@@ -259,7 +250,7 @@ Lớp bảo vệ bộ nhớ có ưu tiên cao nhất. Ở mỗi bước, nếu m
 
 \subsection{Lớp 2: chọn ngân sách theo chi phí đo}
 
-Khi có hồ sơ chi phí hợp lệ, bộ điều khiển giải bài toán~\eqref{eq:bai-toan} bằng cách duyệt các ứng viên $k > 0$, tính $\hat{S}(k)$ theo~\eqref{eq:s-hat} với $\hat{\alpha}$ của yêu cầu và $B$ của bước hiện tại, rồi chọn $k$ có $\hat{S}$ lớn nhất trong số các ứng viên đạt $\hat{S}(k) \ge s_{\min} = 1{,}05$. Nếu không ứng viên nào đạt, bộ điều khiển chọn $k=0$. Thuật toán~\ref{alg:chon-k} tóm tắt quy trình.
+Từ hồ sơ chi phí hợp lệ đã được xác minh, bộ điều khiển giải bài toán~\eqref{eq:bai-toan} bằng cách duyệt các ứng viên $k > 0$, tính $\hat{S}(k)$ theo~\eqref{eq:s-hat} với $\hat{\alpha}$ của yêu cầu và $B$ của bước hiện tại, rồi chọn $k$ có $\hat{S}$ lớn nhất trong số các ứng viên đạt $\hat{S}(k) \ge s_{\min} = 1{,}05$. Nếu không ứng viên nào đạt, bộ điều khiển chọn $k=0$. Thuật toán~\ref{alg:chon-k} tóm tắt quy trình.
 
 Lựa chọn $k=0$ tạo ra một vấn đề: khi không sinh token nháp thì không có phản hồi xác thực, nên $\hat{\alpha}$ không được cập nhật và bộ điều khiển có thể bị kẹt vĩnh viễn ở $k=0$ dù nội dung đã trở nên dễ đoán. Để tránh tình trạng này, sau mỗi 20 bước liên tiếp ở $k=0$ do lớp 2 quyết định, bộ điều khiển thực hiện một bước \textit{thăm dò} với $k=2$ để thu mẫu mới. Giá trị 20 bước được chọn sau thử nghiệm sơ bộ trên T4: với chu kỳ 5 bước, khoảng một phần ba số bước của workload văn bản tự do bị ép nháp vô ích; với 20 bước, tỉ lệ thăm dò giảm xuống dưới 5\% mà vẫn giữ khả năng tự phục hồi.
 
@@ -274,29 +265,22 @@ Ngoài lựa chọn $k$, bộ điều khiển còn tính \textit{ngưỡng hoà 
 \If{lớp bảo vệ bộ nhớ đang hoạt động hoặc $u > 90\%$ hoặc $m < 1500$ MB}
   \State \Return $0$, ``áp lực bộ nhớ'' \Comment{lớp 1}
 \EndIf
-\If{có hồ sơ chi phí hợp lệ} \Comment{lớp 2}
-  \State $C_{\text{ref}} \gets \min_{j} C(j, B)$
-  \State $k^\ast \gets 0$;\quad $S^\ast \gets 1$
-  \For{$k \in \mathcal{K}\setminus\{0\}$}
-    \State $\hat{S} \gets \bigl(1 + \sum_{i=1}^{k}\hat{\alpha}^{i}\bigr) \cdot C_{\text{ref}} / C(k,B)$
-    \If{$\hat{S} \ge s_{\min}$ \textbf{and} $\hat{S} > S^\ast$} \State $k^\ast \gets k$;\quad $S^\ast \gets \hat{S}$ \EndIf
-  \EndFor
-  \If{$k^\ast > 0$} \State $n_0 \gets 0$; \Return $k^\ast$, ``theo chi phí'' \EndIf
-  \State $n_0 \gets n_0 + 1$
-  \If{$n_0 \ge 20$} \State $n_0 \gets 0$; \Return $2$, ``thăm dò'' \EndIf
-  \State \Return $0$, ``không có $k$ nào đạt $s_{\min}$''
-\EndIf
-\State \Return quyết định của lớp 3 (quy tắc ngưỡng) \Comment{chỉ khi không có hồ sơ}
+\State $C_{\text{ref}} \gets \min_{j} C(j, B)$ \Comment{lớp 2}
+\State $k^\ast \gets 0$;\quad $S^\ast \gets 1$
+\For{$k \in \mathcal{K}\setminus\{0\}$}
+  \State $\hat{S} \gets \bigl(1 + \sum_{i=1}^{k}\hat{\alpha}^{i}\bigr) \cdot C_{\text{ref}} / C(k,B)$
+  \If{$\hat{S} \ge s_{\min}$ \textbf{and} $\hat{S} > S^\ast$} \State $k^\ast \gets k$;\quad $S^\ast \gets \hat{S}$ \EndIf
+\EndFor
+\If{$k^\ast > 0$} \State $n_0 \gets 0$; \Return $k^\ast$, ``theo chi phí'' \EndIf
+\State $n_0 \gets n_0 + 1$
+\If{$n_0 \ge 20$} \State $n_0 \gets 0$; \Return $2$, ``thăm dò'' \EndIf
+\State \Return $0$, ``không có $k$ nào đạt $s_{\min}$''
 \end{algorithmic}
 \end{algorithm}
 
-\subsection{Lớp 3: quy tắc ngưỡng}
-
-Lớp 3 là quy tắc ngưỡng dự phòng chỉ dùng khi không có hồ sơ chi phí phần cứng, được giữ ở tầng điều khiển phục vụ kiểm thử đơn vị và tương thích ngược (trong chế độ phục vụ sản phẩm theo NFR-02, hệ thống luôn yêu cầu hồ sơ chi phí đo thực nghiệm của lớp 2). Quy tắc chọn $k=4$ khi $\hat{\alpha} \ge 0{,}90$, $k=3$ khi $0{,}80 \le \hat{\alpha} < 0{,}90$, $k=2$ khi $0{,}65 \le \hat{\alpha} < 0{,}80$, và $k=0$ khi $\hat{\alpha} < 0{,}65$, kèm cơ chế thăm dò như ở lớp 2. Quy tắc này không dùng thông tin phần cứng và không phụ thuộc kích thước batch.
-
 \subsection{Vì sao cần ước lượng hình học}
 
-Phiên bản trước của lớp 2 đưa tỉ lệ $a_t/d_t$ trên toàn chuỗi nháp vào công thức $\mathbb{E}[\tau(k,\alpha)]$. Tỉ lệ này nhỏ hơn xác suất chấp nhận từng vị trí khi $k>1$, vì mọi token sau token bị bác bỏ đầu tiên đều bị tính là không được chấp nhận (Mục~\ref{sec:chi-so}). Telemetry từng bước trong một phép đo đối chứng trên GPU NVIDIA A10 cho thấy hệ quả cụ thể: ở $k = 3$ và $k = 4$, xác suất chấp nhận theo từng vị trí khoảng $0{,}61$, trong khi tỉ lệ $a_t/d_t$ chỉ là $0{,}42$ và $0{,}36$. Bị kéo xuống dưới $0{,}5$, bộ điều khiển chọn $k = 1$ ở 49\% số bước khi có một yêu cầu và 54\% số bước khi có 8 yêu cầu đồng thời, trong khi trên A10 một bước $k=1$ chỉ sinh trung bình $1{,}54$ token còn một bước $k=3$ sinh $2{,}20$ token với chi phí chỉ cao hơn khoảng 12\%. Ước lượng~\eqref{eq:mle} khắc phục sai lệch này bằng cách đếm đúng số vị trí đã thử thay vì số token nháp đã đề xuất; các tham số $\gamma = 0{,}9$ và trọng số tiên nghiệm 2 được chọn qua mô phỏng để ước lượng hội tụ về xác suất thật ở mọi $k$ mà không đẩy các yêu cầu ngắn về $k = 0$ quá sớm (nguồn: \path{logs/bugs/r6AlphaEstimatorAndTelemetryIoBug/}).
+Phiên bản trước của lớp 2 đưa tỉ lệ $a_t/d_t$ trên toàn chuỗi nháp vào công thức $\mathbb{E}[\tau(k,\alpha)]$. Tỉ lệ này nhỏ hơn xác suất chấp nhận từng vị trí khi $k>1$, vì mọi token sau token bị bác bỏ đầu tiên đều bị tính là không được chấp nhận (Mục~\ref{sec:chi-so}). Telemetry từng bước trong một phép đo đối chứng trên GPU NVIDIA A10 cho thấy hệ quả cụ thể: ở $k = 3$ và $k = 4$, xác suất chấp nhận theo từng vị trí khoảng $0{,}61$, trong khi tỉ lệ $a_t/d_t$ chỉ là $0{,}42$ và $0{,}36$. Bị kéo xuống dưới $0{,}5$, bộ điều khiển chọn $k = 1$ ở 49\% số bước khi có một yêu cầu và 54\% số bước khi có 8 yêu cầu đồng thời, trong khi trên A10 một bước $k=1$ chỉ sinh trung bình $1{,}54$ token còn một bước $k=3$ sinh $2{,}20$ token với chi phí chỉ cao hơn khoảng 12\%. Ước lượng~\eqref{eq:mle} khắc phục sai lệch này bằng cách đếm đúng số vị trí đã thử thay vì số token nháp đã đề xuất; các tham số $\gamma = 0{,}9$ và trọng số khởi tạo 2 được chọn qua mô phỏng để ước lượng hội tụ về xác suất thật ở mọi $k$ mà không đẩy các yêu cầu ngắn về $k = 0$ quá sớm (nguồn: \path{logs/bugs/r6AlphaEstimatorAndTelemetryIoBug/}).
 
 %=====================================================================
 \section{Tích hợp vào bộ lập lịch của vLLM}
@@ -340,7 +324,7 @@ vLLM 0.30.0 hỗ trợ lập lịch bất đồng bộ, trong đó bước lập
   \draw[->] (9.3,-5.3) -- node[above] {nháp nào thuộc quyết định nào} (3.3,-5.3);
   \draw[->] (0,-5.9) -- node[above] {số nháp, số chấp nhận theo yêu cầu} (3.3,-5.9);
   \draw[->] (3.3,-6.5) -- node[above] {phản hồi đã quy đúng nguồn} (6.3,-6.5);
-  \node[draw, fill=yellow!15, align=left, anchor=west] at (6.6,-7.5) {cập nhật $\hat\alpha$ theo~\eqref{eq:ema-hieu-chinh};\\ghi telemetry bước (JSONL)};
+  \node[draw, fill=yellow!15, align=left, anchor=west] at (6.6,-7.5) {cập nhật $\hat\alpha$ theo~\eqref{eq:mle};\\ghi telemetry bước (JSONL)};
 \end{tikzpicture}
 \caption{Trình tự xử lý trong một bước lập lịch của chế độ thích ứng}
 \label{fig:tuan-tu}
@@ -407,4 +391,4 @@ Từ chối chế độ thích ứng khi hồ sơ không hợp lệ & Không ra 
 
 \section{Kết chương}
 
-Chương này đã phát biểu bài toán chọn ngân sách nháp thành bài toán tối ưu có ràng buộc~\eqref{eq:bai-toan}, trong đó tốc độ kỳ vọng được ước lượng từ tỉ lệ chấp nhận quan sát được và hồ sơ chi phí đo trên GPU. Hệ thống FlexSDS được thiết kế theo bốn tầng, với bộ điều khiển ba lớp (bảo vệ bộ nhớ, chọn theo chi phí, quy tắc ngưỡng dự phòng) tách biệt khỏi vLLM, và tầng tích hợp gộp quyết định theo yêu cầu thành quyết định theo batch, cắt giữ chỗ theo từng yêu cầu và quy phản hồi đúng nguồn trong lập lịch bất đồng bộ. Chương~\ref{chap:trien-khai} trình bày hiện thực của các thiết kế này.
+Chương này đã phát biểu bài toán chọn ngân sách nháp thành bài toán tối ưu có ràng buộc~\eqref{eq:bai-toan}, trong đó tốc độ kỳ vọng được ước lượng từ tỉ lệ chấp nhận quan sát được và hồ sơ chi phí đo trên GPU. Hệ thống FlexSDS được thiết kế theo bốn tầng, với bộ điều khiển hai lớp (bảo vệ bộ nhớ và chọn ngân sách theo chi phí đo) tách biệt khỏi vLLM, và tầng tích hợp gộp quyết định theo yêu cầu thành quyết định theo batch, cắt giữ chỗ theo từng yêu cầu và quy phản hồi đúng nguồn trong lập lịch bất đồng bộ. Chương~\ref{chap:trien-khai} trình bày hiện thực của các thiết kế này.
