@@ -531,8 +531,6 @@ Phương pháp này sử dụng một mô hình nhỏ hơn để dự đoán cá
 
 Phương pháp không cần huấn luyện thêm nếu đã có mô hình nháp phù hợp. Tuy nhiên, việc lưu trữ thêm trọng số và KV cache làm tăng nhu cầu VRAM. Hai mô hình cũng cần có cơ chế biểu diễn token tương thích.
 
-Trong các mốc thực nghiệm đầu, chúng em sử dụng Qwen2.5-0.5B-Instruct làm mô hình nháp cho Qwen2.5-7B-Instruct-AWQ~\cite{qwen2024qwen25}.
-
 \subsection{Nhiều đầu giải mã: Medusa}
 
 Medusa~\cite{cai2024medusa} bổ sung nhiều decoding head vào mô hình đích để dự đoán song song các token ở những vị trí tiếp theo.
@@ -670,8 +668,6 @@ Khi đã có trọng số bộ nháp phù hợp, không nhất thiết phải hu
 \end{table}
 \end{minipage}
 \par\smallskip
-
-Mô hình nháp độc lập cũng được sử dụng trong các cấu hình đối chứng của đồ án.
 
 %=====================================================================
 \section{Điều chỉnh động ngân sách nháp}

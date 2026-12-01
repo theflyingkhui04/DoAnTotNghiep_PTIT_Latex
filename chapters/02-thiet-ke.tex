@@ -95,9 +95,11 @@ NFR-05 & Toàn vẹn tích hợp engine & Do bộ lập lịch tuỳ biến và 
 \section{Kiến trúc tổng thể}
 \label{sec:kien-truc}
 
-FlexSDS được tổ chức thành bốn tầng như Hình~\ref{fig:kien-truc}. \textbf{Tầng giao diện} gồm công cụ dòng lệnh \texttt{flexsds} dành cho người vận hành và các ứng dụng client gửi yêu cầu qua giao diện OpenAI. \textbf{Tầng điều khiển thích ứng} gồm hồ sơ chi phí phần cứng, mô hình chi phí và bộ điều khiển \texttt{AdaptiveDraftController}; tầng này không phụ thuộc vLLM. \textbf{Tầng tích hợp engine} gồm bộ lập lịch \texttt{AdaptiveAsyncScheduler} kế thừa bộ lập lịch bất đồng bộ của vLLM, bộ lập kế hoạch \texttt{AdaptiveBudgetPlanner} và bộ thực thi \texttt{LineageUniProcExecutor} dùng để quy phản hồi xác thực về đúng quyết định đã sinh ra nó. \textbf{Tầng thực thi} là máy chủ vLLM chạy mô hình đích và bộ nháp trên GPU, khởi chạy cục bộ hoặc trên nền tảng Modal.
+\subsection{Kiến trúc phân tầng của hệ thống}
 
-\begin{figure}[htbp]
+Hệ thống FlexSDS được tổ chức theo kiến trúc phân tầng gồm bốn tầng chức năng nhằm tách biệt giao diện người dùng, logic điều khiển thích ứng, thành phần tích hợp vào vLLM và hạ tầng thực thi trên GPU, như minh hoạ trong Hình~\ref{fig:kien-truc}.
+
+\begin{figure}[H]
 \centering
 \begin{tikzpicture}[
   font=\footnotesize, node distance=4mm,
@@ -106,31 +108,31 @@ FlexSDS được tổ chức thành bốn tầng như Hình~\ref{fig:kien-truc}.
   arr/.style={-{Stealth}, thick},
 ]
   % Tang giao dien
-  \node[blk, minimum width=33mm] (cli) {CLI \texttt{flexsds}\\serve · profile · test};
-  \node[blk, minimum width=33mm, right=6mm of cli] (app) {Ứng dụng client\\pipeline hoá đơn, bộ đo, web};
-  \node[blk, minimum width=33mm, right=6mm of app] (dify) {Quy trình gọi LLM\\nhiều bước};
+  \node[blk, minimum width=33mm] (cli) {CLI \texttt{flexsds}\\serve · profile · benchmark};
+  \node[blk, minimum width=33mm, right=6mm of cli] (app) {Ứng dụng đo và web\\(quy trình hoá đơn)};
+  \node[blk, minimum width=33mm, right=6mm of app] (bench) {Client OpenAI\\và bộ benchmark};
   % Tang dieu khien
   \node[blk, minimum width=33mm, below=14mm of cli] (prof) {Hồ sơ chi phí\\$C(k,B)$ đã đo};
   \node[blk, minimum width=33mm, right=6mm of prof] (ctl) {AdaptiveDraftController\\(một bộ cho mỗi yêu cầu)};
   \node[blk, minimum width=33mm, right=6mm of ctl] (cost) {Mô hình chi phí\\$\hat S(k)$, $\alpha^\ast$};
   % Tang tich hop
   \node[blk, minimum width=33mm, below=14mm of prof] (sch) {AdaptiveAsyncScheduler};
-  \node[blk, minimum width=33mm, right=6mm of sch] (pl) {AdaptiveBudgetPlanner\\$K=\max_i k_i$};
+  \node[blk, minimum width=33mm, right=6mm of sch] (pl) {AdaptiveBudgetPlanner\\chọn $K$ theo batch};
   \node[blk, minimum width=33mm, right=6mm of pl] (lin) {LineageUniProcExecutor\\(quy phản hồi)};
   % Tang thuc thi
   \node[blk, minimum width=33mm, below=14mm of sch] (tgt) {Mô hình đích\\Qwen2.5-7B AWQ};
-  \node[blk, minimum width=33mm, right=6mm of tgt] (drf) {Bộ nháp\\EAGLE-3 / 0,5B};
+  \node[blk, minimum width=33mm, right=6mm of tgt] (drf) {Đầu nháp EAGLE\\(EAGLE-3.1)};
   \node[blk, minimum width=33mm, right=6mm of drf] (gpu) {GPU serverless (Modal)\\hoặc Colab, cục bộ};
   % Khung tang
   \begin{scope}[on background layer]
-    \node[lay, fill=gray!8, fit=(cli)(dify), label={[font=\footnotesize\bfseries]left:Giao diện}] {};
+    \node[lay, fill=gray!8, fit=(cli)(bench), label={[font=\footnotesize\bfseries]left:Giao diện}] {};
     \node[lay, fill=orange!8, fit=(prof)(cost), label={[font=\footnotesize\bfseries]left:Điều khiển}] {};
     \node[lay, fill=blue!6, fit=(sch)(lin), label={[font=\footnotesize\bfseries]left:Tích hợp}] {};
     \node[lay, fill=green!6, fit=(tgt)(gpu), label={[font=\footnotesize\bfseries]left:Thực thi}] {};
   \end{scope}
   % Mui ten
-  \draw[arr] (dify.east) -- ++(6mm,0) |- node[pos=0.25, right, font=\scriptsize, align=left] {yêu cầu\\HTTP\\OpenAI} (gpu.east);
-  \draw[arr] (app.east) -- (dify.west);
+  \draw[arr] (bench.east) -- ++(6mm,0) |- node[pos=0.25, right, font=\scriptsize, align=left] {yêu cầu\\HTTP\\OpenAI} (gpu.east);
+  \draw[arr] (app.east) -- (bench.west);
   \draw[arr] (cli) -- node[left, font=\scriptsize] {đo hồ sơ} (prof);
   \draw[arr] (prof) -- (ctl);
   \draw[arr] (cost) -- (ctl);
@@ -144,9 +146,24 @@ FlexSDS được tổ chức thành bốn tầng như Hình~\ref{fig:kien-truc}.
 \label{fig:kien-truc}
 \end{figure}
 
-Ranh giới giữa các tầng được chọn để mỗi thành phần có thể phát triển và kiểm thử độc lập. Tầng điều khiển không nhập bất kỳ mô-đun nào của vLLM, nên mọi quy tắc quyết định được kiểm thử đơn vị trên CPU. Tầng tích hợp chỉ chuyển tín hiệu từ vLLM sang tầng điều khiển và áp quyết định ngược lại, nên khi nâng cấp vLLM chỉ tầng này cần sửa. Giao diện giữa hệ thống và ứng dụng là HTTP tương thích OpenAI, nên chế độ phục vụ (thường, cố định, thích ứng) được chọn lúc khởi động máy chủ và không xuất hiện trong nội dung yêu cầu; nhờ vậy cùng một ứng dụng chạy được trên mọi chế độ mà không sửa mã.
+Chức năng cụ thể của từng tầng được phân định như sau:
+\begin{itemize}
+  \setlength{\itemsep}{2pt}
+  \setlength{\parsep}{0pt}
+  \setlength{\parskip}{0pt}
+  \item Tầng giao diện: gồm công cụ dòng lệnh \texttt{flexsds} dành cho người vận hành (hỗ trợ kiểm tra tương thích, đo hồ sơ chi phí, khởi chạy máy chủ và chạy benchmark), cùng các ứng dụng client, quy trình hoá đơn và web console giao tiếp qua API tương thích OpenAI.
+  \item Tầng điều khiển thích ứng: gồm hồ sơ chi phí phần cứng $C(k, B)$, mô hình chi phí và bộ điều khiển \texttt{AdaptiveDraftController} (được khởi tạo riêng cho từng yêu cầu); tầng này hoàn toàn độc lập với vLLM.
+  \item Tầng tích hợp engine: gồm bộ lập lịch \texttt{AdaptiveAsyncScheduler} kế thừa bộ lập lịch bất đồng bộ của vLLM, bộ lập kế hoạch \texttt{AdaptiveBudgetPlanner} tổng hợp ngân sách cấp batch, và bộ thực thi \texttt{LineageUniProcExecutor} quy phản hồi xác thực về đúng quyết định đã sinh ra chuỗi nháp.
+  \item Tầng thực thi: là máy chủ vLLM nạp mô hình đích cùng đầu nháp EAGLE trên GPU, có thể triển khai trên nền tảng serverless Modal, Google Colab hoặc GPU cục bộ.
+\end{itemize}
 
-\textbf{Triển khai trên GPU serverless.} Để người dùng không sở hữu GPU vẫn phục vụ được mô hình (mục tiêu thứ nhất), tầng thực thi được thiết kế cho nền tảng GPU serverless Modal. Người vận hành chọn GPU từ một danh mục khai báo sẵn tên, dung lượng VRAM, kiến trúc tính toán và giá tham chiếu theo giờ (T4, A10, L40S, A100); công cụ ước lượng VRAM cần thiết và từ chối khởi chạy nếu không đủ, trước khi bất kỳ GPU nào được cấp. Máy chủ được đóng gói thành một container, trọng số mô hình được lưu trên ổ đĩa bền của nền tảng theo revision đã ghim để không phải tải lại. Container tự tắt sau một khoảng không có yêu cầu (mặc định 300 giây, cấu hình được) và được cấp lại khi có yêu cầu mới, nên chi phí chỉ phát sinh khi GPU thực sự phục vụ. Đổi lại, yêu cầu đầu tiên sau khi container tắt phải chờ khởi động nguội (cấp GPU, nạp mô hình, khởi tạo engine); hệ thống và các ứng dụng phía trên phải phân biệt trạng thái ``đang khởi động'' với trạng thái ``đã dừng''. Cùng một cấu hình có thể chạy trên Google Colab hoặc GPU cục bộ.
+Ranh giới giữa các tầng được thiết kế để các thành phần có thể phát triển và kiểm thử độc lập. Tầng điều khiển không nhập bất kỳ mô-đun nào của vLLM, cho phép kiểm thử đơn vị toàn bộ quy tắc quyết định trên CPU. Tầng tích hợp chỉ làm cầu nối truyền tín hiệu trạng thái từ vLLM lên tầng điều khiển và áp ngân sách nháp xuống engine, giúp cô lập ảnh hưởng khi nâng cấp phiên bản vLLM. Giao diện giữa hệ thống và ứng dụng là HTTP tương thích OpenAI, nên chế độ phục vụ (thường, cố định, thích ứng) được cấu hình lúc khởi chạy máy chủ và ẩn hoàn toàn khỏi nội dung yêu cầu, giúp cùng một ứng dụng client chạy được trên mọi chế độ mà không cần sửa mã.
+
+\subsection{Cơ chế triển khai trên hạ tầng GPU serverless}
+
+Để đáp ứng mục tiêu phục vụ mô hình mà người dùng không cần sở hữu phần cứng, tầng thực thi được thiết kế hướng tới nền tảng GPU serverless Modal. Người vận hành lựa chọn GPU từ danh mục cấu hình sẵn tên thiết bị, dung lượng VRAM, kiến trúc tính toán và đơn giá tham chiếu theo giờ (T4, A10, L40S, A100); công cụ tự động ước lượng VRAM cần thiết và từ chối khởi chạy nếu có nguy cơ tràn bộ nhớ trước khi cấp phát GPU.
+
+Máy chủ phục vụ được đóng gói thành một container, trong đó trọng số mô hình và đầu nháp được lưu trên ổ đĩa bền của nền tảng theo revision đã ghim để tránh tải lại ở các lần khởi chạy sau. Container tự động giải phóng GPU sau một khoảng thời gian không có yêu cầu (mặc định 300 giây, cấu hình được) và được cấp phát lại khi có yêu cầu mới, nhờ đó chi phí chỉ phát sinh trong thời gian phục vụ thực tế. Đổi lại, yêu cầu đầu tiên sau khi container tắt phải chịu độ trễ khởi động nguội (cấp GPU, nạp mô hình và khởi tạo engine), đòi hỏi hệ thống và ứng dụng phía trên phân biệt rõ trạng thái đang khởi động với trạng thái đã dừng. Ngoài Modal, cùng cấu hình máy chủ có thể chạy trên Google Colab hoặc GPU cục bộ.
 
 %=====================================================================
 \section{Thiết kế hồ sơ chi phí phần cứng}
@@ -268,7 +285,7 @@ Ngoài lựa chọn $k$, bộ điều khiển còn tính \textit{ngưỡng hoà 
 
 \subsection{Lớp 3: quy tắc ngưỡng}
 
-Lớp 3 là quy tắc của phiên bản bộ điều khiển đầu tiên (Adaptive v0), chỉ được dùng khi không có hồ sơ chi phí, chẳng hạn ở làn đối chứng \texttt{adaptive} dùng mô hình nháp 0,5B trong các chiến dịch M2 và M3-05. Quy tắc chọn $k=4$ khi $\hat{\alpha} \ge 0{,}90$, $k=3$ khi $0{,}80 \le \hat{\alpha} < 0{,}90$, $k=2$ khi $0{,}65 \le \hat{\alpha} < 0{,}80$, và $k=0$ khi $\hat{\alpha} < 0{,}65$, kèm cơ chế thăm dò như ở lớp 2. Quy tắc này không dùng thông tin phần cứng và không phụ thuộc kích thước batch; kết quả đo ở Chương~\ref{chap:thu-nghiem} cho thấy hạn chế của nó và là động lực để thiết kế lớp 2.
+Lớp 3 là quy tắc ngưỡng dự phòng chỉ dùng khi không có hồ sơ chi phí phần cứng, được giữ ở tầng điều khiển phục vụ kiểm thử đơn vị và tương thích ngược (trong chế độ phục vụ sản phẩm theo NFR-02, hệ thống luôn yêu cầu hồ sơ chi phí đo thực nghiệm của lớp 2). Quy tắc chọn $k=4$ khi $\hat{\alpha} \ge 0{,}90$, $k=3$ khi $0{,}80 \le \hat{\alpha} < 0{,}90$, $k=2$ khi $0{,}65 \le \hat{\alpha} < 0{,}80$, và $k=0$ khi $\hat{\alpha} < 0{,}65$, kèm cơ chế thăm dò như ở lớp 2. Quy tắc này không dùng thông tin phần cứng và không phụ thuộc kích thước batch.
 
 \subsection{Vì sao cần ước lượng hình học}
 
@@ -326,22 +343,20 @@ vLLM 0.30.0 hỗ trợ lập lịch bất đồng bộ, trong đó bước lập
 \section{Thiết kế các làn đối chứng}
 \label{sec:lan-doi-chung}
 
-Để trả lời các câu hỏi nghiên cứu, hệ thống được thiết kế để chạy nhiều \textit{làn} phục vụ, mỗi làn là một cấu hình máy chủ cố định cho cùng mô hình đích Qwen2.5-7B-Instruct-AWQ. Bảng~\ref{tab:lan} liệt kê các làn được dùng trong các chiến dịch đo. Tên làn được giữ nguyên qua các chiến dịch để số liệu có thể đối chiếu; làn \texttt{adaptive} lịch sử dùng mô hình nháp 0,5B và quy tắc ngưỡng, khác với chế độ thích ứng hiện hành của sản phẩm là \texttt{eagle\_adaptive}. Trong bộ benchmark đa GPU hiện hành (Chương~\ref{chap:trien-khai}), ba làn được đặt tên ngắn \texttt{vanilla}, \texttt{static} và \texttt{adaptive}, trong đó \texttt{static} và \texttt{adaptive} đều dùng đầu nháp EAGLE-3.1, tương ứng với \texttt{eagle} và \texttt{eagle\_adaptive} ở Bảng~\ref{tab:lan}.
+Để trả lời các câu hỏi nghiên cứu, hệ thống được thiết kế để chạy ba \textit{làn} phục vụ trên cùng mô hình đích Qwen2.5-7B-Instruct-AWQ và cùng họ đầu nháp EAGLE-3.1, như liệt kê ở Bảng~\ref{tab:lan}. Trong bộ benchmark đa GPU và phần thực nghiệm chính (Chương~\ref{chap:trien-khai} và Chương~\ref{chap:thu-nghiem}), ba làn tương ứng là giải mã thường (\texttt{vanilla}), giải mã suy đoán với ngân sách cố định (\texttt{static}) và giải mã suy đoán thích ứng theo chi phí phần cứng (\texttt{adaptive}).
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{Các làn phục vụ dùng trong thực nghiệm}
 \label{tab:lan}
 \small
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{33mm}>{\raggedright\arraybackslash}p{30mm}>{\raggedright\arraybackslash}X@{}}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{33mm}>{\raggedright\arraybackslash}p{36mm}>{\raggedright\arraybackslash}X@{}}
 \toprule
 \textbf{Làn} & \textbf{Bộ nháp} & \textbf{Ngân sách nháp} \\
 \midrule
 \texttt{vanilla} & Không & Giải mã tự hồi quy; mốc của mọi hệ số tăng tốc \\
-\texttt{static} & Qwen2.5-0.5B-Instruct & $K=3$ cố định \\
-\texttt{adaptive} (v0) & Qwen2.5-0.5B-Instruct & Quy tắc ngưỡng (lớp 3), trần $K=4$ \\
-\texttt{eagle} & EAGLE-3.1 của nhóm & $K=3$ cố định \\
-\texttt{eagle\_adaptive} & EAGLE-3.1 của nhóm & Theo chi phí đo (lớp 2), trần $K=4$ \\
+\texttt{static} & Đầu nháp EAGLE-3.1 & $K=3$ cố định \\
+\texttt{adaptive} & Đầu nháp EAGLE-3.1 & Theo chi phí đo (lớp 2, cấp batch), trần $K=4$ \\
 \bottomrule
 \end{tabularx}
 \end{table}
