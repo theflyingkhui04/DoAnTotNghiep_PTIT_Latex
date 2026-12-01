@@ -171,7 +171,7 @@ Máy chủ phục vụ được đóng gói thành một container, trong đó t
 
 \subsection{Định nghĩa đại lượng đo và lưới hiệu chuẩn}
 
-Hồ sơ chi phí phần cứng được thiết kế dưới dạng bảng thực nghiệm $C(k, B)$ đo ở độ dài ngữ cảnh cố định 1\,024 token cho các ngân sách nháp $k \in \{0, 1, 2, 3, 4\}$ và các mốc kích thước batch $B$ là tập tiền tố của lưới $\{1, 2, 4, 8, 16, 32\}$. Việc cho phép lưới tiền tố giúp các GPU có dung lượng VRAM hạn chế (như NVIDIA T4 16~GB) vẫn tạo được hồ sơ hợp lệ khi bước prefill đồng thời $B \times 1\,024$ token vượt giới hạn bộ nhớ ở các mốc batch lớn.
+Hồ sơ chi phí phần cứng được thiết kế dưới dạng bảng thực nghiệm $C(k, B)$ đo ở độ dài ngữ cảnh cố định 1\,024 token cho các ngân sách nháp $k \in \{0, 1, 2, 3, 4\}$ và các mốc kích thước batch $B$ là tập tiền tố của lưới $\{1, 2, 4, 8, 16, 32\}$. Việc cho phép lưới tiền tố giúp các GPU có dung lượng VRAM hạn chế vẫn tạo được hồ sơ hợp lệ khi bước prefill đồng thời $B \times 1\,024$ token vượt giới hạn bộ nhớ ở các mốc batch lớn.
 
 Tại mỗi cặp $(k, B)$, tiến trình worker của vLLM chạy ở chế độ eager (tắt CUDA graph và tắt biên dịch đồ thị) để khớp với đường thực thi của chế độ thích ứng. Ở từng lần lặp $r$, hai thành phần thời gian được bấm giờ độc lập ngay trong worker với đồng bộ GPU trước và sau mỗi phép đo: thời gian lượt truyền xuôi mô hình đích xác thực đúng $k+1$ token trên mỗi yêu cầu ($t_{\text{target}}^{(r)}$) và thời gian thực thi hàm đề xuất của đầu nháp EAGLE ($t_{\text{draft}}^{(r)}$). Chi phí đại diện của ô $(k, B)$ là trung vị của tổng hai thành phần qua $R$ lần lặp đo:
 \begin{equation}\label{eq:chi-phi-do}
