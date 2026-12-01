@@ -230,19 +230,21 @@ trong đó $\gamma = 0{,}9$ là hệ số chiết khấu giúp ưu tiên các b�
 
 \subsection{Lớp 1: bảo vệ bộ nhớ}
 
-Lớp bảo vệ bộ nhớ có ưu tiên cao nhất. Ở mỗi bước, nếu mức sử dụng KV cache vượt $90\%$ hoặc VRAM trống dưới $1500$~MB, bộ điều khiển ép $k = 0$ và chuyển sang trạng thái \textit{áp lực bộ nhớ}. Trạng thái này giữ $k=0$ tối thiểu 3 bước liên tiếp, và chỉ được giải phóng khi KV cache đã giảm xuống dưới $80\%$. Khoảng trễ giữa ngưỡng kích hoạt và ngưỡng phục hồi (\textit{hysteresis}) tránh hiện tượng bật tắt liên tục khi mức sử dụng dao động quanh một ngưỡng. Hình~\ref{fig:may-trang-thai} mô tả máy trạng thái của lớp này.
+Khi bật giải mã suy đoán với $k > 0$, máy chủ phải cấp phát thêm vùng nhớ đệm cho các token nháp của mỗi yêu cầu trong batch. Nếu bộ nhớ GPU sắp cạn, việc tiếp tục sinh nháp dễ dẫn đến tràn bộ nhớ hoặc buộc vLLM phải tạm hoãn bớt yêu cầu, gây tăng mạnh độ trễ. Vì vậy, lớp bảo vệ bộ nhớ luôn được xét với mức ưu tiên cao nhất.
 
-\begin{figure}[htbp]
+Tại mỗi bước lập lịch, nếu tỉ lệ sử dụng KV cache vượt quá $90\%$ hoặc dung lượng VRAM trống giảm xuống dưới $1\,500$~MB, bộ điều khiển lập tức ép $k = 0$ và chuyển sang trạng thái áp lực bộ nhớ. Để tránh hiện tượng bật - tắt suy đoán liên tục khi mức sử dụng bộ nhớ dao động quanh ngưỡng $90\%$, lớp này áp dụng cơ chế hai ngưỡng lệch nhau kết hợp thời gian giữ tối thiểu: trạng thái áp lực bộ nhớ được duy trì trong ít nhất 3 bước liên tiếp và chỉ trở về trạng thái bình thường khi KV cache đã hạ xuống dưới $80\%$ đồng thời VRAM trống trở lại từ $1\,500$~MB trở lên. Nếu bộ nhớ tiếp tục chạm ngưỡng kích hoạt trong lúc đang giữ, bộ đếm bước được đặt lại từ đầu. Hình~\ref{fig:may-trang-thai} minh hoạ máy trạng thái của lớp bảo vệ bộ nhớ.
+
+\begin{figure}[H]
 \centering
 \begin{tikzpicture}[
   font=\footnotesize, >={Stealth},
   st/.style={draw, rounded corners=3pt, minimum width=30mm, minimum height=10mm, align=center, fill=white},
 ]
   \node[st, fill=green!10] (n) at (0,0) {Bình thường\\(lớp 2 quyết định $k$)};
-  \node[st, fill=red!10] (c) at (6,0) {Áp lực bộ nhớ\\$k = 0$};
-  \draw[->, thick] (n) to[bend left=18] node[above, align=center] {KV $> 90\%$ hoặc\\VRAM trống $< 1500$ MB} (c);
-  \draw[->, thick] (c) to[bend left=18] node[below, align=center] {đã giữ $\ge 3$ bước\\và KV $< 80\%$} (n);
-  \draw[->, thick] (c.north east) .. controls +(1.2,1.0) and +(1.2,-1.0) .. node[right, align=left] {còn lại:\\giữ $k=0$;\\chạm ngưỡng lại:\\đếm lại từ đầu} (c.south east);
+  \node[st, fill=red!10] (c) at (6.2,0) {Áp lực bộ nhớ\\$k = 0$};
+  \draw[->, thick] (n) to[bend left=18] node[above, align=center] {KV $> 90\%$ hoặc\\VRAM trống $< 1\,500$ MB} (c);
+  \draw[->, thick] (c) to[bend left=18] node[below, align=center] {đã giữ $\ge 3$ bước, KV $< 80\%$\\và VRAM trống $\ge 1\,500$ MB} (n);
+  \draw[->, thick] (c.north east) .. controls +(1.2,1.0) and +(1.2,-1.0) .. node[right, align=left] {còn lại: giữ $k=0$;\\chạm ngưỡng lại:\\đếm lại từ 1} (c.south east);
 \end{tikzpicture}
 \caption{Máy trạng thái của lớp bảo vệ bộ nhớ}
 \label{fig:may-trang-thai}
