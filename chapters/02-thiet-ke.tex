@@ -173,52 +173,69 @@ Máy chủ phục vụ được đóng gói thành một container, trong đó t
 
 Hồ sơ chi phí phần cứng được thiết kế dưới dạng bảng thực nghiệm $C(k, B)$ đo ở độ dài ngữ cảnh cố định 1\,024 token cho các ngân sách nháp $k \in \{0, 1, 2, 3, 4\}$ và các mốc kích thước batch $B$ là một dãy mốc liên tiếp từ đầu của tập $\{1, 2, 4, 8, 16, 32\}$. Việc cho phép đo một dãy mốc liên tiếp như vậy giúp các GPU có dung lượng VRAM hạn chế vẫn tạo được hồ sơ hợp lệ khi bước prefill đồng thời $B \times 1\,024$ token vượt giới hạn bộ nhớ ở các mốc batch lớn.
 
-Tại mỗi cặp $(k, B)$, tiến trình worker của vLLM chạy ở chế độ eager (tắt CUDA graph và tắt biên dịch đồ thị \texttt{torch.compile}). Lý do là chế độ thích ứng cần thay đổi linh hoạt ngân sách nháp $K$ theo từng bước lập lịch nên không dùng các đồ thị cố định được đóng gói sẵn; việc đo hồ sơ ở cùng chế độ eager vừa bảo đảm số liệu khớp đúng với đường thực thi thực tế của bộ điều khiển, vừa cho phép gắn trực tiếp các hook bấm giờ trong tiến trình PyTorch. Ở từng lần lặp $r$, hai thành phần thời gian được bấm giờ độc lập ngay trong worker với đồng bộ GPU trước và sau mỗi phép đo: thời gian lượt truyền xuôi mô hình đích xác thực đúng $k+1$ token trên mỗi yêu cầu ($t_{\text{target}}^{(r)}$) và thời gian thực thi hàm đề xuất của đầu nháp EAGLE ($t_{\text{draft}}^{(r)}$). Chi phí đại diện của ô $(k, B)$ là trung vị của tổng hai thành phần qua $R$ lần lặp đo:
+Tại mỗi cặp $(k, B)$, tiến trình worker của vLLM chạy ở chế độ tắt CUDA graph và tắt biên dịch đồ thị \texttt{torch.compile}. Lý do là chế độ thích ứng cần thay đổi linh hoạt ngân sách nháp $K$ theo từng bước lập lịch nên không dùng các đồ thị cố định được đóng gói sẵn; việc đo hồ sơ ở chế độ trên vừa bảo đảm số liệu khớp đúng với đường thực thi thực tế của bộ điều khiển, vừa cho phép gắn trực tiếp các hook bấm giờ trong tiến trình PyTorch. Ở từng lần lặp $r$, hai thành phần thời gian được bấm giờ độc lập ngay trong worker với đồng bộ GPU trước và sau mỗi phép đo, đó là thời gian lượt truyền xuôi mô hình đích xác thực đúng $k+1$ token trên mỗi yêu cầu ($t_{\text{target}}^{(r)}$) và thời gian thực thi hàm đề xuất của đầu nháp EAGLE ($t_{\text{draft}}^{(r)}$). Chi phí đại diện của ô $(k, B)$ là trung vị của tổng hai thành phần qua $R$ lần lặp đo:
 \begin{equation}\label{eq:chi-phi-do}
   C(k, B) = \operatorname{median}_{r=1,\dots,R}\!\bigl(t_{\text{target}}^{(r)}(k, B) + t_{\text{draft}}^{(r)}(k, B)\bigr).
 \end{equation}
-Hệ thống hỗ trợ hai chế độ đo: chế độ đầy đủ dùng 5 lượt khởi động và $R = 50$ lượt đo (mặc định), và chế độ nhanh dùng 2 lượt khởi động và $R = 5$ lượt đo.
+Hệ thống hỗ trợ hai chế độ hiệu chuẩn: chế độ đầy đủ thực hiện 5 lượt warm-up để ổn định trạng thái GPU trước khi đo $R = 50$ lượt, và chế độ nhanh thực hiện 2 lượt warm-up và $R = 5$ lượt đo.
 
-Thiết kế đại lượng đo cần chú ý hai đặc tính sau:
+Trong thiết kế này, đại lượng $C(k, B)$ có hai đặc tính quan trọng cần lưu ý:
 \begin{itemize}
   \setlength{\itemsep}{2pt}
   \setlength{\parsep}{0pt}
   \setlength{\parskip}{0pt}
-  \item Tại $k = 0$, đầu nháp EAGLE vẫn phải thực hiện một lượt truyền xuôi để giữ KV cache của nó đồng bộ với mô hình đích; do đó $C(0, B)$ trong chế độ có nạp đầu nháp không tương đương với chi phí giải mã thường (\texttt{vanilla}).
-  \item Đại lượng $C(k, B)$ chỉ đo phần tính toán thành phần trên GPU, chưa bao gồm bước tính logit, lấy mẫu của mô hình đích và chi phí lập lịch trên CPU, nên không phải là độ trễ đầu--cuối của một bước phục vụ.
+  \item Tại $k = 0$, đầu nháp EAGLE vẫn phải thực hiện một lượt truyền xuôi để giữ KV cache của nó đồng bộ với mô hình đích; do đó $C(0, B)$ trong chế độ có nạp đầu nháp không tương đương với chi phí giải mã thường.
+  \item Đại lượng $C(k, B)$ chỉ phản ánh phần tính toán thành phần trên GPU, chưa bao gồm bước tính logit, lấy mẫu của mô hình đích và chi phí lập lịch trên CPU, nên không phải là độ trễ đầu - cuối của một bước phục vụ.
 \end{itemize}
 
-\subsection{Cấu trúc lưu trữ, xác minh hợp lệ và tra cứu}
+\subsection{Lưu trữ, kiểm tra hợp lệ và tra cứu hồ sơ phần cứng}
 
-Mỗi hồ sơ được lưu dưới dạng tệp JSON gồm ba thành phần: siêu dữ liệu (lược đồ \texttt{flexsds-component-v2}, trạng thái đo, tên GPU vật lý, kiến trúc tính toán, phiên bản vLLM, revision của hai mô hình và mã băm SHA-256), ma trận chi phí $C(k, B)$ và toàn bộ bản ghi đo thô của từng lần lặp. Hệ thống đóng gói sẵn hồ sơ cho ba dòng GPU sử dụng trong đồ án là NVIDIA T4, NVIDIA A10 và NVIDIA A100; với phần cứng hoặc cặp mô hình khác, người vận hành đo mới bằng lệnh \texttt{flexsds profile} trước khi bật chế độ thích ứng.
+Mỗi hồ sơ phần cứng được lưu trong một tệp JSON gồm ba phần: thông tin mô tả môi trường đo, gồm tên GPU vật lý, kiến trúc CUDA, phiên bản vLLM và phiên bản hai mô hình, tiếp theo là bảng chi phí $C(k, B)$, và toàn bộ dữ liệu bấm giờ gốc của từng lần chạy. FlexSDS đóng gói sẵn hồ sơ cho ba dòng GPU dùng trong đồ án là NVIDIA T4, NVIDIA A10 và NVIDIA A100; nếu triển khai trên GPU hoặc cặp mô hình khác, người vận hành chạy lệnh \texttt{flexsds profile --measure} để đo mới.
 
-Trước khi kích hoạt chế độ thích ứng, hệ thống kiểm tra hợp lệ theo nguyên tắc an toàn khi thiếu dữ liệu (NFR-02): xác minh trạng thái ``đã đo'', đúng lược đồ, khớp tên GPU vật lý (tránh lẫn các biến thể thiết bị khác nhau trong cùng gói đám mây như NVIDIA A10 và NVIDIA A10G), khớp cặp mô hình và mã băm SHA-256, đồng thời tái dựng lại toàn bộ ma trận $C(k, B)$ từ các bản ghi đo thô để bảo đảm số liệu không bị chỉnh sửa thủ công. Mọi hồ sơ tổng hợp từ công thức hoặc thiếu bằng chứng đo đều bị từ chối.
+Trước khi cho phép bật chế độ thích ứng, hệ thống kiểm tra tệp hồ sơ qua ba điều kiện:
+\begin{itemize}
+  \setlength{\itemsep}{0pt}
+  \setlength{\parsep}{0pt}
+  \setlength{\parskip}{0pt}
+  \item Về nguồn gốc dữ liệu, tệp phải đúng định dạng và có dữ liệu benchmark phần cứng thực tế; mọi hồ sơ ước lượng từ công thức đều bị từ chối.
+  \item Môi trường cần phải khớp đúng tên GPU vật lý, đúng kiến trúc CUDA và đúng cặp mô hình đích - đầu nháp đang chạy.
+  \item Về toàn vẹn số liệu, mã băm SHA-256 phải khớp, đồng thời hệ thống tự tính lại trung vị $C(k, B)$ từ dữ liệu bấm giờ gốc để bảo đảm bảng chi phí chưa bị chỉnh sửa thủ công.
+\end{itemize}
 
-Ở pha tra cứu trong lúc phục vụ, hai quy tắc thiết kế được áp dụng. Thứ nhất, để tránh sai lệch khi dữ liệu đo thực tế không đơn điệu theo $k$ ở batch nhỏ (chẳng hạn $C(0, B) > C(1, B)$ do khác nhánh thực thi khi không sinh token), công thức~\eqref{eq:s-hat} chuẩn hoá theo mốc nhỏ nhất $C_{\text{ref}}(B) = \min_j C(j, B)$ thay vì $C(0, B)$, đồng thời hệ thống ghi cảnh báo khi phát hiện ô không đơn điệu. Thứ hai, khi kích thước batch $B$ nằm giữa hoặc vượt các mốc đã đo, hệ thống tra theo mốc batch đo gần nhất có cùng $k$, không nội suy và không tự sinh giá trị cho bất kỳ $k$ nào chưa được đo. Kết quả đo hồ sơ chi phí thực tế trên NVIDIA A10 được trình bày ở Chương~\ref{chap:thu-nghiem} (Bảng~\ref{tab:ho-so-a10g}).
+Khi tra cứu $C(k, B)$ trong lúc phục vụ, hệ thống xử lý thêm hai tình huống thực tế. Thứ nhất, ở kích thước batch nhỏ đôi khi xuất hiện hiện tượng $C(0, B) > C(1, B)$ do khác nhánh thực thi của đầu nháp khi không sinh token; vì vậy công thức~\eqref{eq:s-hat} chuẩn hoá theo mốc nhỏ nhất $C_{\text{ref}}(B) = \min_j C(j, B)$ thay vì $C(0, B)$ để không làm lệch hệ số tăng tốc ước lượng, đồng thời ghi cảnh báo vào nhật ký. Thứ hai, nếu kích thước batch thực tế $B$ nằm giữa hoặc vượt quá các mốc đã đo, hệ thống lấy giá trị tại mốc batch đo gần nhất có cùng $k$, không nội suy và báo lỗi nếu gặp giá trị $k$ chưa từng được đo.
 
 %=====================================================================
 \section{Thiết kế bộ điều khiển ngân sách nháp}
 \label{sec:bo-dieu-khien}
 
-Mỗi yêu cầu đang ở pha decode có một thể hiện \texttt{AdaptiveDraftController} riêng, vì tỉ lệ chấp nhận phụ thuộc vào nội dung của từng yêu cầu. Bộ điều khiển gồm một bộ ước lượng tỉ lệ chấp nhận và ba lớp quy tắc được xét theo thứ tự ưu tiên.
+Trong quá trình phục vụ, mỗi yêu cầu đang ở pha decode được gán một đối tượng \texttt{AdaptiveDraftController} riêng biệt, vì mức độ dễ đoán của văn bản, đồng thời là tỉ lệ chấp nhận token nháp, phụ thuộc trực tiếp vào nội dung từng yêu cầu. Sau mỗi lượt xác thực, bộ điều khiển cập nhật ước lượng tỉ lệ chấp nhận $\hat{\alpha}_t$, rồi đánh giá tuần tự qua ba lớp quy tắc theo thứ tự ưu tiên giảm dần: bảo vệ bộ nhớ (lớp 1), chọn ngân sách theo hồ sơ chi phí phần cứng (lớp 2) và quy tắc ngưỡng dự phòng khi không có hồ sơ (lớp 3). Khi phục vụ nhiều yêu cầu đồng thời, thông tin ước lượng và ràng buộc từ các bộ điều khiển riêng này được tổng hợp ở cấp batch tại tầng tích hợp (Mục~\ref{sec:tich-hop}).
 
 \subsection{Ước lượng tỉ lệ chấp nhận}
 
-Sau mỗi lượt xác thực của yêu cầu, bộ điều khiển nhận số token nháp $d_t$ và số token được chấp nhận $a_t$, tính mẫu $x_t = a_t / d_t$ (bỏ qua bước không có token nháp) và cập nhật trung bình trượt hàm mũ
+Để chọn ngân sách nháp $K$ phù hợp cho bước lập lịch tiếp theo, bộ điều khiển cần biết đầu nháp EAGLE đang dự đoán chính xác tới mức nào trên chính đoạn văn bản đang sinh của từng yêu cầu. Đại lượng ước lượng $\hat{\alpha}_t$ đóng vai trò đầu vào trực tiếp để tính số token đầu ra kỳ vọng $\mathbb{E}[\tau(k, \hat{\alpha}_t)]$ trong~\eqref{eq:s-hat}: khi nội dung dễ đoán ($\hat{\alpha}_t$ cao), hệ thống mạnh dạn tăng $K$; ngược lại, khi nội dung khó đoán ($\hat{\alpha}_t$ thấp), hệ thống giảm $K$ hoặc tắt suy đoán để tránh lãng phí tính toán.
+
+Ý tưởng ước lượng xuất phát từ đặc trưng xác thực tuần tự của giải mã suy đoán: các token nháp được kiểm tra từ trái sang phải và dừng ngay tại vị trí sai đầu tiên, nên toàn bộ token đứng sau vị trí đó thực chất chưa hề được kiểm tra. Nếu lấy đơn giản tỉ lệ số token được chấp nhận trên tổng số token đã nháp ($a_t / d_t$), những vị trí chưa được kiểm tra sẽ bị tính oan là sai, làm ước lượng bị kéo thấp hơn xác suất chấp nhận thực tế ở từng vị trí. Do đó, ở chế độ sử dụng hồ sơ chi phí (lớp 2), bộ điều khiển chỉ tính tỉ lệ thành công trên đúng số vị trí thực sự đã được kiểm tra, đồng thời giảm dần trọng số của quá khứ để bám sát nội dung hiện tại và đặt một giá trị khởi tạo nhỏ để tránh biến động mạnh ở vài bước đầu.
+
+Cụ thể, sau mỗi lượt xác thực có $d_t > 0$ token nháp và $a_t$ token được chấp nhận (bỏ qua các bước $d_t = 0$), số vị trí thực sự đã được kiểm tra là
+\[
+  n_t = a_t + \mathbb{1}[a_t < d_t],
+\]
+gồm $a_t$ vị trí thành công cộng thêm $1$ vị trí thất bại nếu chuỗi bị dừng sớm (và bằng $a_t$ nếu toàn bộ chuỗi nháp được chấp nhận). Theo mô hình hình học, ước lượng hợp lý cực đại có chiết khấu theo thời gian được cập nhật như sau:
+\begin{equation}\label{eq:mle}
+  A_t = \gamma A_{t-1} + a_t,\qquad
+  N_t = \gamma N_{t-1} + n_t,\qquad
+  \hat{\alpha}_t = \operatorname{clip}_{[0,1]}\!\left(\frac{A_t}{N_t}\right),
+\end{equation}
+trong đó $\gamma = 0{,}9$ là hệ số chiết khấu giúp ưu tiên các bước gần nhất, còn giá trị khởi tạo với trọng số nhỏ $A_0 = 2\alpha_{\text{init}}$ và $N_0 = 2$ (với $\alpha_{\text{init}} = 0{,}8$) tương đương hai lần thử giả lập ban đầu nhằm tránh chia cho 0 và ngăn ước lượng tụt đột ngột về 0 ngay ở bước đầu tiên.
+
+Bên cạnh đó, để phục vụ lớp quy tắc ngưỡng dự phòng khi không có hồ sơ chi phí (lớp 3), bộ điều khiển vẫn duy trì bộ ước lượng trung bình trượt hàm mũ (EMA) trên tỉ lệ $x_t = a_t / d_t$:
 \begin{equation}\label{eq:ema}
   \bar{\alpha}_t = \beta\, \bar{\alpha}_{t-1} + (1-\beta)\, x_t, \qquad \bar{\alpha}_0 = \alpha_{\text{init}},
 \end{equation}
-với $\beta = 0{,}8$ và $\alpha_{\text{init}} = 0{,}8$. Vì giá trị khởi tạo ảnh hưởng mạnh ở các bước đầu, ước lượng được hiệu chỉnh độ lệch:
+với $\beta = 0{,}8$, kèm bước hiệu chỉnh độ lệch khởi tạo ở các bước đầu:
 \begin{equation}\label{eq:ema-hieu-chinh}
   \hat{\alpha}_t = \operatorname{clip}_{[0,1]}\!\left(\frac{\bar{\alpha}_t - \alpha_{\text{init}}\,\beta^{t}}{1-\beta^{t}}\right).
 \end{equation}
-Nhờ hiệu chỉnh này, một yêu cầu có tỉ lệ chấp nhận thấp được phát hiện sau vài bước thay vì phải chờ giá trị khởi tạo phân rã. Ước lượng~\eqref{eq:ema-hieu-chinh} là cách ước lượng của phiên bản đầu và hiện chỉ được dùng khi không có hồ sơ chi phí (lớp 3).
-
-Khi có hồ sơ chi phí, bộ điều khiển dùng một ước lượng khác, khớp với giả định của công thức $\mathbb{E}[\tau(k,\alpha)] = 1+\sum_{i=1}^{k}\alpha^{i}$: xác suất chấp nhận ở từng vị trí, với điều kiện các vị trí trước đã được chấp nhận. Trong một lượt xác thực có $d_t$ token nháp và $a_t$ token được chấp nhận, số vị trí đã thực sự được ``thử'' là $n_t = a_t + \mathbb{1}[a_t < d_t]$: $a_t$ vị trí thành công cộng một vị trí thất bại nếu chuỗi bị dừng sớm. Với mô hình hình học, ước lượng hợp lý cực đại của xác suất chấp nhận từng vị trí là tổng số thành công chia tổng số lần thử. Bộ điều khiển tính ước lượng này với chiết khấu theo thời gian để bám theo nội dung đang sinh:
-\begin{equation}\label{eq:mle}
-  A_t = \gamma A_{t-1} + a_t,\qquad N_t = \gamma N_{t-1} + n_t,\qquad \hat{\alpha}_t = \operatorname{clip}_{[0,1]}\!\left(\frac{A_t}{N_t}\right),
-\end{equation}
-với hệ số chiết khấu $\gamma = 0{,}9$ và một tiên nghiệm yếu $A_0 = 2\alpha_{\text{init}}$, $N_0 = 2$ để ước lượng ổn định ở các bước đầu.
 
 \subsection{Lớp 1: bảo vệ bộ nhớ}
 
