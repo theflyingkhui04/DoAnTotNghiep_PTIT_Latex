@@ -1,50 +1,50 @@
 \chapter{Thực nghiệm và đánh giá}
 \label{chap:thu-nghiem}
 
-Chương này trình bày các thực nghiệm đánh giá hệ thống. Mục~\ref{sec:muc-tieu-tn} nêu mục tiêu. Mục~\ref{sec:thiet-lap} và Mục~\ref{sec:workload} mô tả thiết lập, các chiến dịch đo và các workload. Mục~\ref{sec:ket-qua} trình bày các kết quả thực nghiệm: triển khai trên GPU serverless, kết quả đo hồ sơ chi phí trên NVIDIA A10, bộ điều khiển theo chi phí trên NVIDIA A10, mở rộng trên NVIDIA T4 và NVIDIA A100, tính lossless và chất lượng nghiệp vụ. Mục~\ref{sec:thao-luan} thảo luận kết quả theo ba câu hỏi nghiên cứu, và Mục~\ref{sec:de-doa} phân tích các yếu tố đe doạ tính hợp lệ.
+Chương này trình bày các thực nghiệm đánh giá phiên bản cuối của hệ thống. Mục~\ref{sec:muc-tieu-tn} nêu mục tiêu. Mục~\ref{sec:thiet-lap} và Mục~\ref{sec:workload} mô tả thiết lập, đợt đo và các workload. Mục~\ref{sec:ket-qua} trình bày kết quả: triển khai trên GPU serverless, hồ sơ chi phí của ba GPU, kết quả của ba làn phục vụ trên NVIDIA A10, NVIDIA T4 và NVIDIA A100, tính bảo toàn đầu ra và chất lượng trích xuất. Mục~\ref{sec:thao-luan} thảo luận kết quả theo ba câu hỏi nghiên cứu, và Mục~\ref{sec:de-doa} phân tích các yếu tố đe doạ tính hợp lệ.
 
-Mọi con số trong chương được lấy trực tiếp từ các tệp kết quả của dự án; nguồn được ghi dưới mỗi bảng. Các bảng hệ số tăng tốc được sinh tự động từ tệp kết quả bằng một script để tránh sai sót khi chép tay.
+Mọi con số trong chương được lấy trực tiếp từ dữ liệu của đợt đo cuối. Các bảng và hình kết quả được sinh tự động từ tệp kết quả bằng một chương trình, để tránh sai sót khi chép tay.
 
 %=====================================================================
 \section{Mục tiêu thực nghiệm}
 \label{sec:muc-tieu-tn}
 
-Các thực nghiệm nhằm trả lời ba câu hỏi nghiên cứu và kiểm tra hai tính chất của hệ thống. Thứ nhất, kiểm tra khả năng khởi chạy và phục vụ mô hình kèm giải mã suy đoán trên GPU serverless cùng chi phí và thời gian khởi động (RQ1). Thứ hai, đo mức tăng tốc của giải mã suy đoán trên từng bước của quy trình hoá đơn, tương ứng ba mức entropy đầu ra, và theo từng mức tải (RQ2). Thứ ba, đo hồ sơ chi phí trên từng GPU, rồi đánh giá bộ điều khiển chọn ngân sách theo chi phí so với ngân sách cố định, nhất là ở tải cao nơi xảy ra tăng tốc âm (RQ3). Từ các kết quả trên, chương cũng tổng hợp các khuyến nghị thực tiễn về trường hợp nên và không nên bật giải mã suy đoán, đồng thời kiểm tra tính lossless bằng so khớp đầu ra từng token và đánh giá chất lượng nghiệp vụ của quy trình hoá đơn khi bật giải mã suy đoán.
+Các thực nghiệm nhằm trả lời ba câu hỏi nghiên cứu. Câu hỏi thứ nhất là hệ thống có khởi chạy và phục vụ được mô hình kèm giải mã suy đoán trên GPU serverless với chi phí và thời gian khởi động chấp nhận được hay không (RQ1). Câu hỏi thứ hai là giải mã suy đoán rút ngắn thời gian sinh của từng bước trong quy trình hoá đơn tới mức nào, theo mức entropy của đầu ra, theo mức tải và theo loại GPU (RQ2). Câu hỏi thứ ba là chọn ngân sách nháp theo chi phí đo của phần cứng có tốt hơn một ngân sách cố định hay không, nhất là ở tải cao, nơi giải mã suy đoán dễ làm hệ thống chậm đi (RQ3). Bên cạnh đó, chương kiểm tra hai tính chất cần có của hệ thống: đầu ra của các làn suy đoán có trùng với giải mã thường hay không, và chất lượng trích xuất nghiệp vụ có bị ảnh hưởng hay không. Từ các kết quả trên, chương tổng hợp khuyến nghị về các trường hợp nên và không nên bật giải mã suy đoán.
 
 %=====================================================================
 \section{Thiết lập thực nghiệm}
 \label{sec:thiet-lap}
 
-Mọi chiến dịch dùng cùng mô hình đích Qwen2.5-7B-Instruct lượng tử hoá AWQ 4-bit (revision \texttt{b250375}), vLLM 0.30.0, giải mã tham lam (nhiệt độ 0, hạt giống 42), tối đa 32 chuỗi đồng thời và độ dài ngữ cảnh tối đa 4\,096 token (8\,192 token với workload W1\_V3). Do khả năng cấp phát GPU của các nền tảng thay đổi trong quá trình làm đồ án, các chiến dịch được chạy trên nhiều loại GPU khác nhau; từ chiến dịch đa GPU, mỗi phép đo kiểm tra tên GPU thực tế (\texttt{nvidia-smi}) trước khi chạy, vì gói ``A10'' của Modal có thể cấp NVIDIA A10 hoặc NVIDIA A10G, và gói A100-80GB có thể cấp biến thể SXM4 hoặc PCIe. Bảng~\ref{tab:chien-dich} tổng hợp các chiến dịch. Số liệu của các GPU khác nhau không được so trực tiếp với nhau; mọi hệ số tăng tốc đều so với làn \texttt{vanilla} chạy trên cùng GPU, cùng workload và cùng mức đồng thời.
+Mọi phép đo dùng cùng mô hình đích Qwen2.5-7B-Instruct lượng tử hoá AWQ 4-bit ở một phiên bản trọng số đã ghim, đầu nháp EAGLE-3.1 do nhóm huấn luyện (Mục~\ref{sec:huan-luyen}), vLLM 0.30.0, giải mã tham lam với nhiệt độ 0 và hạt giống 42, tối đa 32 chuỗi đồng thời, và độ dài ngữ cảnh tối đa 4\,096 token, riêng workload W1 là 8\,192 token. Ba làn được so sánh là ba làn đã thiết kế ở Bảng~\ref{tab:lan}: làn giải mã thường không dùng bộ nháp và làm mốc; làn ngân sách cố định luôn nháp $K = 3$ token mỗi bước; và làn thích ứng do bộ điều khiển chọn ngân sách từ 0 đến 4 ở mỗi bước, dùng hồ sơ chi phí đo của đúng loại GPU đang chạy và bật hiệu chỉnh chi phí trực tuyến. Cả ba làn được khởi chạy với cùng các tuỳ chọn thực thi: không dùng CUDA graph, lập lịch bất đồng bộ, tắt biên dịch đồ thị và tắt bộ nhớ đệm tiền tố.
+
+Đợt đo dùng ba GPU của Modal: NVIDIA T4, NVIDIA A10 và NVIDIA A100-SXM4-80GB. Với mỗi GPU, ba workload được đo ở ba mức tải, tương ứng 1, 8 và 32 yêu cầu được gửi đồng thời. Mỗi tổ hợp của một workload và một mức tải được gọi là một hàng; mỗi hàng gồm ba ô đo ứng với ba làn. Mỗi ô gồm 3 yêu cầu khởi động bị loại khỏi kết quả và 5 lần lặp, mỗi lần 32 yêu cầu. Đợt đo do lệnh \texttt{flexsds benchmark} ở chế độ nhanh thực hiện, trên cùng một phiên bản mã nguồn, trong hai ngày 01--02/12/2026. Để rút ngắn thời gian thuê GPU, các hàng được chia vào 14 chiến dịch chạy song song; mỗi chiến dịch chạy trọn trên một card vật lý, nên ba làn của mỗi hàng luôn được đo trên cùng một card. Bảng~\ref{tab:chien-dich} tổng hợp đợt đo.
 
 \begin{table}[htbp]
 \centering
-\caption{Các chiến dịch thực nghiệm}
+\caption{Tổng hợp đợt đo cuối của đồ án}
 \label{tab:chien-dich}
 \small
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{17mm}>{\raggedright\arraybackslash}p{17mm}>{\raggedright\arraybackslash}p{19mm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{30mm}@{}}
+\begin{tabular}{@{}lcccc@{}}
 \toprule
-\textbf{Chiến dịch} & \textbf{Thời điểm} & \textbf{GPU} & \textbf{Làn / nội dung} & \textbf{Quy mô} \\
+\textbf{GPU} & \textbf{Số hàng} & \textbf{Số card vật lý} & \textbf{Thời gian đo} & \textbf{Số ô hợp lệ} \\
 \midrule
-M3-06, M4-03 & 11/2026 & Modal, gói A10\textsuperscript{*} & Quy trình 3 nút; chất lượng Nút 1 (\texttt{vanilla}, EAGLE) & 30 hoá đơn \\
-R6-lossless & 23/11/2026 & NVIDIA A10 (Modal) & Lossless: \texttt{vanilla}, EAGLE $K=3$, EAGLE + R6 & 54 prompt \\
-A10-2611b & 26/11/2026 & NVIDIA A10 (Modal) & \texttt{vanilla}, \texttt{static}, \texttt{adaptive} (cùng EAGLE-3.1, một container) & 27 ô, 5 lần lặp \\
-T4-2711c & 28/11/2026 & NVIDIA T4 (Modal) & Như A10-2611b & 27 ô, 5 lần lặp \\
-A100-2711b, A100-rows-2911 & 27/11 và 29/11/2026 & NVIDIA A100-SXM4-80GB (Modal) & Như A10-2611b & 27 ô, 5 lần lặp\textsuperscript{\dag} \\
+NVIDIA T4 & 9 & 5 & 01--02/12/2026 & 27/27 \\
+NVIDIA A10 & 9 & 4 & 01--02/12/2026 & 27/27 \\
+NVIDIA A100-SXM4-80GB & 9 & 5 & 01--02/12/2026 & 27/27 \\
 \bottomrule
-\end{tabularx}
+\end{tabular}
 
 \vspace{2pt}
-{\footnotesize \textsuperscript{*} Các lần chạy này chỉ ghi nhãn GPU do người chạy nhập, không ghi tên thiết bị thực tế, nên không xác định được là A10 hay A10G; số liệu của chúng chỉ dùng để đánh giá chất lượng, không dùng để so tốc độ. \textsuperscript{\dag} Hai hàng W1 và W3 với $c=8$ (cả ba làn) được đo lại ngày 29/11 trên một card khác cùng loại; mọi làn của một hàng chạy trên cùng một card (Mục~\ref{subsec:kq-gpu-khac}).}
+{\footnotesize Mỗi card chạy trọn một chiến dịch gồm một hoặc nhiều hàng; ba làn của một hàng luôn ở cùng một card.}
 \end{table}
 
-Các chiến dịch đa GPU (A10-2611b, T4-2711c, A100-2711b) được chạy bằng lệnh \texttt{flexsds benchmark} ở chế độ nhanh: $c \in \{1, 8, 32\}$, mỗi ô 3 yêu cầu khởi động và 5 lần lặp $\times$ 32 yêu cầu. Cả ba làn của một GPU chạy lần lượt trong cùng một container, theo hợp đồng thực thi tương đồng và tắt bộ nhớ đệm tiền tố. Chiến dịch A10-2611b đạt 27/27 ô hợp lệ; theo quy tắc kiểm định của bộ đo, hai yêu cầu của ô \texttt{adaptive}, W1, $c=32$ bị loại khỏi phép tính $\alpha$ và $\tau$ (không ảnh hưởng TPOT và nội dung đầu ra) vì lỗi đếm của vLLM 0.30 khi dùng ràng buộc JSON: token nháp nằm sau token kết thúc bị đếm là được chấp nhận trước khi đầu ra bị cắt. Chiến dịch T4-2711c đạt 27/27 ô hợp lệ trên một card; bảng A100 đủ 27/27 ô hợp lệ sau khi đo lại hai hàng (Mục~\ref{subsec:kq-gpu-khac}). Không có yêu cầu nào của T4 và A100 bị loại theo quy tắc trên.
+Cả 81 ô đều qua bước kiểm định của bộ đo, không ô nào bị gắn cờ biến thiên, và không bản ghi nào phải loại theo quy tắc xử lý lỗi đếm của vLLM với ràng buộc JSON (Mục~\ref{sec:ht-bo-do}). Trước khi đo, mỗi container kiểm tra tên GPU thực tế; với gói A100 80~GB, phép đo chỉ chạy trên biến thể SXM4, đúng biến thể mà hồ sơ chi phí được lập. Mọi hệ số tăng tốc đều so một làn suy đoán với làn giải mã thường trong cùng hàng, tức cùng GPU, cùng card, cùng workload và cùng mức tải. Vì các hàng có thể chạy trên những card khác nhau cùng loại, giá trị TPOT tuyệt đối giữa các hàng của cùng một GPU có thể chênh nhau theo card; việc so sánh vì vậy chỉ dựa trên hệ số trong từng hàng.
 
 %=====================================================================
 \section{Workload và dữ liệu}
 \label{sec:workload}
 
-Bảng~\ref{tab:workload} mô tả các workload. W1, W2 và W3 tương ứng với ba nút của quy trình hoá đơn và có mức entropy đầu ra tăng dần. Do số yêu cầu mỗi lượt đo (32) lớn hơn số mẫu, các mẫu được dùng lại theo vòng. W4 là quy trình ba nút chạy nối tiếp, dùng để kiểm tra chức năng và chất lượng.
+Bảng~\ref{tab:workload} mô tả ba workload. W1, W2 và W3 tương ứng với ba nút của quy trình hoá đơn và có mức entropy đầu ra tăng dần. Vì số yêu cầu của mỗi lần lặp (32) lớn hơn số mẫu, các mẫu được dùng lại theo vòng.
 
 \begin{table}[htbp]
 \centering
@@ -55,10 +55,9 @@ Bảng~\ref{tab:workload} mô tả các workload. W1, W2 và W3 tương ứng v�
 \toprule
 \textbf{W} & \textbf{Tác vụ} & \textbf{Số mẫu} & \textbf{Giới hạn đầu ra} & \textbf{Entropy} \\
 \midrule
-W1 & Trích xuất hoá đơn MC-OCR thành JSON (chế độ JSON); từ chiến dịch đa GPU dùng phiên bản W1\_V3 (văn bản bỏ dấu, chỉ dẫn mới, ngữ cảnh 8\,192 token) & 30 & 1\,024 token; 3\,072 (W1\_V3) & Thấp \\
-W2 & Câu hỏi tiếng Việt sang SQL trên các view hoá đơn & 12 & 96 token & Trung bình \\
-W3 & Phân tích nghiệp vụ dạng văn xuôi & 12 & 768 token & Cao \\
-W4 & Nút 1 $\rightarrow$ Nút 2 (6 câu hỏi) $\rightarrow$ Nút 3 (1 báo cáo) & 30 hoá đơn & theo từng nút & Hỗn hợp \\
+W1 & Trích xuất văn bản hoá đơn MC-OCR (không dấu) thành JSON ở chế độ JSON & 30 & 3\,072 token & Thấp \\
+W2 & Chuyển câu hỏi tiếng Việt thành SQL trên các view dữ liệu hoá đơn & 12 & 96 token & Trung bình \\
+W3 & Viết phân tích nghiệp vụ dạng văn xuôi & 12 & 768 token & Cao \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -70,7 +69,7 @@ W4 & Nút 1 $\rightarrow$ Nút 2 (6 câu hỏi) $\rightarrow$ Nút 3 (1 báo cá
 \subsection{Triển khai trên GPU serverless}
 \label{subsec:kq-serverless}
 
-Toàn bộ các chiến dịch thực nghiệm chính và quá trình huấn luyện đầu nháp đều chạy trên nền tảng GPU serverless Modal, không dùng phần cứng của nhóm. Bảng~\ref{tab:gpu-modal} liệt kê các GPU trong danh mục của công cụ cùng giá tham chiếu theo giờ của nền tảng; chi phí chỉ phát sinh trong thời gian container giữ GPU, và container tự tắt sau 300 giây không có yêu cầu (mặc định của lệnh \texttt{flexsds serve}).
+Toàn bộ đợt đo, việc hiệu chuẩn và việc huấn luyện đầu nháp đều chạy trên GPU thuê của Modal, không dùng phần cứng của nhóm. Bảng~\ref{tab:gpu-modal} liệt kê các GPU trong danh mục của công cụ cùng giá tham chiếu theo giờ của nền tảng. Chi phí chỉ phát sinh trong thời gian container giữ GPU, và container tự giải phóng GPU sau 300 giây không có yêu cầu theo mặc định của lệnh \texttt{flexsds serve}.
 
 \begin{table}[htbp]
 \centering
@@ -79,189 +78,134 @@ Toàn bộ các chiến dịch thực nghiệm chính và quá trình huấn luy
 \small
 \begin{tabular}{@{}lrlr@{}}
 \toprule
-\textbf{GPU} & \textbf{VRAM (GB)} & \textbf{Kiến trúc} & \textbf{Giá tham chiếu (USD/giờ)} \\
+\textbf{GPU} & \textbf{VRAM (GB)} & \textbf{Thế hệ kiến trúc} & \textbf{Giá tham chiếu (USD/giờ)} \\
 \midrule
-T4 & 16 & sm\_75 & 0,59 \\
-A10 & 24 & sm\_86 & 1,10 \\
-A100 & 80 & sm\_80 & 2,50 \\
+NVIDIA T4 & 16 & Turing & 0,59 \\
+NVIDIA A10 & 24 & Ampere & 1,10 \\
+NVIDIA L40S & 48 & Ada Lovelace & 1,95 \\
+NVIDIA A100 80~GB & 80 & Ampere & 2,50 \\
 \bottomrule
 \end{tabular}
 
 \vspace{2pt}
-{\footnotesize Nguồn: \path{src/flexsds/core/hardware.py} (giá tham chiếu theo bảng giá công khai của Modal tại thời điểm viết mã).}
+{\footnotesize Giá theo bảng giá công khai của Modal tại thời điểm xây dựng danh mục.}
 \end{table}
 
-Cái giá của mô hình serverless là thời gian khởi động nguội. Có hai thành phần. Thứ nhất là thời gian nền tảng cấp GPU và khởi động container, phụ thuộc vào tình trạng tài nguyên của nền tảng: với web console trên gói A10, nhóm quan sát làn \texttt{vanilla} sẵn sàng sau khoảng 142 giây và làn thích ứng sau khoảng 256 giây, phần lớn là thời gian chờ cấp GPU. Thứ hai là thời gian khởi tạo engine sau khi đã có GPU. Trong chiến dịch A10-2611b, khi trọng số đã nằm sẵn trên ổ đĩa bền của nền tảng, mỗi máy chủ vLLM nạp mô hình trong khoảng 5--7 giây, khởi tạo engine trong khoảng 4--5 giây, và sẵn sàng phục vụ khoảng 25 giây sau khi tiến trình bắt đầu ở 7 trên 9 máy chủ (\path{experiments/runs/flexsds_bench/flexsds-fast-a10-2611b/servers/A10/*/vllm.log}); hai máy chủ chạy đầu tiên trong container mất lâu hơn đáng kể do phải chuẩn bị bộ nhớ đệm lần đầu. Như vậy, khi đã ấm, việc chuyển đổi giữa các cấu hình phục vụ là nhanh; thời gian chờ chủ yếu đến từ lần cấp GPU đầu tiên. \CanBoSung{chi phí GPU thực tế (USD) của một chiến dịch đo, nếu nhóm muốn nêu số cụ thể}
+Cái giá của mô hình serverless là thời gian khởi động nguội, gồm hai phần. Phần thứ nhất là thời gian nền tảng cấp GPU và khởi động container, phụ thuộc vào tình trạng tài nguyên của nền tảng tại thời điểm yêu cầu \CanBoSung{thời gian chờ cấp GPU đo được ở một lần khởi động nguội, nếu nhóm muốn nêu số cụ thể}. Phần thứ hai là thời gian khởi tạo máy chủ sau khi đã có GPU, được ghi trong nhật ký của mọi máy chủ trong đợt đo. Máy chủ đầu tiên trong một container mới cần khoảng 2,5 đến 4 phút mới sẵn sàng; phần lớn thời gian này nằm ở bước khởi tạo engine lần đầu, khi vLLM biên dịch và làm nóng các kernel, kéo dài khoảng 2 đến 3,5 phút. Các máy chủ khởi chạy sau trong cùng container dùng lại kết quả biên dịch nên thường sẵn sàng sau khoảng 30 đến 45 giây, trong đó việc nạp trọng số mô hình từ ổ đĩa bền của nền tảng chỉ mất từ 4 đến 16 giây. Như vậy, khi container đã ấm, việc chuyển đổi giữa các cấu hình phục vụ là nhanh; thời gian chờ chủ yếu nằm ở lần khởi động đầu tiên. \CanBoSung{chi phí GPU thực tế (USD) của đợt đo, nếu nhóm muốn nêu số cụ thể}
 
-\subsection{Kết quả đo hồ sơ chi phí trên NVIDIA A10}
+\subsection{Hồ sơ chi phí của ba GPU}
 \label{subsec:kq-ho-so}
 
-Bảng~\ref{tab:ho-so-a10g} trình bày hồ sơ chi phí thành phần $C(k, B)$ đo trên GPU NVIDIA A10 (sm\_86) của Modal ngày 14/11/2026 cho cặp mô hình đích Qwen2.5-7B-Instruct-AWQ và đầu nháp EAGLE-3.1 của nhóm. Do gói ``A10'' của Modal có thể cấp phát card NVIDIA A10 hoặc NVIDIA A10G (hai biến thể có công suất khác nhau), tên thiết bị thực tế được kiểm tra trước khi đo và ghi trực tiếp vào tệp hồ sơ.
+Bảng~\ref{tab:ho-so} trình bày một phần hồ sơ chi phí đóng gói sẵn trong công cụ cho ba GPU: thời gian của một bước phục vụ ở làn thích ứng theo ngân sách nháp và kích thước batch.
 
-\begin{table}[H]
-\centering
-\caption{Hồ sơ chi phí $C(k,B)$ đo trên GPU NVIDIA A10 (ms, trung vị 50 lượt; ngữ cảnh 1\,024 token)}
-\label{tab:ho-so-a10g}
-\small
-\begin{tabular}{@{}crrrrrr@{}}
-\toprule
- & \multicolumn{6}{c}{\textbf{Kích thước batch $B$}} \\
-\cmidrule(l){2-7}
-\textbf{$k$} & \textbf{1} & \textbf{2} & \textbf{4} & \textbf{8} & \textbf{16} & \textbf{32} \\
-\midrule
-0 & 17,43 & 17,91 & 18,32 & 18,24 & 18,23 & 18,72 \\
-1 & 15,20 & 15,34 & 15,39 & 18,56 & 25,25 & 43,46 \\
-2 & 17,69 & 17,72 & 17,82 & 21,76 & 29,99 & 55,79 \\
-3 & 18,47 & 18,14 & 19,05 & 23,24 & 35,28 & 68,06 \\
-4 & 19,69 & 20,09 & 21,08 & 28,09 & 45,44 & 71,30 \\
-\bottomrule
-\end{tabular}
+\input{chapters/gen-ho-so}
 
-\vspace{2pt}
-{\footnotesize Nguồn: \texttt{src/flexsds/profiles/profile\_sm\_86\_remote\_a10g\_fcda5486b12d.json} (nhánh \texttt{develop}; trường \texttt{metadata.device} ghi nhận thiết bị thực là NVIDIA A10, còn chuỗi \texttt{a10g} trong tên tệp bắt nguồn từ nhãn gói cũ của Modal).}
-\end{table}
+Hồ sơ cho thấy hai đặc điểm quyết định hành vi của bộ điều khiển. Thứ nhất, ở batch nhỏ, chi phí tăng chậm theo ngân sách trên cả ba GPU: với một yêu cầu, tăng ngân sách từ 1 lên 4 token chỉ làm bước dài thêm khoảng 15--18\%, phù hợp với nhận định ở Mục~\ref{subsec:bang-thong} rằng pha decode với batch nhỏ bị giới hạn bởi băng thông bộ nhớ nên phần tính toán thêm gần như không tốn thời gian. Thứ hai, ở batch lớn, ba GPU khác nhau rõ rệt. Với 32 yêu cầu, bước nháp 3 token trên T4 tốn khoảng 2,5 lần bước không nháp, trên A10 khoảng 2,4 lần, còn trên A100 chỉ dài hơn khoảng 8\%. Nói cách khác, cùng một quyết định nháp có thể rất có lợi trên A100 nhưng lại gây thiệt hại trên T4, và ngưỡng chuyển giữa hai trạng thái này phụ thuộc vào cả mức tải lẫn phần cứng. Đây chính là lý do một ngân sách cố định không thể tối ưu cho mọi cấu hình. Một phần đáng kể các ô của hồ sơ là ước lượng do thiếu mẫu ở những tổ hợp mà làn thích ứng hiếm khi chọn; sai số của các ô này được bộ hiệu chỉnh trực tuyến bù lại trong lúc phục vụ.
 
-Bảng~\ref{tab:ho-so-a10g} cho thấy hai đặc trưng thực nghiệm rõ rệt:
-\begin{itemize}
-  \setlength{\itemsep}{2pt}
-  \setlength{\parsep}{0pt}
-  \setlength{\parskip}{0pt}
-  \item Ở batch nhỏ ($B \le 4$), chi phí tăng chậm theo $k$: một bước với $k=4$ chỉ tốn hơn bước $k=1$ khoảng 30\%, phù hợp với nhận định về chế độ giới hạn bởi băng thông bộ nhớ ở Mục~\ref{subsec:bang-thong}. Ở batch lớn ($B=32$), chi phí tăng mạnh theo $k$: bước $k=4$ tốn $71{,}30$~ms so với $18{,}72$~ms của $k=0$ (gần gấp bốn lần), khẳng định một cấu hình $K$ cố định không thể tối ưu cho mọi mức tải.
-  \item Ở $B \le 4$, dữ liệu đo không đơn điệu theo $k$ ($C(0, B)$ lớn hơn $C(1, B)$), nhiều khả năng do khác nhánh thực thi của đầu nháp khi không sinh token. Đây là cơ sở thực tế để bộ điều khiển chuẩn hoá theo $C_{\text{ref}}(B) = \min_j C(j, B)$ trong~\eqref{eq:s-hat}.
-\end{itemize}
+\subsection{Kết quả trên NVIDIA A10}
+\label{subsec:kq-a10}
 
-\subsection{Bộ điều khiển theo chi phí trên NVIDIA A10}
-\label{subsec:kq-r6}
-
-Chiến dịch A10-2611b đánh giá chế độ thích ứng hiện hành của sản phẩm trên mã nguồn \texttt{develop} sau khi hợp nhất hai thay đổi đã trình bày ở Chương~\ref{chap:thiet-ke}: ước lượng tỉ lệ chấp nhận hình học~\eqref{eq:mle} và chọn một ngân sách cho cả batch~\eqref{eq:batch-k}. Telemetry từng bước xác nhận chế độ chọn theo batch đã thực sự hoạt động. Ba làn chạy lần lượt trong cùng một container NVIDIA A10: \texttt{vanilla}, \texttt{static} (EAGLE-3.1, $K=3$) và \texttt{adaptive} (EAGLE-3.1, trần $K=4$, hồ sơ chi phí A10 ở Bảng~\ref{tab:ho-so-a10g}). Bảng~\ref{tab:a10} và Hình~\ref{fig:a10} trình bày kết quả.
+Bảng~\ref{tab:a10} trình bày kết quả của ba làn trên NVIDIA A10.
 
 \input{chapters/gen-a10}
 
-\input{chapters/gen-a10-plot}
+Ở tải thấp và vừa, cả hai làn suy đoán đều nhanh hơn giải mã thường trên cả ba workload: với 1 và 8 yêu cầu đồng thời, làn ngân sách cố định đạt $1{,}12$--$1{,}75\times$ và làn thích ứng đạt $1{,}06$--$1{,}68\times$. Ở vùng này, làn thích ứng chậm hơn làn ngân sách cố định từ $0{,}4\%$ đến $5{,}4\%$. Nhật ký bước cho thấy với một yêu cầu, bộ điều khiển chọn xen kẽ các ngân sách 2, 3 và 4 thay vì giữ nguyên 3; chẳng hạn với W2 là ngân sách 2 ở 69\% số bước và ngân sách 4 ở 31\% số bước. Khi tải thấp, ngân sách cố định 3 đã gần với lựa chọn tốt nhất, nên mọi sai lệch của bộ điều khiển đều phải trả giá bằng vài phần trăm tốc độ.
 
-Ở tải thấp và vừa, cả hai làn suy đoán đều tăng tốc rõ so với \texttt{vanilla} trên cả ba workload. Với $c = 1$, làn \texttt{static} đạt $1{,}38$--$1{,}85\times$ và làn \texttt{adaptive} đạt $1{,}32$--$1{,}70\times$; với $c = 8$, hai làn lần lượt đạt $1{,}23$--$1{,}41\times$ và $1{,}14$--$1{,}23\times$. Ở vùng này, ngân sách cố định $K = 3$ vẫn nhanh hơn bộ điều khiển, chênh lệch từ khoảng 2\% (W2, $c=1$) tới khoảng 15\% (W3, $c = 8$). Telemetry giải thích điều này: với W2 và W3, nơi tỉ lệ chấp nhận thấp, bộ điều khiển vẫn chọn $K = 1$ cho khoảng 44--59\% số quyết định khi batch nhỏ, trong khi ngân sách $K = 3$ cho số token mỗi bước lớn hơn với chi phí tăng thêm không nhiều.
+Ở tải cao, kết quả đảo chiều. Với 32 yêu cầu đồng thời, làn ngân sách cố định chậm hơn giải mã thường rõ rệt ($0{,}57$--$0{,}75\times$), còn làn thích ứng đạt $0{,}86$--$0{,}88\times$, tức nhanh hơn ngân sách cố định từ $18{,}1\%$ đến $52{,}8\%$. Khi batch có từ 25 đến 32 yêu cầu, bộ điều khiển tắt suy đoán ở 95\% số bước với W1 và hạ ngân sách xuống 1 ở mọi bước với W2 và W3. Trường hợp W1 cho thấy vai trò của bộ hiệu chỉnh chi phí: các yêu cầu của W1 có ngữ cảnh dài, nên thời gian thật của các bước có nháp ở batch lớn cao hơn giá trị trong bảng, với hệ số hiệu chỉnh học được từ khoảng $1{,}6$ (ngân sách 1) đến $2{,}7$ (ngân sách 4) ở hàng 16 yêu cầu của bảng; với chi phí đã hiệu chỉnh, tắt suy đoán trở thành lựa chọn đúng. Với W2 và W3, hệ số hiệu chỉnh ở batch lớn xấp xỉ 1, tức bảng đã phản ánh đúng chi phí. Dù vậy, làn thích ứng vẫn chưa nhanh bằng giải mã thường ở mức tải này, vì như đã phân tích ở Mục~\ref{sec:ho-so}, một bước không nháp của máy chủ có nạp đầu nháp vẫn tốn hơn một bước giải mã thường: đầu nháp vẫn phải chạy để giữ KV cache của nó đồng bộ, và cơ chế lập lịch, quy phản hồi cũng có chi phí riêng.
 
-Ở tải cao, kết quả đảo chiều. Với $c = 32$, làn \texttt{static} chậm hơn \texttt{vanilla} rõ rệt ($0{,}58$--$0{,}79\times$), còn làn \texttt{adaptive} giảm đáng kể mức chậm này ($0{,}76$--$0{,}87\times$): nhanh hơn \texttt{static} 48\% ở W1, 11\% ở W2 và 15\% ở W3. Khi batch có từ 17 đến 32 yêu cầu, bộ điều khiển chọn $K = 0$ cho cả batch ở khoảng 83--92\% số quyết định, đúng như mô hình chi phí dự đoán. Tuy vậy, làn \texttt{adaptive} vẫn chưa nhanh bằng \texttt{vanilla} ở $c = 32$, vì một bước $K = 0$ khi máy chủ được khởi chạy với bộ nháp vẫn tốn kém hơn một bước của giải mã thường: đầu nháp EAGLE vẫn chạy để giữ KV cache đồng bộ, và bộ lập lịch cùng cơ chế quy phản hồi có chi phí riêng.
+\subsection{Kết quả trên NVIDIA T4}
+\label{subsec:kq-t4}
 
-So với các phiên bản trước của bộ điều khiển, phiên bản hiện hành cải thiện rõ ở tải cao. Hai phép đo trung gian trên NVIDIA A10 với workload W1 và $c = 32$, mỗi phép đo chạy mọi làn của nó trong cùng một container, cho thấy tiến trình này: phiên bản ban đầu đạt $0{,}55\times$, sau khi sửa ước lượng tỉ lệ chấp nhận đạt $0{,}67\times$ (\path{logs/bugs/r6AlphaEstimatorAndTelemetryIoBug/progress.md}), và sau khi chọn ngân sách theo batch đạt $0{,}86\times$ so với $0{,}66\times$ của phiên bản trước đó trong cùng container (\path{logs/bugs/r6BatchKSelectionBug/results-log.md}). Mục~\ref{subsec:kq-gpu-khac} trình bày kết quả của cùng giao thức trên T4 và A100.
-
-\subsection{Kết quả trên NVIDIA T4 và NVIDIA A100}
-\label{subsec:kq-gpu-khac}
-
-Để biết các kết luận ở Mục~\ref{subsec:kq-r6} thay đổi thế nào theo phần cứng, nhóm chạy lại đúng giao thức của chiến dịch A10-2611b trên hai GPU ở hai đầu danh mục của công cụ: NVIDIA T4, GPU yếu nhất, và NVIDIA A100-SXM4-80GB, GPU mạnh nhất (Bảng~\ref{tab:gpu-modal}). Làn \texttt{adaptive} trên mỗi GPU dùng hồ sơ chi phí đo trên chính loại GPU đó, đóng gói sẵn trong công cụ. Hồ sơ T4 chỉ đo được tới batch 8 vì bước hiệu chuẩn hết bộ nhớ ở batch 16; với batch lớn hơn, bộ điều khiển dùng chi phí của batch 8. Bảng~\ref{tab:t4} và Bảng~\ref{tab:a100} được đọc giống Bảng~\ref{tab:a10}: với mỗi workload, dòng đầu là TPOT của \texttt{vanilla} làm mốc, các dòng sau là TPOT và hệ số tăng tốc của hai làn suy đoán ở ba mức đồng thời; hệ số in đậm (nhỏ hơn 1) nghĩa là làn đó chậm hơn giải mã thường.
+Bảng~\ref{tab:t4} trình bày kết quả trên NVIDIA T4, GPU yếu nhất trong danh mục.
 
 \input{chapters/gen-t4}
 
-Trên T4, giải mã suy đoán chỉ có lợi khi có một yêu cầu: hai làn đạt $1{,}16$--$1{,}37\times$. Từ $c = 8$, mọi ô của cả hai làn đều chậm hơn giải mã thường, trong khi trên A10 hai làn vẫn có lợi ở mức này. TPOT của chính làn \texttt{vanilla} trên T4 tăng mạnh theo tải (W1: từ khoảng 28~ms ở $c=1$ lên khoảng 153~ms ở $c=32$), cho thấy T4 nhanh chóng bị giới hạn bởi năng lực tính toán khi batch tăng; khi đó việc kiểm chứng thêm $K$ token cho mỗi yêu cầu làm mỗi bước dài thêm nhiều hơn phần token nhận thêm. Ở $c = 32$, bộ điều khiển giảm được thiệt hại ở W2 và W3 ($0{,}87$ và $0{,}77\times$ so với $0{,}78$ và $0{,}69\times$ của $K=3$), chủ yếu nhờ chọn $K = 0$ cho cả batch ở 81\% số quyết định của W2 khi batch có từ 17 đến 32 yêu cầu. Với W1, bộ điều khiển vẫn chọn $K = 3$ ở mọi quyết định khi batch lớn và cho kết quả bằng ngân sách cố định ($0{,}92\times$): tỉ lệ chấp nhận của W1 cao, còn chi phí của batch 8 mà hồ sơ dùng thay cho batch lớn hơn có thể thấp hơn chi phí thực.
+Trên T4, ngân sách cố định chỉ có lợi khi có một yêu cầu, với hệ số $1{,}26$--$1{,}43\times$. Từ 8 yêu cầu đồng thời trở lên, mọi ô của làn này đều chậm hơn giải mã thường, xuống tới $0{,}70\times$ với W3 ở 32 yêu cầu. TPOT của chính làn giải mã thường tăng mạnh theo tải, ví dụ với W1 từ khoảng 30~ms khi có một yêu cầu lên khoảng 149~ms khi có 32 yêu cầu, cho thấy T4 nhanh chóng chuyển sang chế độ bị giới hạn bởi năng lực tính toán khi batch lớn dần; khi đó việc kiểm tra thêm ba token cho mỗi yêu cầu làm mỗi bước dài thêm nhiều hơn phần token thu thêm.
+
+Làn thích ứng thay đổi đáng kể bức tranh này. Với 8 yêu cầu, nó gần như hoà vốn ($0{,}93$--$1{,}02\times$); với 32 yêu cầu, nó nhanh hơn giải mã thường ở W1 ($1{,}18\times$) và W3 ($1{,}07\times$) và chỉ chậm hơn ở W2 ($0{,}94\times$), trong khi ngân sách cố định chỉ đạt $0{,}70$--$0{,}91\times$. Nhật ký bước giải thích sự khác biệt: khi batch có từ 25 đến 32 yêu cầu, bộ điều khiển chọn ngân sách 1 ở 99\% số bước với W1 và 94\% số bước với W3, còn với W2 nó tắt suy đoán ở 77\% số bước. Một ngân sách nhỏ như vậy vẫn thu thêm token mà chỉ tăng chi phí của bước ở mức vừa phải, điều mà ngân sách cố định 3 không làm được. Với W3, bộ hiệu chỉnh còn cho thấy bảng đã đánh giá cao chi phí thật ở batch lớn (hệ số khoảng $0{,}56$ cho ngân sách 1), nên sau khi hiệu chỉnh, ngân sách 1 càng trở nên có lợi. Ở tải thấp, làn thích ứng chậm hơn ngân sách cố định từ $2{,}0\%$ đến $6{,}3\%$: với một yêu cầu, bộ điều khiển chọn ngân sách 2 ở khoảng 57--62\% số bước và ngân sách 4 ở phần còn lại, gần như không bao giờ chọn 3, trong khi chính làn giữ cố định ngân sách 3 lại cho kết quả nhanh hơn.
+
+\subsection{Kết quả trên NVIDIA A100}
+\label{subsec:kq-a100}
+
+Bảng~\ref{tab:a100} trình bày kết quả trên NVIDIA A100-SXM4-80GB, GPU mạnh nhất trong danh mục.
 
 \input{chapters/gen-a100}
 
-Gói A100-80GB của Modal có thể cấp một trong hai biến thể, A100-SXM4-80GB hoặc A100 80GB PCIe, và làn \texttt{adaptive} chỉ chạy trên đúng biến thể mà hồ sơ chi phí được đo (SXM4). Lần đo đầu có 25/27 ô hợp lệ trên cùng một card; hai ô còn lại chỉ hoàn tất trên một card khác. Vì nền tảng không cho thuê lại đúng một card vật lý, hai hàng chứa hai ô đó (W1 và W3 với $c = 8$) được đo lại trọn cả ba làn trên một card SXM4 mới. Mọi làn của một hàng chạy trên cùng một card, nên mỗi hệ số tăng tốc vẫn là phép so sánh trên cùng phần cứng; chỉ giá trị TPOT tuyệt đối giữa các hàng có thể lệch nhẹ theo card.
+Trên A100, kết quả ngược với T4: giải mã suy đoán có lợi ở mọi ô, kể cả với 32 yêu cầu đồng thời, nơi ngân sách cố định vẫn đạt $1{,}29$--$1{,}46\times$. Điều này khớp với hồ sơ chi phí ở Bảng~\ref{tab:ho-so}: trên A100, chi phí của một bước gần như không đổi theo ngân sách ngay cả khi batch lớn. Bộ điều khiển nhận ra điều đó và giữ suy đoán ở mức cao: khi batch có từ 25 đến 32 yêu cầu, nó chọn ngân sách 4 ở mọi bước với W1, và ngân sách 3 ở khoảng ba phần tư số bước với W2 và W3. Tuy vậy, làn thích ứng vẫn chậm hơn ngân sách cố định ở mọi ô, từ $0{,}3\%$ đến $7{,}2\%$; khoảng cách lớn nhất là W2 với một yêu cầu, nơi bộ điều khiển chọn ngân sách 4 ở 65\% số bước và ngân sách 2 ở 32\% số bước thay vì giữ ngân sách 3. Như vậy, trên GPU mạnh, nơi suy đoán luôn có lợi, giá trị của bộ điều khiển không nằm ở việc tăng tốc thêm mà ở việc không làm mất phần lớn lợi ích của suy đoán, với mức chênh không quá $7{,}2\%$.
 
-Trên A100, kết quả ngược với T4: giải mã suy đoán có lợi ở mọi ô, kể cả ở $c = 32$, nơi ngân sách cố định $K = 3$ vẫn đạt $1{,}38$--$1{,}53\times$. Ngược lại, bộ điều khiển chậm hơn ngân sách cố định ở mọi ô, và khoảng cách tăng theo tải: TPOT của làn \texttt{adaptive} cao hơn làn \texttt{static} 4--11\% ở $c = 1$ và 20--23\% ở $c = 32$. Telemetry cho thấy hai nguyên nhân. Thứ nhất, khi batch có từ 17 đến 32 yêu cầu, bộ điều khiển gần như không tắt suy đoán, phù hợp với việc suy đoán vẫn có lợi ở mức tải này, nhưng với W2 và W3 lại chọn ngân sách nhỏ hơn $K = 3$: $K = 1$ ở 62\% và 85\% số quyết định. Thứ hai, ngay cả khi chọn gần như cùng ngân sách, làn \texttt{adaptive} vẫn chậm hơn: với W1 ở $c = 32$, bộ điều khiển chọn $K = 3$ ở 83\% số quyết định và $\tau$ chỉ thấp hơn làn \texttt{static} khoảng 4\%, nhưng TPOT cao hơn 23\%. Như vậy mỗi bước của làn \texttt{adaptive} tốn hơn một bước cùng ngân sách của làn \texttt{static}; phần chênh này nhiều khả năng là chi phí của chính cơ chế thích ứng (tính quyết định và lập lịch với ngân sách thay đổi), cùng loại với chi phí cố định đã thấy ở bước $K = 0$ trên A10, và không có trong hồ sơ chi phí thành phần.
+\subsection{So sánh giữa ba GPU}
+\label{subsec:kq-gpu-khac}
 
-So xu hướng giữa ba GPU (không gộp tỉ số của các GPU khác nhau), điểm mà tại đó giải mã suy đoán hết có lợi phụ thuộc rõ vào phần cứng: trên T4 nằm giữa $c = 1$ và $c = 8$, trên A10 giữa $c = 8$ và $c = 32$, còn trên A100 chưa đạt tới ở $c = 32$. Ở mọi ô mà suy đoán còn có lợi, ngân sách cố định $K = 3$ đều nhanh nhất; bộ điều khiển chỉ có ích ở những ô mà ngân sách cố định đã chậm hơn giải mã thường (A10 ở $c = 32$; T4 với W2 và W3 ở $c = 32$).
+Hình~\ref{fig:tang-toc} tổng hợp hệ số tăng tốc của hai làn suy đoán trên cả ba GPU.
 
-Tóm lại, việc có nên bật giải mã suy đoán phụ thuộc vào cả GPU lẫn mức tải: trên GPU mạnh, nó có lợi ngay cả khi tải cao, còn trên GPU yếu chỉ có lợi khi có một yêu cầu. Bộ điều khiển theo chi phí ở dạng hiện tại chỉ hữu ích như một lớp giảm thiệt hại khi tải cao trên GPU tầm trung và yếu; trên A100, nó làm mất một phần lợi ích mà ngân sách cố định mang lại.
+\input{chapters/gen-a10-plot}
 
-\subsection{Tính lossless}
+Điểm mà tại đó giải mã suy đoán với ngân sách cố định hết có lợi phụ thuộc rõ vào phần cứng: trên T4 nằm giữa 1 và 8 yêu cầu đồng thời, trên A10 giữa 8 và 32 yêu cầu, còn trên A100 chưa đạt tới ở 32 yêu cầu. Trong 27 hàng, làn thích ứng nhanh hơn ngân sách cố định ở 8 hàng, và cả 8 hàng này đều thuộc nhóm 9 hàng mà ngân sách cố định chậm hơn giải mã thường (A10 với 32 yêu cầu; T4 với 8 và 32 yêu cầu). Ở các hàng đó, làn thích ứng nâng hệ số từ $0{,}57$--$0{,}94\times$ lên $0{,}86$--$1{,}18\times$. Ở 19 hàng còn lại, làn thích ứng chậm hơn ngân sách cố định, trong đó 12 hàng chậm không quá 3\% và hàng chậm nhất là $7{,}2\%$. Làn thích ứng vẫn chậm hơn giải mã thường ở 6 hàng: ba hàng của A10 với 32 yêu cầu và ba hàng của T4 (W1, W2 với 8 yêu cầu; W2 với 32 yêu cầu). Nói cách khác, bộ điều khiển biến những trường hợp xấu nhất của ngân sách cố định thành các trường hợp gần hoà vốn hoặc có lợi, với cái giá là vài phần trăm tốc độ ở những nơi ngân sách cố định vốn đã tốt.
+
+Một quan sát khác là tỉ lệ chấp nhận token nháp gần như không đổi giữa ba GPU: ở làn ngân sách cố định, tỉ lệ này khoảng $0{,}41$ với W1 và khoảng $0{,}26$--$0{,}27$ với W2 và W3 trên cả T4, A10 và A100. Tỉ lệ chấp nhận vì vậy là đặc tính của nội dung và của đầu nháp, trong khi hệ số tăng tốc thu được phụ thuộc mạnh vào phần cứng và mức tải. Kết quả này củng cố lập luận của đồ án rằng quyết định nháp bao nhiêu token cần dựa trên chi phí đo của phần cứng chứ không chỉ dựa trên độ tự tin của bộ nháp.
+
+\subsection{Tính bảo toàn đầu ra}
 \label{subsec:kq-lossless}
 
-Phép kiểm tra lossless chạy cùng bộ 54 prompt (30 của W1, 12 của W2, 12 của W3) ở nhiệt độ 0 và mức đồng thời 1 trên các làn, so sánh chuỗi token ID đầu ra. Bảng~\ref{tab:lossless} tổng hợp kết quả kiểm tra trên NVIDIA A10.
+Vì bộ đo lưu nguyên văn đầu ra của từng yêu cầu, tính bảo toàn đầu ra được kiểm tra trên chính dữ liệu của đợt đo, ở các hàng một yêu cầu với nhiệt độ 0. Bảng~\ref{tab:lossless} cho biết số prompt có đầu ra trùng khớp hoàn toàn với giải mã thường trên cùng card.
 
-\begin{table}[htbp]
-\centering
-\caption{Số prompt có đầu ra khớp từng token với làn \texttt{vanilla} (trên 54 prompt)}
-\label{tab:lossless}
-\small
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{32mm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{40mm}@{}}
-\toprule
-\textbf{Chiến dịch} & \textbf{So sánh} & \textbf{Số prompt khớp} \\
-\midrule
-R6 (NVIDIA A10, 23/11) & \texttt{vanilla} lặp lại với chính nó & 54/54 \\
- & \texttt{vanilla} và EAGLE $K = 3$ & 30/54 \\
- & \texttt{vanilla} và EAGLE + R6 & 34/54 (W1 21/30, W2 12/12, W3 1/12) \\
-\bottomrule
-\end{tabularx}
+\input{chapters/gen-lossless}
 
-\vspace{2pt}
-{\footnotesize Nguồn: \path{experiments/results/r6_lossless_2311/summary.json} (đo ngày 23/11/2026, mã nguồn \texttt{229b3e4}, mỗi làn trong một container NVIDIA A10 riêng). Mỗi làn có 7 đầu ra dừng ở giới hạn 1024 token. Lần kiểm tra R6 dùng phiên bản bộ điều khiển trước khi sửa ước lượng tỉ lệ chấp nhận.}
-\end{table}
+Trước hết, hệ thống là tất định ở hai làn giải mã thường và ngân sách cố định: trên cả ba GPU, mỗi prompt được gửi lại nhiều lần trong một hàng đều cho đúng một đầu ra. Làn thích ứng cũng lặp lại đúng đầu ra của chính nó ở W1 và W2, nhưng với W3 chỉ 11/12 prompt trên A10 và 7/12 prompt trên A100 cho cùng một đầu ra qua các lần gửi. Nguyên nhân là trạng thái của bộ điều khiển, gồm ước lượng tỉ lệ chấp nhận và hệ số hiệu chỉnh chi phí, được mang từ yêu cầu này sang yêu cầu sau, nên cùng một prompt có thể được xác thực với chuỗi ngân sách khác nhau ở những lần gửi khác nhau.
 
-Mỗi làn tự lặp lại cho kết quả giống hệt nhau, nên hệ thống là tất định. Tuy nhiên, đầu ra của các làn suy đoán không khớp hoàn toàn với \texttt{vanilla}, và mức khớp thấp nhất ở W3 (văn bản dài, nhiều vị trí lựa chọn gần nhau). Để tìm nguyên nhân, nhóm chạy lại 27 prompt bị lệch với cùng cấu hình và lấy top-5 logprob tại các vị trí bắt đầu lệch (lần chạy phân tích này không ghi lại tên GPU). Tại mọi điểm lệch, khoảng cách logprob giữa token hạng 1 và hạng 2 của \texttt{vanilla} bằng 0 hoặc bằng $0{,}125$, tức đúng một bước làm tròn của giá trị logit ở độ chính xác bfloat16; trên toàn bộ 13\,869 token đầu ra của \texttt{vanilla}, khoảng cách này có trung vị $11{,}25$ và chỉ $0{,}7\%$ vị trí có khoảng cách dưới $0{,}05$. Token mà làn EAGLE chọn tại điểm lệch luôn là token có logit lớn nhất của chính mô hình đích trong lượt xác thực (44/44 trường hợp), và thường là token hạng 2 của \texttt{vanilla}. Trên đoạn đầu giống nhau, logprob giữa hai đường tính chênh nhau khoảng $0{,}08$--$0{,}1$.
+Đầu ra của các làn suy đoán không trùng hoàn toàn với giải mã thường. Mức trùng cao ở W2 (câu SQL ngắn), trung bình ở W1 và thấp ở W3 (văn bản dài). Hiện tượng này phù hợp với phân tích ở Mục~\ref{subsec:lossless}: về lý thuyết, giải mã suy đoán bảo toàn phân phối đầu ra, nhưng trên GPU thật, lượt xác thực nhiều token tính logit theo một đường tính toán khác với bước sinh từng token; tại những vị trí mà hai ứng viên đứng đầu gần như bằng điểm nhau, sai khác ở mức làm tròn số học đủ đảo thứ tự hai ứng viên, và văn bản rẽ nhánh từ đó. Đầu ra càng dài thì càng có nhiều vị trí như vậy, nên W3 lệch nhiều nhất. Hai bằng chứng khác cũng nhất quán với giải thích này. Làn ngân sách cố định lệch khỏi giải mã thường ở mức tương đương làn thích ứng, nên hiện tượng không đặc thù cho bộ điều khiển. Mức trùng trên T4, nơi hệ thống tính bằng kiểu số half có độ chính xác cao hơn bfloat16 dùng trên A10 và A100, cũng cao hơn rõ rệt. Vì vậy, đồ án không khẳng định đầu ra ``khớp từng ký tự'' trên phần cứng thực, mà khẳng định: giải mã suy đoán bảo toàn phân phối về lý thuyết, còn trên GPU, đầu ra tham lam trùng hoàn toàn ở một phần các prompt, và sai khác bắt nguồn từ độ chính xác số học của phép tính. Ảnh hưởng của sai khác này tới thông tin nghiệp vụ được kiểm tra trực tiếp ở mục tiếp theo.
 
-Kết luận là các điểm lệch không do lỗi của tiêu chí chấp nhận hay của bộ điều khiển, mà do đúng hiện tượng số học đã nêu ở Mục~\ref{subsec:lossless}: lượt xác thực nhiều token tính logit qua đường thực thi khác với bước decode một token, sai khác cỡ một bước làm tròn bfloat16 đủ đảo thứ hạng tại các vị trí gần hoà điểm, và văn bản rẽ nhánh từ đó. Làn EAGLE $K=3$ cố định lệch nhiều hơn R6 (30/54 so với 34/54) và thường lệch ở cùng vị trí, cho thấy hiện tượng không đặc thù cho bộ điều khiển. Vì vậy, đồ án không khẳng định đầu ra ``khớp từng ký tự'' trên phần cứng thực, mà khẳng định: giải mã suy đoán bảo toàn phân phối về lý thuyết; trên GPU, đầu ra tham lam khớp từng token ở một phần các prompt, và mọi điểm lệch quan sát được đều rơi vào các vị trí hoà điểm trong giới hạn độ chính xác bfloat16. Việc kiểm tra với logit độ chính xác cao hơn hoặc chế độ tính bất biến theo batch chưa được thực hiện.
-
-\subsection{Chất lượng nghiệp vụ của quy trình hoá đơn}
+\subsection{Chất lượng trích xuất hoá đơn}
 \label{subsec:kq-chat-luong}
 
-Vì đầu ra không khớp từng ký tự, nhóm kiểm tra trực tiếp xem thông tin nghiệp vụ có bị ảnh hưởng hay không. Nút 1 được chạy trên 30 hoá đơn của W1 với ba lần chạy trên Modal, gói A10 (chiến dịch M4-03): \texttt{vanilla} hai lần để ước lượng dao động tự nhiên và \texttt{eagle} (EAGLE-3.1, $K=3$). Bốn trường được chấm theo nhãn gốc của MC-OCR. Bảng~\ref{tab:m403} trình bày kết quả.
+Vì đầu ra không trùng từng ký tự, nhóm chấm trực tiếp kết quả trích xuất của W1 theo nhãn gốc của MC-OCR ở bốn trường người bán, địa chỉ, thời gian và tổng tiền. Bảng~\ref{tab:chat-luong} trình bày kết quả cho cả ba làn trên ba GPU.
 
-\begin{table}[htbp]
-\centering
-\caption{Số trường khớp với nhãn MC-OCR trên 30 hoá đơn theo lần chạy (M4-03, Modal gói A10)}
-\label{tab:m403}
-\small
-\begin{tabular}{@{}lccccc@{}}
-\toprule
-\textbf{Lần chạy} & \textbf{JSON hợp lệ} & \textbf{Người bán} & \textbf{Địa chỉ} & \textbf{Thời gian} & \textbf{Tổng tiền} \\
-\midrule
-\texttt{vanilla} (lần 1) & 30/30 & 29/30 & 27/30 & 30/30 & 30/30 \\
-\texttt{vanilla} (lần 2) & 30/30 & 29/30 & 28/30 & 30/30 & 30/30 \\
-\texttt{eagle} & 30/30 & 29/30 & 27/30 & 30/30 & 30/30 \\
-\bottomrule
-\end{tabular}
+\input{chapters/gen-chat-luong}
 
-\vspace{2pt}
-{\footnotesize Nguồn: \path{experiments/results/m4_03_entity_match.md}; bằng chứng từng lần chạy ở \path{experiments/runs/m4_03/}.}
-\end{table}
-
-Làn \texttt{eagle} có số trường khớp bằng đúng \texttt{vanilla} lần 1 ở cả bốn trường; chênh lệch nằm trong dao động giữa hai lần \texttt{vanilla} (3,3 điểm ở trường địa chỉ, do một mẫu). Các mẫu lệch giống nhau và có nguyên nhân không liên quan tới làn phục vụ, ví dụ cách chia dòng giữa tên cửa hàng và địa chỉ. Ở cấp văn bản, toàn văn JSON giữa hai lần \texttt{vanilla} giống nhau ở 25/30 mẫu, còn giữa \texttt{vanilla} và làn \texttt{eagle} chỉ ở 13--15/30 mẫu; khác biệt tập trung ở siêu dữ liệu bằng chứng, khoảng trắng và cách viết giờ (ví dụ \texttt{12:03} so với \texttt{12:03:00}). Kết quả tương tự được quan sát trong lần kiểm tra R6: cả ba nhánh (\texttt{vanilla}, EAGLE $K=3$ và EAGLE + R6) đều đạt người bán 29/30, thời gian 30/30, tổng tiền 30/30 và địa chỉ 27--28/30. Như vậy, trên 30 hoá đơn và bốn trường được chấm, không quan sát thấy suy giảm độ chính xác khi bật giải mã suy đoán.
-
-Về quy trình đầy đủ W4, lần chạy nghiệm thu trên Modal (gói A10) với làn \texttt{vanilla} cho Nút 1 hợp lệ 30/30, Nút 2 trả về 4 câu \texttt{ok} và 2 câu rỗng trên 6 câu hỏi, không có lỗi thực thi, và Nút 3 sinh báo cáo kết thúc tự nhiên. Kiểm tra thủ công cho thấy mọi con số trong báo cáo đều có trong bảng kết quả truy vấn. Lần chạy cũng bộc lộ giới hạn chất lượng của mô hình đích: với câu hỏi về cửa hàng có tổng giá trị cao nhất, mô hình sinh SQL tìm hoá đơn lớn nhất thay vì cộng tổng theo cửa hàng; câu SQL hợp lệ về cú pháp nên vượt qua lớp kiểm tra. Vì giải mã suy đoán không thay đổi phân phối đầu ra, các làn suy đoán kế thừa đúng giới hạn này; đây là giới hạn của mô hình 7B lượng tử hoá, không phải của engine. Dữ liệu W1 cũng không chứa dòng hàng và thuế, nên các câu hỏi về thuế mới chỉ kiểm tra được nhánh ``không có dữ liệu''.
+Ở cả chín tổ hợp GPU và làn, mô hình đều trả về JSON hợp lệ cho 30/30 hoá đơn, và số trường đúng của các làn chênh nhau nhiều nhất một hoá đơn: người bán 26/30, địa chỉ 21/30, thời gian 25--26/30 và tổng tiền 28--29/30. Như vậy, trên 30 hoá đơn và bốn trường được chấm, không quan sát thấy suy giảm chất lượng khi bật giải mã suy đoán, ở cả ngân sách cố định lẫn thích ứng. Khi áp thêm các ràng buộc nghiệp vụ nghiêm ngặt của lược đồ, chẳng hạn mỗi bằng chứng trích xuất phải là một đoạn có thật trong văn bản nguồn, số hoá đơn đạt yêu cầu là 18--20/30 và tương đương nhau giữa các làn. Các hoá đơn không đạt chủ yếu vi phạm cùng hai loại ràng buộc ở mọi làn, là bằng chứng không trùng với một đoạn của văn bản nguồn và có thời điểm lập nhưng thiếu ngày hoặc giờ tách riêng; 8 hoá đơn không đạt ở cả chín tổ hợp GPU và làn. Đây là giới hạn của mô hình đích 7B lượng tử hoá với chỉ dẫn hiện tại, không phải của giải mã suy đoán, vì giải mã suy đoán không thay đổi phân phối đầu ra của mô hình.
 
 %=====================================================================
 \section{Thảo luận}
 \label{sec:thao-luan}
 
-\textbf{RQ1 -- Có thể phục vụ mô hình kèm giải mã suy đoán trên GPU serverless với chi phí và thời gian khởi động chấp nhận được không?} Có, với một điều kiện về thời gian khởi động. Toàn bộ các chiến dịch thực nghiệm chính và quá trình huấn luyện đầu nháp đều chạy trên GPU thuê của Modal mà nhóm không cần sở hữu GPU; công cụ dòng lệnh triển khai mô hình kèm bộ nháp chỉ bằng một lệnh, kiểm tra bộ nhớ trước khi cấp GPU và chỉ báo sẵn sàng sau một lần sinh văn bản thực. Chi phí tính theo thời gian giữ GPU, từ khoảng 0,59 USD/giờ (T4) đến 2,50 USD/giờ (A100), và GPU được giải phóng sau 300 giây không có tải. Điều kiện là thời gian khởi động nguội: lần cấp GPU đầu tiên có thể mất vài phút, trong khi khởi tạo một máy chủ trên GPU đã cấp chỉ mất khoảng 25 giây. Mô hình này phù hợp với các quy trình chịu được độ trễ của yêu cầu đầu tiên hoặc có thể ``đánh thức'' GPU trước; với ứng dụng tương tác cần phản hồi tức thì, cần giữ GPU ấm và chấp nhận chi phí tương ứng.
+\textbf{RQ1 -- Có thể phục vụ mô hình kèm giải mã suy đoán trên GPU serverless với chi phí và thời gian khởi động chấp nhận được không?} Có, với một điều kiện về thời gian khởi động. Toàn bộ đợt đo, việc hiệu chuẩn và việc huấn luyện đầu nháp đều chạy trên GPU thuê của Modal mà nhóm không cần sở hữu GPU. Công cụ dòng lệnh triển khai mô hình kèm bộ nháp chỉ bằng một lệnh, kiểm tra bộ nhớ và hồ sơ chi phí trước khi thuê GPU, và chỉ báo sẵn sàng sau một lần sinh văn bản thực. Chi phí tính theo thời gian giữ GPU, từ 0,59 USD/giờ với T4 đến 2,50 USD/giờ với A100, và GPU được giải phóng sau 300 giây không có tải. Điều kiện là thời gian khởi động nguội: máy chủ đầu tiên trong một container mới cần vài phút để sẵn sàng, chủ yếu do khởi tạo engine lần đầu, trong khi các máy chủ sau chỉ cần khoảng nửa phút. Mô hình này phù hợp với các quy trình chịu được độ trễ của yêu cầu đầu tiên hoặc có thể đánh thức GPU trước; với ứng dụng tương tác cần phản hồi tức thì ngay từ yêu cầu đầu, cần giữ GPU ấm và chấp nhận chi phí tương ứng.
 
-\textbf{RQ2 -- Giải mã suy đoán giảm thời gian sinh của từng bước đến mức nào, tuỳ theo entropy?} Mức giảm phụ thuộc rõ vào entropy đầu ra, mức tải và loại GPU. Với đầu nháp EAGLE-3.1 trên NVIDIA A10 và $K=3$ cố định, khi có một yêu cầu, hệ số tăng tốc là $1{,}85\times$ ở bước trích xuất JSON (entropy thấp), $1{,}38\times$ ở bước sinh SQL và $1{,}45\times$ ở bước viết báo cáo; với 8 yêu cầu đồng thời, các hệ số tương ứng là $1{,}23$, $1{,}25$ và $1{,}41\times$. Như vậy cả ba bước của quy trình đều được rút ngắn ở tải thấp và vừa, nhiều nhất ở bước có đầu ra cấu trúc lặp lại. Vì độ trễ của cả quy trình là tổng độ trễ của các bước và phần lớn thời gian của mỗi bước nằm ở pha decode, việc rút ngắn từng bước trực tiếp làm giảm độ trễ tích tụ của quy trình; nhóm chưa đo riêng hệ số tăng tốc chính thức của cả chuỗi ba bước \CanBoSung{phép đo tốc độ đầu--cuối của chuỗi ba bước, nếu có}. Ở tải cao ($c = 32$), trên A10 cả ba bước đều chậm hơn giải mã thường; trên A100, cả ba bước vẫn nhanh hơn ($1{,}38$--$1{,}53\times$), còn trên T4 tăng tốc chỉ còn khi có một yêu cầu (Mục~\ref{subsec:kq-gpu-khac}).
+\textbf{RQ2 -- Giải mã suy đoán rút ngắn thời gian sinh của từng bước đến mức nào?} Mức rút ngắn phụ thuộc vào nội dung, mức tải và loại GPU. Với một yêu cầu, ngân sách cố định rút ngắn thời gian sinh của cả ba bước trên cả ba GPU: $1{,}26$--$1{,}75\times$ ở bước trích xuất JSON, $1{,}43$--$1{,}52\times$ ở bước sinh SQL và $1{,}38$--$1{,}56\times$ ở bước viết báo cáo. Bước trích xuất có tỉ lệ chấp nhận cao nhất (khoảng $0{,}41$ so với $0{,}26$--$0{,}27$ của hai bước còn lại) và đạt hệ số lớn nhất trên A10 và A100; trên T4, hệ số của bước này lại thấp nhất, nhiều khả năng vì ngữ cảnh dài của W1 làm mỗi bước suy đoán tốn hơn trên GPU yếu. Với 8 yêu cầu đồng thời, ngân sách cố định vẫn rút ngắn cả ba bước trên A10 ($1{,}12$--$1{,}51\times$) và A100 ($1{,}49$--$1{,}65\times$) nhưng đã làm chậm cả ba bước trên T4. Với 32 yêu cầu, chỉ trên A100 ngân sách cố định còn có lợi ($1{,}29$--$1{,}46\times$). Vì độ trễ của cả quy trình là tổng độ trễ của các bước và phần lớn thời gian của mỗi bước nằm ở pha decode, việc rút ngắn từng bước trực tiếp làm giảm độ trễ tích tụ của quy trình khi tải thấp; tuy nhiên, nhóm chưa đo riêng hệ số tăng tốc của cả chuỗi ba bước chạy nối tiếp \CanBoSung{phép đo tốc độ đầu--cuối của chuỗi ba bước, nếu có}.
 
-\textbf{RQ3 -- Chọn ngân sách nháp theo chi phí đo có tốt hơn ngân sách cố định không?} Câu trả lời phụ thuộc mức tải và loại GPU. Ở tải cao, có: trên NVIDIA A10 với $c = 32$, bộ điều khiển nhanh hơn ngân sách cố định 11--48\% nhờ chọn tắt suy đoán cho cả batch ở phần lớn các bước, giảm rõ tăng tốc âm ($0{,}76$--$0{,}87\times$ so với $0{,}58$--$0{,}79\times$). Ở tải thấp và vừa, chưa: ngân sách cố định $K = 3$ vẫn nhanh hơn 2--15\%. Trên A100, nơi suy đoán có lợi ở mọi mức tải, bộ điều khiển chậm hơn ngân sách cố định ở mọi ô; trên T4, nó chỉ giảm thiệt hại ở $c = 32$ với W2 và W3. Bộ điều khiển cũng chưa loại bỏ hoàn toàn tăng tốc âm. Quá trình phát triển đã xác định và khắc phục hai nguyên nhân (ước lượng tỉ lệ chấp nhận lệch và việc gộp quyết định theo giá trị lớn nhất trong batch), đưa hệ số ở W1, $c = 32$ từ $0{,}55\times$ lên $0{,}86\times$. Hai nguyên nhân còn lại là: một bước không sinh nháp vẫn tốn kém hơn giải mã thường khi máy chủ được nạp kèm bộ nháp; và hồ sơ chi phí đo theo thành phần thấp hơn thời gian thực của một bước phục vụ (trên A10, một bước $k=1$ thực tế khoảng 20,2~ms so với 15,2~ms trong hồ sơ; một bước $k=3$ khoảng 22,6~ms so với 18,5~ms), nên mô hình chi phí đánh giá thấp chi phí cố định. Lớp bảo vệ bộ nhớ không bị kích hoạt lần nào trong các chiến dịch (mọi quyết định của chiến dịch A10-2611b đều do lớp chi phí đưa ra), và không có lỗi tràn bộ nhớ nào xảy ra.
+\textbf{RQ3 -- Chọn ngân sách nháp theo chi phí đo có tốt hơn ngân sách cố định không?} Có ở tải cao trên GPU tầm trung và phổ thông, chưa ở tải thấp và trên GPU mạnh. Ở 8 hàng mà ngân sách cố định làm hệ thống chậm hơn giải mã thường, bộ điều khiển nhanh hơn ngân sách cố định từ $7{,}1\%$ đến $52{,}8\%$, và trên T4 với 32 yêu cầu còn vượt cả giải mã thường ($1{,}18\times$ với W1, $1{,}07\times$ với W3). Ở tải thấp, bộ điều khiển chậm hơn ngân sách cố định không quá $6{,}3\%$ trên A10 và T4; trên A100, nơi suy đoán có lợi ở mọi mức tải, nó chậm hơn ngân sách cố định ở mọi hàng nhưng không quá $7{,}2\%$. Lớp bảo vệ bộ nhớ không phải kích hoạt lần nào trong đợt đo và không có lỗi tràn bộ nhớ nào xảy ra, nên mọi quyết định đều do lớp chi phí đưa ra. Phân tích nhật ký chỉ ra ba nguyên nhân còn lại khiến bộ điều khiển chưa đạt kỳ vọng. Thứ nhất, một bước không nháp của máy chủ có nạp đầu nháp vẫn tốn hơn một bước giải mã thường, nên ngay cả khi tắt suy đoán hoàn toàn, làn thích ứng cũng không đạt tốc độ của giải mã thường; đây là nguyên nhân của ba hàng A10 với 32 yêu cầu. Thứ hai, ở batch nhỏ, bộ điều khiển thường chọn xen kẽ ngân sách 2 và 4, trong khi giữ cố định ngân sách 3 cho kết quả nhanh hơn. Thứ ba, chính cơ chế thích ứng, gồm việc ra quyết định ở mỗi bước và lập lịch với ngân sách thay đổi, có một chi phí nhỏ mà ngân sách cố định không phải trả.
 
-\textbf{Tổng hợp khuyến nghị áp dụng giải mã suy đoán.} Từ các kết quả của RQ2 và RQ3, Bảng~\ref{tab:use-case} tổng hợp các trường hợp nên và không nên bật giải mã suy đoán theo loại tác vụ, mức tải và loại GPU.
+\textbf{Tổng hợp khuyến nghị áp dụng giải mã suy đoán.} Từ kết quả của RQ2 và RQ3, Bảng~\ref{tab:use-case} tổng hợp các trường hợp nên và không nên bật giải mã suy đoán theo mức tải và loại GPU.
 
 \begin{table}[htbp]
 \centering
 \caption{Các trường hợp nên và không nên bật giải mã suy đoán (theo số liệu của đồ án)}
 \label{tab:use-case}
 \small
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{34mm}>{\raggedright\arraybackslash}p{36mm}>{\raggedright\arraybackslash}X@{}}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{36mm}>{\raggedright\arraybackslash}p{36mm}>{\raggedright\arraybackslash}X@{}}
 \toprule
 \textbf{Tình huống} & \textbf{Khuyến nghị} & \textbf{Căn cứ} \\
 \midrule
-Ít yêu cầu đồng thời ($c \le 8$), quy trình gọi mô hình tuần tự & Bật, đầu nháp EAGLE với $K$ cố định nhỏ ($K=3$) & A10: $1{,}23$--$1{,}85\times$, A100: $1{,}47$--$1{,}81\times$ trên cả ba bước (Bảng~\ref{tab:a10}, \ref{tab:a100}) \\
-Nhiều yêu cầu đồng thời ($c \ge 16$) trên GPU tầm trung hoặc yếu (A10, T4), ưu tiên thông lượng & Không bật, hoặc chỉ dùng chế độ thích ứng để giảm thiệt hại & A10, T4: mọi cấu hình suy đoán $< 1\times$ ở $c = 32$; trên A10, thích ứng $0{,}76$--$0{,}87\times$ so với cố định $0{,}58$--$0{,}79\times$ \\
-Nhiều yêu cầu đồng thời trên GPU mạnh (A100) & Bật, $K$ cố định ($K=3$) & A100: $1{,}38$--$1{,}53\times$ ở $c = 32$; thích ứng chậm hơn cố định ở mọi ô (Bảng~\ref{tab:a100}) \\
-Tải thay đổi khó dự đoán trên A10 hoặc T4 & Chế độ thích ứng & Gần ngân sách cố định khi tải thấp, giảm tăng tốc âm khi tải cao \\
-GPU yếu (T4) & Chỉ bật khi có một yêu cầu & T4: $1{,}16$--$1{,}37\times$ ở $c = 1$, $< 1\times$ từ $c = 8$ (Bảng~\ref{tab:t4}) \\
+Ít yêu cầu đồng thời (đến 8) trên GPU tầm trung hoặc cao cấp, quy trình gọi mô hình tuần tự & Bật, đầu nháp EAGLE với ngân sách cố định nhỏ ($K=3$) & A10: $1{,}12$--$1{,}75\times$; A100: $1{,}49$--$1{,}65\times$ trên cả ba bước (Bảng~\ref{tab:a10}, \ref{tab:a100}) \\
+Nhiều yêu cầu đồng thời trên GPU cao cấp (A100) & Bật, ngân sách cố định ($K=3$) & A100: $1{,}29$--$1{,}46\times$ với 32 yêu cầu; làn thích ứng thấp hơn không quá $7{,}2\%$ (Bảng~\ref{tab:a100}) \\
+Nhiều yêu cầu đồng thời trên GPU tầm trung (A10), ưu tiên thông lượng & Không dùng ngân sách cố định; giải mã thường là nhanh nhất, chế độ thích ứng hạn chế thiệt hại & A10 với 32 yêu cầu: cố định $0{,}57$--$0{,}75\times$, thích ứng $0{,}86$--$0{,}88\times$ \\
+GPU phổ thông (T4) & Ngân sách cố định chỉ khi có một yêu cầu; từ 8 yêu cầu dùng chế độ thích ứng & T4: cố định $1{,}26$--$1{,}43\times$ với một yêu cầu, $0{,}70$--$0{,}94\times$ từ 8 yêu cầu; thích ứng $0{,}93$--$1{,}18\times$ (Bảng~\ref{tab:t4}) \\
+Tải thay đổi khó dự đoán trên A10 hoặc T4 & Chế độ thích ứng & Gần ngân sách cố định khi tải thấp, tốt hơn rõ rệt khi tải cao \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\textbf{Về ý nghĩa của các kết quả chưa đạt.} Kỳ vọng ban đầu của đồ án là bộ điều khiển thích ứng bảo đảm tốc độ không bao giờ tệ hơn giải mã thường. Kết quả cho thấy điều đó chưa đạt được với một máy chủ luôn nạp sẵn bộ nháp, nhưng chỉ ra cụ thể điều kiện cần: đo chi phí của cả một bước phục vụ thay vì chi phí thành phần, ước lượng tỉ lệ chấp nhận theo vị trí, quyết định ở cấp batch, và có cơ chế bỏ hẳn bộ nháp khi tải cao. Ba điều kiện đầu đã được hiện thực một phần trong phiên bản hiện hành; điều kiện cuối là hướng phát triển.
+\textbf{Về ý nghĩa của các kết quả chưa đạt.} Kỳ vọng ban đầu của đồ án là bộ điều khiển thích ứng bảo đảm tốc độ không bao giờ tệ hơn giải mã thường. Kết quả cho thấy điều đó chưa đạt được ở 6/27 hàng khi máy chủ luôn nạp sẵn đầu nháp, nhưng chỉ ra cụ thể các điều kiện cần. Ba điều kiện đã được hiện thực trong phiên bản cuối là đo chi phí của cả một bước phục vụ thay vì chi phí thành phần, hiệu chỉnh bảng chi phí theo thời gian đo trong lúc phục vụ, và ra quyết định ở cấp batch với ước lượng tỉ lệ chấp nhận theo vị trí. Hai điều kiện còn lại là hướng phát triển: có cơ chế bỏ hẳn đầu nháp khi tải cao, chẳng hạn định tuyến yêu cầu sang một máy chủ giải mã thường, và cải thiện lựa chọn ngân sách khi batch nhỏ.
 
 %=====================================================================
 \section{Các yếu tố đe doạ tính hợp lệ}
 \label{sec:de-doa}
 
-\textbf{Tính hợp lệ bên trong.} Các GPU đám mây dùng chung tài nguyên máy chủ có thể gây nhiễu thời gian. Nhóm giảm thiểu bằng khởi động trước mỗi ô, 5 lần lặp, dùng trung vị và gắn cờ biến thiên. Các chiến dịch đa GPU đều áp dụng hợp đồng thực thi tương đồng (chế độ eager, tắt bộ nhớ đệm tiền tố) để loại bỏ chênh lệch chế độ thực thi giữa các làn. Hai container cùng loại GPU có thể chênh nhau vài phần trăm về tốc độ, và gói ``A10'' của Modal có thể cấp hai biến thể thiết bị khác nhau; vì vậy mọi so sánh tốc độ của chiến dịch đa GPU được thực hiện giữa các làn trong cùng một container, và tên GPU được kiểm tra trước khi đo. Bảng A100 gồm các hàng đo trên hai card A100-SXM4-80GB, mỗi hàng trên một card, nên giá trị TPOT tuyệt đối giữa các hàng có thể lệch theo card, còn hệ số tăng tốc vẫn so trong cùng card. Chiến dịch A10-2611b đo cây mã nguồn chưa commit tại thời điểm chạy (có ghi mã băm nguồn); chế độ chọn ngân sách theo batch được xác nhận qua telemetry.
+\textbf{Tính hợp lệ bên trong.} GPU đám mây dùng chung tài nguyên máy chủ có thể gây nhiễu thời gian. Nhóm giảm thiểu bằng các yêu cầu khởi động trước mỗi ô, 5 lần lặp, dùng trung vị và gắn cờ biến thiên; trong đợt đo cuối không ô nào bị gắn cờ. Ba làn được khởi chạy với cùng các tuỳ chọn thực thi để loại chênh lệch giữa các chế độ thực thi, và ba làn của một hàng luôn chạy trên cùng một card để loại chênh lệch giữa các card. Các hàng của cùng một GPU chạy trên những card khác nhau, nên giá trị TPOT tuyệt đối giữa các hàng có thể lệch theo card; chẳng hạn trên A100, hàng một yêu cầu của W3 có TPOT giải mã thường $23{,}65$~ms, cao hơn hàng 8 yêu cầu của chính workload đó ($19{,}82$~ms), do hai hàng chạy trên hai card khác nhau. Vì vậy chương chỉ so sánh hệ số trong từng hàng. Ngoài ra, trạng thái của bộ điều khiển được tích luỹ qua các yêu cầu, nên kết quả của làn thích ứng gồm cả giai đoạn bộ điều khiển và bộ hiệu chỉnh đang học.
 
-\textbf{Tính hợp lệ bên ngoài.} Kết quả chỉ gồm một mô hình đích (Qwen2.5-7B-Instruct AWQ), một đầu nháp EAGLE-3.1 và một số loại GPU, mỗi chiến dịch chạy trên một loại GPU; kết luận có thể không chuyển sang mô hình hay phần cứng khác. Bộ điều khiển theo chi phí được đánh giá trên ba GPU (A10, T4, A100), mỗi GPU với hồ sơ chi phí đo riêng; hồ sơ T4 chỉ đo tới batch 8, nên với batch lớn hơn bộ điều khiển dùng chi phí của batch 8. Workload có quy mô nhỏ (30 và 12 mẫu được dùng lại theo vòng) và thuộc một miền nghiệp vụ.
+\textbf{Tính hợp lệ bên ngoài.} Kết quả chỉ gồm một mô hình đích (Qwen2.5-7B-Instruct AWQ), một đầu nháp EAGLE-3.1 và ba loại GPU, nên kết luận có thể không chuyển nguyên vẹn sang mô hình hay phần cứng khác. Hồ sơ chi phí được lập cho đúng cặp mô hình này. GPU L40S có trong danh mục nhưng mới có hồ sơ khởi tạo và chưa được đánh giá. Workload có quy mô nhỏ, 30 và 12 mẫu được dùng lại theo vòng, và thuộc một miền nghiệp vụ.
 
-\textbf{Tính hợp lệ của cấu trúc đo.} Đại lượng $\alpha$ trong các bảng là tỉ lệ trên toàn chuỗi nháp do engine đếm, không phải xác suất chấp nhận theo vị trí mà bộ điều khiển dùng nội bộ, nên không so trực tiếp được với $\tau$ hay với số liệu của các bài báo. Hệ số tăng tốc được tính theo TPOT, phản ánh pha decode chứ không phản ánh TTFT. Nhãn của MC-OCR không được đưa vào prompt, nên kết quả trích xuất không bị rò rỉ nhãn. Đánh giá chất lượng dùng 30 hoá đơn và bốn trường, một mẫu tương ứng 3,3 điểm phần trăm.
+\textbf{Tính hợp lệ của cấu trúc đo.} Tỉ lệ chấp nhận nêu trong chương là tỉ lệ trên toàn bộ token nháp do engine đếm, không phải xác suất chấp nhận theo vị trí mà bộ điều khiển dùng nội bộ, nên không so trực tiếp được với số liệu của các bài báo. Hệ số tăng tốc được tính theo TPOT, phản ánh pha decode chứ không phản ánh thời gian tới token đầu tiên. Phép kiểm tra bảo toàn đầu ra so nguyên văn văn bản ở lần lặp đo đầu tiên của các hàng một yêu cầu. Nhãn của MC-OCR không được đưa vào prompt, nên kết quả trích xuất không bị rò rỉ nhãn; đánh giá chất lượng dùng 30 hoá đơn và bốn trường, mỗi hoá đơn tương ứng 3,3 điểm phần trăm.
 
 \section{Kết chương}
 
-Chương này đã trình bày kết quả các chiến dịch thực nghiệm trên GPU serverless. Hệ thống phục vụ được mô hình kèm giải mã suy đoán trên GPU thuê theo giờ mà không cần sở hữu phần cứng, với điều kiện chấp nhận thời gian khởi động nguội. Giải mã suy đoán với đầu nháp EAGLE-3.1 rút ngắn thời gian sinh của cả ba bước trong quy trình hoá đơn ở tải thấp và vừa, nhiều nhất ở bước sinh JSON; trên A10 và T4 nó gây tăng tốc âm ở tải cao (trên T4 ngay từ 8 yêu cầu đồng thời), còn trên A100 vẫn có lợi ở 32 yêu cầu đồng thời. Bộ điều khiển theo chi phí phần cứng giảm rõ tăng tốc âm ở tải cao so với ngân sách cố định trên A10, nhưng còn chậm hơn ngân sách cố định ở tải thấp, chưa loại bỏ hoàn toàn tăng tốc âm, và trên A100 chậm hơn ngân sách cố định ở mọi mức tải. Đầu ra của các làn suy đoán không khớp hoàn toàn với giải mã thường do sai khác số học tại các vị trí hoà điểm bfloat16, nhưng chất lượng trích xuất nghiệp vụ không thay đổi. Phần Kết luận tổng hợp các kết quả này theo ba mục tiêu của đề tài.
+Chương này đã trình bày kết quả đợt đo cuối trên ba GPU serverless. Hệ thống phục vụ được mô hình kèm giải mã suy đoán trên GPU thuê theo giờ mà không cần sở hữu phần cứng, với điều kiện chấp nhận thời gian khởi động nguội. Với đầu nháp EAGLE-3.1, giải mã suy đoán rút ngắn thời gian sinh của cả ba bước trong quy trình hoá đơn khi tải thấp trên cả ba GPU; khi tải tăng, nó trở nên bất lợi trên T4 từ 8 yêu cầu đồng thời và trên A10 ở 32 yêu cầu, nhưng vẫn có lợi trên A100. Bộ điều khiển theo chi phí đo nâng rõ rệt tốc độ ở các trường hợp mà ngân sách cố định gây thiệt hại, có khi vượt cả giải mã thường trên T4, đổi lại chậm hơn ngân sách cố định không quá $7{,}2\%$ ở các trường hợp còn lại. Đầu ra của các làn suy đoán không trùng hoàn toàn với giải mã thường do sai khác số học tại các vị trí gần bằng điểm, nhưng chất lượng trích xuất nghiệp vụ không thay đổi. Phần Kết luận tổng hợp các kết quả này theo các mục tiêu của đề tài.

@@ -1,32 +1,35 @@
 \begin{table}[htbp]
 \centering
-\caption{Kết quả chiến dịch \texttt{flexsds-fast-t4-2711c} trên một GPU Tesla T4}
+\caption{Kết quả đo ba làn phục vụ trên GPU NVIDIA T4}
 \label{tab:t4}
 \small
-\begin{tabular}{@{}llrrrrr@{}}
+\begin{tabular}{@{}llrrr@{}}
 \toprule
-\textbf{W} & \textbf{Đại lượng} & $c=1$ & $c=8$ & $c=32$ & $\bar\alpha$ & $\bar\tau$ \\
+\textbf{Workload} & \textbf{Đại lượng} & \textbf{1 yêu cầu} & \textbf{8 yêu cầu} & \textbf{32 yêu cầu} \\
 \midrule
-W1 & TPOT \texttt{vanilla} (ms) & 27{,}57 & 62{,}23 & 152{,}56 & & \\
- & TPOT \texttt{static} ($K=3$) (ms) & 23{,}47 & 66{,}03 & 165{,}42 & 0{,}41 & 2{,}12 \\
- & Tăng tốc \texttt{static} ($K=3$) & 1{,}17 & \textbf{0{,}94} & \textbf{0{,}92} & & \\
- & TPOT \texttt{adaptive} (ms) & 23{,}75 & 68{,}67 & 166{,}26 & 0{,}41 & 2{,}11 \\
- & Tăng tốc \texttt{adaptive} & 1{,}16 & \textbf{0{,}91} & \textbf{0{,}92} & & \\
+W1 & TPOT giải mã thường (ms) & 29{,}50 & 61{,}50 & 149{,}39 \\
+ & TPOT ngân sách cố định $K=3$ (ms) & 23{,}43 & 65{,}31 & 164{,}27 \\
+ & Tăng tốc của ngân sách cố định & 1{,}26 & \textbf{0{,}94} & \textbf{0{,}91} \\
+ & TPOT thích ứng (ms) & 23{,}90 & 66{,}32 & 126{,}11 \\
+ & Tăng tốc của thích ứng & 1{,}23 & \textbf{0{,}93} & 1{,}18 \\
+ & Thích ứng so với cố định & $-2{,}0$\,\% & $-1{,}5$\,\% & $+30{,}3$\,\% \\
 \midrule
-W2 & TPOT \texttt{vanilla} (ms) & 25{,}84 & 42{,}79 & 87{,}64 & & \\
- & TPOT \texttt{static} ($K=3$) (ms) & 18{,}82 & 46{,}45 & 112{,}91 & 0{,}27 & 1{,}80 \\
- & Tăng tốc \texttt{static} ($K=3$) & 1{,}37 & \textbf{0{,}92} & \textbf{0{,}78} & & \\
- & TPOT \texttt{adaptive} (ms) & 20{,}34 & 46{,}81 & 100{,}79 & 0{,}28 & 1{,}73 \\
- & Tăng tốc \texttt{adaptive} & 1{,}27 & \textbf{0{,}91} & \textbf{0{,}87} & & \\
+W2 & TPOT giải mã thường (ms) & 27{,}01 & 40{,}93 & 83{,}73 \\
+ & TPOT ngân sách cố định $K=3$ (ms) & 18{,}91 & 44{,}92 & 109{,}41 \\
+ & Tăng tốc của ngân sách cố định & 1{,}43 & \textbf{0{,}91} & \textbf{0{,}77} \\
+ & TPOT thích ứng (ms) & 20{,}19 & 41{,}94 & 89{,}23 \\
+ & Tăng tốc của thích ứng & 1{,}34 & \textbf{0{,}98} & \textbf{0{,}94} \\
+ & Thích ứng so với cố định & $-6{,}3$\,\% & $+7{,}1$\,\% & $+22{,}6$\,\% \\
 \midrule
-W3 & TPOT \texttt{vanilla} (ms) & 25{,}41 & 29{,}48 & 50{,}88 & & \\
- & TPOT \texttt{static} ($K=3$) (ms) & 18{,}85 & 31{,}73 & 73{,}25 & 0{,}26 & 1{,}78 \\
- & Tăng tốc \texttt{static} ($K=3$) & 1{,}35 & \textbf{0{,}93} & \textbf{0{,}69} & & \\
- & TPOT \texttt{adaptive} (ms) & 20{,}21 & 32{,}06 & 66{,}30 & 0{,}29 & 1{,}74 \\
- & Tăng tốc \texttt{adaptive} & 1{,}26 & \textbf{0{,}92} & \textbf{0{,}77} & & \\
+W3 & TPOT giải mã thường (ms) & 26{,}49 & 28{,}82 & 49{,}44 \\
+ & TPOT ngân sách cố định $K=3$ (ms) & 19{,}18 & 30{,}68 & 70{,}88 \\
+ & Tăng tốc của ngân sách cố định & 1{,}38 & \textbf{0{,}94} & \textbf{0{,}70} \\
+ & TPOT thích ứng (ms) & 20{,}11 & 28{,}16 & 46{,}38 \\
+ & Tăng tốc của thích ứng & 1{,}32 & 1{,}02 & 1{,}07 \\
+ & Thích ứng so với cố định & $-4{,}6$\,\% & $+9{,}0$\,\% & $+52{,}8$\,\% \\
 \bottomrule
 \end{tabular}
 
 \vspace{2pt}
-{\footnotesize Mỗi ô 160 yêu cầu (5 lần lặp $\times$ 32 yêu cầu, sau 3 yêu cầu khởi động); TPOT là trung vị; tăng tốc theo TPOT so với \texttt{vanilla} trên cùng card, cùng workload, cùng mức đồng thời; giá trị nhỏ hơn 1 in đậm. $\bar\alpha$, $\bar\tau$: trung bình qua ba mức đồng thời. Nguồn: \path{experiments/results/flexsds_bench_flexsds-fast-t4-2711c_summary.json}.}
+{\footnotesize Mỗi ô gồm 160 yêu cầu đo (5 lần lặp, mỗi lần 32 yêu cầu, sau 3 yêu cầu khởi động); TPOT là trung vị. Tăng tốc là tỉ số giữa TPOT của giải mã thường và TPOT của làn suy đoán trong cùng hàng; giá trị nhỏ hơn 1, tức chậm hơn giải mã thường, được in đậm. Dòng cuối của mỗi workload cho biết làn thích ứng nhanh hơn (dấu dương) hay chậm hơn (dấu âm) làn ngân sách cố định. Ba làn của cùng một workload và cùng một mức đồng thời chạy trên cùng một card.}
 \end{table}

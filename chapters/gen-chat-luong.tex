@@ -1,0 +1,27 @@
+\begin{table}[htbp]
+\centering
+\caption{Số hoá đơn có trường trích xuất khớp nhãn MC-OCR trên 30 hoá đơn của W1}
+\label{tab:chat-luong}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llccccc@{}}
+\toprule
+\textbf{GPU} & \textbf{Làn} & \textbf{JSON hợp lệ} & \textbf{Người bán} & \textbf{Địa chỉ} & \textbf{Thời gian} & \textbf{Tổng tiền} \\
+\midrule
+NVIDIA T4 & Giải mã thường & 30/30 & 26/30 & 21/30 & 26/30 & 29/30 \\
+ & Cố định $K=3$ & 30/30 & 26/30 & 21/30 & 26/30 & 29/30 \\
+ & Thích ứng & 30/30 & 26/30 & 21/30 & 26/30 & 29/30 \\
+\midrule
+NVIDIA A10 & Giải mã thường & 30/30 & 26/30 & 21/30 & 25/30 & 29/30 \\
+ & Cố định $K=3$ & 30/30 & 26/30 & 21/30 & 26/30 & 29/30 \\
+ & Thích ứng & 30/30 & 26/30 & 21/30 & 26/30 & 28/30 \\
+\midrule
+NVIDIA A100 & Giải mã thường & 30/30 & 26/30 & 21/30 & 25/30 & 29/30 \\
+ & Cố định $K=3$ & 30/30 & 26/30 & 21/30 & 26/30 & 28/30 \\
+ & Thích ứng & 30/30 & 26/30 & 21/30 & 26/30 & 29/30 \\
+\bottomrule
+\end{tabular}
+
+\vspace{2pt}
+{\footnotesize Đầu ra ở lần lặp đo đầu tiên của các hàng một yêu cầu. Nhãn gốc của bộ dữ liệu chỉ dùng để chấm, không đưa vào prompt; giá trị và nhãn được bỏ dấu tiếng Việt trước khi so, vì văn bản đầu vào của W1 không dấu.}
+\end{table}
