@@ -368,46 +368,69 @@ Hình~\ref{fig:tuan-tu} minh hoạ trình tự tương tác giữa các thành p
 Trong cấu hình mặc định của vLLM, làn \texttt{vanilla} và \texttt{static} sử dụng model runner thế hệ V2 cùng CUDA graph và biên dịch đồ thị. Ngược lại, làn \texttt{adaptive} đòi hỏi model runner thế hệ V1 kết hợp lập lịch bất đồng bộ để đáp ứng bộ lập lịch tuỳ biến và cơ chế đối khớp phản hồi, đồng thời chạy ở chế độ tắt CUDA graph và tắt biên dịch đồ thị để khớp với đường thực thi dùng khi đo hồ sơ chi phí $C(k, B)$ và thay đổi $K$ linh hoạt theo từng bước. Nếu so sánh trực tiếp ở cấu hình mặc định, chênh lệch hiệu năng đo được sẽ bị lẫn giữa khác biệt của tầng thực thi và hiệu quả của thuật toán chọn ngân sách. Để cô lập đúng tác động của chính sách điều khiển, thiết kế thực nghiệm áp dụng ba cơ chế kiểm soát:
 
 \begin{itemize}
-    \item Khi kích hoạt, làn \texttt{vanilla} và \texttt{static} được khởi chạy trên cùng cấu hình thực thi nền như làn \texttt{adaptive}, gồm model runner V1, chế độ \textit{eager}, tắt biên dịch đồ thị và bật lập lịch bất đồng bộ. Riêng bộ lập lịch tuỳ biến và bộ thực thi đối khớp phản hồi chỉ được gắn cho làn \texttt{adaptive} để phục vụ điều khiển động.
+    \item Khi kích hoạt, làn \texttt{vanilla} và \texttt{static} được khởi chạy trên cùng cấu hình thực thi nền như làn \texttt{adaptive}, gồm model runner V1, tắt biên dịch đồ thị và bật lập lịch bất đồng bộ. Riêng bộ lập lịch tuỳ biến và bộ thực thi đối khớp phản hồi chỉ được gắn cho làn \texttt{adaptive} để phục vụ điều khiển động.
     \item Hệ thống cung cấp tuỳ chọn vô hiệu hoá prefix caching. Tuỳ chọn này cần thiết cho phép kiểm tra bảo toàn đầu ra và được bật bắt buộc cho cả ba làn trong bộ đo đa GPU, nhằm tránh sai lệch độ trễ khi các lượt đo lặp lại trên cùng tập yêu cầu.
     \item Hiệu năng giữa hai container thuộc cùng hạng GPU đám mây vẫn có thể dao động vài phần trăm do khác biệt phần cứng vật lý. Do đó, các làn thuộc cùng một phép so sánh được khởi chạy lần lượt trong cùng một container trên đúng một GPU vật lý, và bộ đo giao tiếp trực tiếp với máy chủ nội bộ để loại bỏ nhiễu mạng.
 \end{itemize}
 
 %=====================================================================
+%=====================================================================
 \section{Thiết kế ứng dụng đo}
 \label{sec:ung-dung-do}
 
-Theo quyết định thiết kế của nhóm, quy trình xử lý hoá đơn tiếng Việt được dùng làm \emph{dụng cụ đo} chứ không phải miền ứng dụng của đóng góp: engine không chứa logic nghiệp vụ hoá đơn nào và chỉ nhìn thấy các yêu cầu \texttt{/v1/chat/completions} thông thường. Quy trình gồm ba nút trên dữ liệu hoá đơn MC-OCR~\cite{vu2021mcocr}. Nút 1 (\textit{Extractor}) nhận văn bản hoá đơn đã nhận dạng và sinh JSON theo lược đồ \texttt{invoice\_extraction.v1}; đầu ra có cấu trúc lặp lại cao, entropy thấp. Nút 2 (\textit{Text-to-SQL}) nhận câu hỏi tiếng Việt và sinh câu truy vấn SQL chỉ đọc trên cơ sở dữ liệu hoá đơn; đầu ra bị ràng buộc bởi cú pháp SQL, entropy trung bình. Nút 3 (\textit{báo cáo}) viết báo cáo phân tích bằng văn xuôi từ kết quả truy vấn; đầu ra tự do, entropy cao. Ba nút tạo ra ba chế độ khó đoán khác nhau trong cùng một quy trình, tương ứng ba workload W1, W2, W3 của bộ đo, và khi nối lại thành workload W4 cho phép đo độ trễ cộng dồn.
+Trong phạm vi đồ án, quy trình xử lý hoá đơn tiếng Việt được xây dựng với vai trò là công cụ đo nhằm tạo ra các mẫu tải thực tế có độ khó đoán khác nhau. Engine FlexSDS không chứa bất kỳ logic xử lý hoá đơn nào và chỉ tiếp nhận các request chuẩn qua interface OpenAI API \texttt{/v1/chat/completions}.
 
-Bộ đo (\textit{benchmark harness}) được thiết kế theo ba nguyên tắc. Một là đóng băng workload: mỗi workload là một gói yêu cầu cố định có mã băm, dùng chung cho mọi làn. Hai là khởi động khớp tải: trước mỗi ô đo, bộ đo gửi một đợt yêu cầu khởi động có số lượng bằng $\max(3, c)$ với $c$ là mức đồng thời, và loại bỏ kết quả của đợt này. Ba là lặp lại và dùng trung vị: mỗi ô (làn, workload, mức đồng thời) được đo nhiều lần độc lập và báo cáo trung vị, kèm cờ cảnh báo khi khoảng biến thiên của TPOT vượt $15\%$ trung vị. Khi máy chủ chạy trên đám mây, bộ đo được đặt cùng vùng với máy chủ và thông tin môi trường do chính máy chủ ghi lại, để độ trễ mạng và phần cứng của máy đo không lẫn vào kết quả. Chi tiết hiện thực của quy trình và bộ đo được trình bày ở Chương~\ref{chap:trien-khai}.
+Quy trình gồm ba nút nối tiếp trên tập dữ liệu hoá đơn MC-OCR~\cite{vu2021mcocr}:
+\begin{itemize}
+  \setlength{\itemsep}{2pt}
+  \setlength{\parsep}{0pt}
+  \setlength{\parskip}{0pt}
+  \item Nút 1 - Extractor: nhận văn bản hoá đơn sau nhận dạng OCR và trích xuất thành JSON; output có cấu trúc lặp lại cao, entropy thấp.
+  \item Nút 2 - Text-to-SQL: nhận câu hỏi tiếng Việt và sinh câu truy vấn SQL chỉ đọc trên cơ sở dữ liệu hoá đơn; output bị ràng buộc bởi cú pháp SQL, entropy trung bình.
+  \item Nút 3 - Report: tổng hợp báo cáo phân tích bằng văn xuôi tiếng Việt từ kết quả truy vấn; output tự do, entropy cao.
+\end{itemize}
+
+Ba nút trên cung cấp ba chế độ entropy khác nhau cho bộ đo hiệu năng đa GPU. Khi nối cả ba nút lại thành quy trình đầy đủ, hệ thống cho phép kiểm tra hoạt động end-to-end, đánh giá chất lượng nghiệp vụ và quan sát độ trễ tích luỹ qua nhiều bước gọi mô hình.
+
+Bộ đo được thiết kế xoay quanh bốn nguyên tắc kiểm soát sai số:
+\begin{itemize}
+  \setlength{\itemsep}{2pt}
+  \setlength{\parsep}{0pt}
+  \setlength{\parskip}{0pt}
+  \item Mỗi workload là một gói request cố định được gắn mã băm SHA-256 và dùng chung cho mọi làn phục vụ.
+  \item Trước mỗi ô đo, bộ đo gửi một đợt request warm-up rồi loại bỏ hoàn toàn kết quả của đợt này khỏi số liệu tính toán.
+  \item Mỗi tập làn, workload và mức đồng thời được đo qua nhiều lượt lặp độc lập và tổng hợp bằng trung vị, kèm cờ cảnh báo khi khoảng biến thiên TPOT giữa các lượt lặp vượt quá $15\%$ giá trị trung vị.
+  \item Khi đo trên GPU đám mây, bộ đo chạy trực tiếp bên trong cùng container với máy chủ vLLM qua giao diện nội bộ, đồng thời thông tin phần cứng do chính tiến trình máy chủ ghi lại kèm lấy mẫu chỉ số để xác nhận số request đồng thời thực tế.
+\end{itemize}
 
 %=====================================================================
 \section{Các quyết định thiết kế chính}
 \label{sec:quyet-dinh}
 
-Bảng~\ref{tab:quyet-dinh} tổng hợp các quyết định thiết kế có ảnh hưởng lớn tới hệ thống cùng lý do của chúng. Các quyết định được ghi đầy đủ trong nhật ký quyết định của dự án.
+Bảng~\ref{tab:quyet-dinh} tổng hợp các quyết định thiết kế có ảnh hưởng lớn nhất tới kiến trúc và hành vi của hệ thống FlexSDS cùng lý do lựa chọn tương ứng.
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
-\caption{Các quyết định thiết kế chính}
+\caption{Các quyết định thiết kế chính của hệ thống FlexSDS}
 \label{tab:quyet-dinh}
 \small
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{40mm}>{\raggedright\arraybackslash}X@{}}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{42mm}>{\raggedright\arraybackslash}X@{}}
 \toprule
 \textbf{Quyết định} & \textbf{Lý do} \\
 \midrule
-Chọn giải mã suy đoán làm hướng tối ưu chính & Giữ nguyên phân phối đầu ra, tác động trực tiếp lên pha decode của các tác vụ đầu ra dài. \\
-Đưa chi phí đo trên GPU vào quyết định thay vì chỉ dùng độ tự tin của bộ nháp & Định hình cây theo độ tự tin đã được EAGLE-2 và TALON khai thác; phần chưa được giải quyết là sự phụ thuộc vào phần cứng và tải. \\
-Mô hình đích Qwen2.5-7B-Instruct lượng tử hoá AWQ 4-bit & Vừa bộ nhớ của GPU phổ thông và để lại chỗ cho KV cache khi quét tới 32 yêu cầu đồng thời; đồng thời tạo đúng chế độ khó cho giải mã suy đoán vì mô hình đích chạy nhanh hơn. \\
-Ngân sách vô hướng $k\in\{0,\dots,4\}$ thay vì điều khiển cấu trúc cây & vLLM 0.30.0 chỉ thực thi chuỗi nháp tuyến tính; tránh trình bày một cấu trúc cây mà engine không thực thi. \\
-Huấn luyện đầu nháp EAGLE-3.1 cho mô hình đích & Không có checkpoint EAGLE dùng được cho cặp mô hình đích đã chọn trên vLLM; quyết định ban đầu không tự huấn luyện được điều chỉnh thành một luồng việc song song ngoài đường găng. \\
-Dùng quy trình hoá đơn làm dụng cụ đo & Cho ba chế độ entropy tương phản và hiệu ứng độ trễ cộng dồn trong cùng một quy trình thật. \\
-Phục vụ qua giao diện OpenAI & Mọi nền tảng điều phối dùng được ngay; chế độ phục vụ không lộ ra trong yêu cầu. \\
-Từ chối chế độ thích ứng khi hồ sơ không hợp lệ & Không ra quyết định dựa trên chi phí giả định. \\
+Chọn giải mã suy đoán làm hướng tối ưu chính & Bảo toàn phân phối đầu ra về lý thuyết và tác động trực tiếp lên pha decode của các tác vụ sinh chuỗi dài. \\
+Đưa chi phí đo trên GPU vào quyết định thay vì chỉ dùng độ tự tin của bộ nháp & Các phương pháp dựa trên độ tự tin như EAGLE-2~\cite{li2024eagle2} chưa phản ánh trực tiếp chênh lệch chi phí theo từng loại GPU và kích thước batch; dùng bảng chi phí đo $C(k, B)$ cho phép tắt suy đoán khi không còn có lợi. \\
+Chọn mô hình đích Qwen2.5-7B-Instruct lượng tử hoá AWQ 4-bit & Giảm dung lượng trọng số để chạy được trên các GPU từ 16~GB trở lên và dành thêm VRAM cho KV cache khi phục vụ nhiều request đồng thời; đồng thời tạo đúng bài toán khó cho giải mã suy đoán do mô hình đích chạy nhanh hơn bản FP16. \\
+Điều khiển ngân sách vô hướng $k \in \{0,\dots,4\}$ thay vì cấu trúc cây & Đường giải mã suy đoán EAGLE động trên vLLM 0.30.0 chỉ thực thi chuỗi nháp tuyến tính với ngân sách vô hướng theo batch; tránh thiết kế cấu trúc cây mà engine không hỗ trợ thực thi. \\
+Huấn luyện riêng đầu nháp EAGLE-3.1 cho mô hình đích & Không có checkpoint EAGLE công bố sẵn cho Qwen2.5-7B-Instruct hoạt động được trên vLLM 0.30.0 theo cấu hình của đồ án; tự huấn luyện đầu nháp bảo đảm tương thích với kiến trúc, các tầng đặc trưng và ánh xạ từ vựng của mô hình đích. \\
+Dùng quy trình hoá đơn làm dụng cụ đo & Tạo ra ba chế độ entropy khác nhau cho bộ đo hiệu năng và một quy trình ba bước nối tiếp để kiểm tra end-to-end \\
+Phục vụ qua giao diện HTTP tương thích OpenAI & Ứng dụng client và bộ đo tích hợp trực tiếp mà không cần sửa mã; chế độ phục vụ được cấu hình phía máy chủ và ẩn hoàn toàn khỏi nội dung request. \\
+Từ chối chế độ thích ứng khi hồ sơ hoặc mã nguồn vLLM không hợp lệ & Không ra quyết định dựa trên chi phí giả định khi thiếu hoặc sai hồ sơ đo, và tránh sai lệch tích hợp khi mã nguồn vLLM không khớp phiên bản 0.30.0 đã kiểm chứng. \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
+%=====================================================================
 \section{Kết chương}
 
-Chương này đã phát biểu bài toán chọn ngân sách nháp thành bài toán tối ưu có ràng buộc~\eqref{eq:bai-toan}, trong đó tốc độ kỳ vọng được ước lượng từ tỉ lệ chấp nhận quan sát được và hồ sơ chi phí đo trên GPU. Hệ thống FlexSDS được thiết kế theo bốn tầng, với bộ điều khiển hai lớp (bảo vệ bộ nhớ và chọn ngân sách theo chi phí đo) tách biệt khỏi vLLM, và tầng tích hợp gộp quyết định theo yêu cầu thành quyết định theo batch, cắt giữ chỗ theo từng yêu cầu và quy phản hồi đúng nguồn trong lập lịch bất đồng bộ. Chương~\ref{chap:trien-khai} trình bày hiện thực của các thiết kế này.
+Chương này đã phân tích bối cảnh sử dụng, phát biểu bài toán chọn ngân sách nháp dưới dạng bài toán tối ưu có ràng buộc~\eqref{eq:bai-toan} và xác định hệ thống yêu cầu cho FlexSDS. Kiến trúc hệ thống được tách thành bốn tầng, trong đó tầng điều khiển gồm hai lớp bảo vệ bộ nhớ và chọn ngân sách theo hồ sơ chi phí đo $C(k, B)$ cùng ước lượng tỉ lệ chấp nhận $\hat{\alpha}$ theo~\eqref{eq:mle} hoạt động hoàn toàn độc lập với vLLM. Tầng tích hợp kết nối tầng điều khiển với vLLM 0.30.0 bằng cách tổng hợp ước lượng từng yêu cầu để chọn ngân sách chung $K^\ast$ ở cấp batch theo~\eqref{eq:batch-k}, cắt giữ chỗ riêng $k_i = 0$ cho yêu cầu chịu áp lực bộ nhớ và đối khớp phản hồi đúng nguồn trong chế độ lập lịch bất đồng bộ. Cuối cùng, chúng em trình bày thiết kế ba làn đối chứng trên cùng hợp đồng thực thi tương đồng cùng quy trình hoá đơn và bộ đo có kiểm soát làm cơ sở cho phần triển khai ở Chương~\ref{chap:trien-khai}.
