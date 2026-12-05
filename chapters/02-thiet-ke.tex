@@ -190,7 +190,7 @@ Trong thiết kế này, đại lượng $C(k, B)$ có hai đặc tính quan tr�
 
 \subsection{Lưu trữ, kiểm tra hợp lệ và tra cứu hồ sơ phần cứng}
 
-Mỗi hồ sơ phần cứng được lưu trong một tệp JSON gồm ba phần: thông tin mô tả môi trường đo, gồm tên GPU vật lý, kiến trúc CUDA, phiên bản vLLM và phiên bản hai mô hình, tiếp theo là bảng chi phí $C(k, B)$, và toàn bộ dữ liệu bấm giờ gốc của từng lần chạy. FlexSDS đóng gói sẵn hồ sơ cho ba dòng GPU dùng trong đồ án là NVIDIA T4, NVIDIA A10 và NVIDIA A100; nếu triển khai trên GPU hoặc cặp mô hình khác, người vận hành chạy lệnh \texttt{flexsds profile --measure} để đo mới.
+Mỗi hồ sơ phần cứng được lưu trong một tệp JSON gồm ba phần: thông tin mô tả môi trường đo, gồm tên GPU vật lý, kiến trúc CUDA, phiên bản vLLM và phiên bản hai mô hình, tiếp theo là bảng chi phí $C(k, B)$, và toàn bộ dữ liệu bấm giờ gốc của từng lần chạy. FlexSDS đóng gói sẵn hồ sơ cho ba dòng GPU dùng trong đồ án là NVIDIA T4, NVIDIA A10 và NVIDIA A100; nếu triển khai trên GPU hoặc cặp mô hình khác, người vận hành chạy lệnh \texttt{flexsds profile -{}-measure} để đo mới.
 
 Trước khi cho phép bật chế độ thích ứng, hệ thống kiểm tra tệp hồ sơ qua ba điều kiện:
 \begin{itemize}

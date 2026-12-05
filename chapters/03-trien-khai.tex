@@ -1,15 +1,18 @@
 \chapter{Triển khai và hiện thực hệ thống}
 \label{chap:trien-khai}
 
-Chương này trình bày cách các thiết kế ở Chương~\ref{chap:thiet-ke} được hiện thực thành phiên bản cuối cùng của hệ thống FlexSDS. Mục~\ref{sec:moi-truong} mô tả môi trường và công nghệ. Mục~\ref{sec:cau-truc-ma} giới thiệu các thành phần của hệ thống và vị trí của chúng trong kiến trúc bốn tầng. Mục~\ref{sec:huan-luyen} trình bày việc huấn luyện đầu nháp EAGLE-3.1 cho mô hình đích. Các mục từ~\ref{sec:ht-dieu-khien} đến~\ref{sec:ht-cli} trình bày hiện thực bộ điều khiển, hồ sơ chi phí, tầng tích hợp vLLM và công cụ dòng lệnh. Mục~\ref{sec:ht-pipeline} và Mục~\ref{sec:ht-bo-do} trình bày quy trình hoá đơn và bộ đo. Mục~\ref{sec:ht-web} trình bày giao diện web minh hoạ, và Mục~\ref{sec:kiem-thu} tổng kết công tác kiểm thử. Toàn bộ thực nghiệm ở Chương~\ref{chap:thu-nghiem} dùng đúng bộ điều khiển và cấu hình phục vụ được mô tả trong chương này.
+Chương này trình bày cách hiện thực FlexSDS, từ huấn luyện đầu nháp EAGLE-3.1, xây dựng bộ điều khiển và hồ sơ chi phí đến tích hợp vào vLLM. Các thành phần triển khai, quy trình hoá đơn và bộ đo phục vụ việc sử dụng và đánh giá hệ thống.
 
 %=====================================================================
 \section{Môi trường và công nghệ}
 \label{sec:moi-truong}
 
-Bảng~\ref{tab:cong-nghe} liệt kê các thành phần phần mềm chính. Phiên bản vLLM được ghim cố định ở 0.30.0 vì bộ lập lịch tuỳ biến của hệ thống kế thừa lớp nội bộ của chính phiên bản này; PyTorch 2.13.0 và CUDA 13.0 là các phiên bản đi kèm bản dựng vLLM đó và được ghi lại trong mỗi hồ sơ chi phí cũng như trong thông tin môi trường của mọi phép đo.
+FlexSDS sử dụng vLLM làm engine suy luận. Do bộ điều khiển ngân sách nháp được tích hợp trực tiếp vào cơ chế lập lịch của vLLM, hệ thống sử dụng cố định phiên bản 0.30.0 để bảo đảm tính tương thích. Trong đợt thực nghiệm cuối, phiên bản này được bổ sung bản vá khắc phục lỗi mất dữ liệu giám sát giải mã suy đoán. Thông tin về phiên bản phần mềm và môi trường thực thi được lưu cùng kết quả thực nghiệm nhằm hỗ trợ việc tái lập. Bảng~\ref{tab:cong-nghe} trình bày các thành phần phần mềm chính.
 
-\begin{table}[htbp]
+\noindent\begin{minipage}{\linewidth}
+Bảng~\ref{tab:cong-nghe} trình bày các thành phần phần mềm chính.
+
+\begin{table}[H]
 \centering
 \caption{Các thành phần phần mềm chính của hệ thống}
 \label{tab:cong-nghe}
@@ -18,27 +21,39 @@ Bảng~\ref{tab:cong-nghe} liệt kê các thành phần phần mềm chính. Ph
 \toprule
 \textbf{Thành phần} & \textbf{Phiên bản} & \textbf{Vai trò} \\
 \midrule
-vLLM & 0.30.0 & Engine phục vụ, khung giải mã suy đoán, giao diện tương thích OpenAI \\
-PyTorch / CUDA & 2.13.0 / 13.0 & Nền tính toán GPU của vLLM \\
-Python & 3.11 & Ngôn ngữ chính của bộ điều khiển, công cụ dòng lệnh, quy trình hoá đơn và bộ đo \\
-Modal & -- & Nền tảng GPU đám mây không máy chủ cho phục vụ, hiệu chuẩn, đo đạc và huấn luyện \\
-SpecForge & 0.2.0 & Khung huấn luyện đầu nháp EAGLE-3 \\
-FastAPI, Next.js & --, 16.4.6 & Backend và giao diện của web console minh hoạ \\
-PostgreSQL (Supabase), SQLite & -- & Cơ sở dữ liệu hoá đơn cho web console và cho bộ đo \\
-pytest, Vitest & -- & Kiểm thử tự động cho phần Python và phần giao diện \\
+vLLM & 0.30.0 & Engine suy luận, giải mã suy đoán và cung cấp API tương thích OpenAI \\
+PyTorch / CUDA & 2.13.0 / 13.0 & Nền tảng tính toán GPU của vLLM \\
+Python & 3.11 & Ngôn ngữ hiện thực bộ điều khiển, công cụ dòng lệnh, quy trình hoá đơn và bộ đo \\
+Modal & $\geq 1.6.4$ & Nền tảng GPU serverless phục vụ suy luận, hiệu chuẩn, thực nghiệm và huấn luyện \\
+SpecForge & 0.2.0 & Khung huấn luyện đầu nháp EAGLE-3.1 \\
+FastAPI & 0.162.2 & Xây dựng backend của web console \\
+Next.js & 16.4.6 & Xây dựng giao diện web console \\
+PostgreSQL (Supabase) & -- & Lưu trữ dữ liệu hoá đơn và kết quả trên web console \\
+SQLite & -- & Lưu trữ dữ liệu hoá đơn trong quy trình thực nghiệm \\
+pytest & $\geq 8.0$ & Kiểm thử tự động các thành phần Python \\
+Vitest & 5.1.0 & Kiểm thử tự động phần giao diện \\
 \bottomrule
 \end{tabularx}
-\end{table}
 
-Về phần cứng, toàn bộ việc phục vụ, hiệu chuẩn, đo đạc và huấn luyện của đồ án dùng GPU thuê theo thời gian sử dụng trên nền tảng Modal, nhóm không dùng GPU sở hữu riêng. Thực nghiệm dùng ba loại GPU: NVIDIA T4 16~GB thế hệ Turing với băng thông bộ nhớ $320$~GB/s~\cite{nvidia-t4}, NVIDIA A10 24~GB thế hệ Ampere với băng thông $600$~GB/s~\cite{nvidia-a10}, và NVIDIA A100-SXM4 80~GB thế hệ Ampere. Một gói GPU của nền tảng có thể được cấp bằng những biến thể thiết bị khác nhau: gói A10 có thể là card NVIDIA A10 hoặc NVIDIA A10G, gói A100 80~GB có thể là bản SXM4 hoặc bản PCIe. Vì vậy, trước mỗi lần hiệu chuẩn hoặc đo, hệ thống đọc tên thiết bị thực tế và chỉ tiếp tục khi thiết bị khớp đúng biến thể mà hồ sơ chi phí được lập. Đầu nháp EAGLE-3.1 được huấn luyện trên một GPU A100 80~GB.
+\vspace{2pt}
+{\footnotesize Các phiên bản có ký hiệu $\geq$ là yêu cầu tối thiểu trong cấu hình dự án. Phiên bản PostgreSQL và SQLite không được ghim trong mã nguồn.}
+\end{table}
+\end{minipage}\par
+
+Các thực nghiệm phục vụ của đồ án được thực hiện trên GPU thuê qua Modal. Ba loại thiết bị được sử dụng trong đợt đo cuối là NVIDIA T4 16~GB thuộc thế hệ Turing với băng thông bộ nhớ danh định $320$~GB/s~\cite{nvidia-t4}, NVIDIA A10 24~GB thuộc thế hệ Ampere với băng thông $600$~GB/s~\cite{nvidia-a10}, và NVIDIA A100-SXM4 80~GB cũng thuộc thế hệ Ampere với băng thông bộ nhớ danh định $2\,039$~GB/s~\cite{nvidia-a100}. Đầu nháp EAGLE-3.1 được huấn luyện trên một GPU A100 80~GB.
+
+Một gói GPU trên Modal có thể được cấp dưới dạng những biến thể thiết bị khác nhau: gói A10 có thể là A10 hoặc A10G, còn gói A100 80~GB có thể là bản SXM4 hoặc PCIe. Trước khi sử dụng hồ sơ chi phí, hệ thống đối chiếu tên GPU thực tế với loại thiết bị ghi trong hồ sơ để tránh sử dụng chi phí của một biến thể khác.
 
 %=====================================================================
 \section{Các thành phần của hệ thống}
 \label{sec:cau-truc-ma}
 
-Hệ thống được hiện thực theo kiến trúc bốn tầng ở Mục~\ref{sec:kien-truc}. Bảng~\ref{tab:cau-truc-ma} liệt kê các thành phần, tầng tương ứng và vai trò của từng thành phần. Hai thành phần của tầng điều khiển được viết bằng Python thuần và không phụ thuộc vào vLLM, nhờ đó toàn bộ quy tắc quyết định có thể kiểm thử trên CPU. Tầng tích hợp là phần duy nhất kế thừa mã của vLLM, và công cụ dòng lệnh đóng gói tất cả các tầng thành một sản phẩm cài đặt được bằng trình quản lý gói của Python.
+Hệ thống được hiện thực theo kiến trúc bốn tầng ở Mục~\ref{sec:kien-truc}. Tầng điều khiển quản lý trạng thái của từng yêu cầu, tra hồ sơ chi phí và cung cấp quy tắc lựa chọn ngân sách. Logic này được tách khỏi các lớp nội bộ của vLLM nên có thể kiểm thử trên CPU. Tầng tích hợp nhận trạng thái thực thi từ engine, chuyển quyết định ngân sách xuống bộ lập lịch và đưa phản hồi xác thực về bộ điều khiển. Các thành phần của tầng giao diện phục vụ việc triển khai, sử dụng và đo hệ thống.
 
-\begin{table}[htbp]
+\noindent\begin{minipage}{\linewidth}
+Trách nhiệm của từng thành phần được tổng hợp trong Bảng~\ref{tab:cau-truc-ma}.
+
+\begin{table}[H]
 \centering
 \caption{Các thành phần của hệ thống FlexSDS}
 \label{tab:cau-truc-ma}
@@ -47,10 +62,10 @@ Hệ thống được hiện thực theo kiến trúc bốn tầng ở Mục~\re
 \toprule
 \textbf{Thành phần} & \textbf{Tầng} & \textbf{Vai trò} \\
 \midrule
-Bộ điều khiển ngân sách nháp & Điều khiển & Ước lượng tỉ lệ chấp nhận của từng yêu cầu, bảo vệ bộ nhớ, chọn ngân sách nháp theo chi phí đo \\
-Hồ sơ chi phí và bộ hiệu chỉnh chi phí & Điều khiển & Kiểm tra và tra cứu bảng chi phí của một bước phục vụ; hiệu chỉnh bảng theo thời gian bước đo được trong lúc phục vụ \\
-Bộ lập lịch tuỳ biến và bộ lập kế hoạch ngân sách & Tích hợp & Đọc trạng thái batch từ vLLM, chọn một ngân sách cho cả batch, áp ngân sách xuống engine và đo thời gian từng bước \\
-Sổ ghi nguồn gốc và bộ thực thi quan sát & Tích hợp & Gắn mỗi kết quả xác thực với đúng quyết định đã sinh ra chuỗi nháp tương ứng \\
+Bộ điều khiển ngân sách nháp & Điều khiển & Quản lý trạng thái, ước lượng xác suất chấp nhận, bảo vệ bộ nhớ và cung cấp quy tắc chọn ngân sách \\
+Hồ sơ chi phí và bộ hiệu chỉnh chi phí & Điều khiển & Kiểm tra, tra cứu bảng chi phí bước phục vụ và hiệu chỉnh theo thời gian quan sát trong lúc phục vụ \\
+Bộ lập lịch tuỳ biến và bộ lập kế hoạch ngân sách & Tích hợp & Đọc trạng thái từ vLLM, chọn ngân sách chung cho batch, chuyển ngân sách xuống engine và ghi nhận thời gian bước \\
+Sổ ghi nguồn gốc và bộ thực thi quan sát & Tích hợp & Đối khớp kết quả xác thực với quyết định đã sinh ra chuỗi nháp tương ứng \\
 Công cụ dòng lệnh FlexSDS & Giao diện & Nhận diện phần cứng, kiểm tra tương thích, hiệu chuẩn GPU, khởi chạy và xác minh máy chủ, điều phối chiến dịch đo \\
 Quy trình hoá đơn ba nút & Giao diện & Trích xuất hoá đơn thành JSON, sinh câu truy vấn SQL, viết báo cáo phân tích \\
 Bộ đo và bộ tổng hợp kết quả & Giao diện & Gửi tải theo mức đồng thời, kiểm định dữ liệu đo, tổng hợp chỉ số \\
@@ -59,82 +74,115 @@ Máy chủ vLLM với mô hình đích và đầu nháp & Thực thi & Sinh văn
 \bottomrule
 \end{tabularx}
 \end{table}
+\end{minipage}\par
 
 %=====================================================================
 \section{Huấn luyện đầu nháp EAGLE-3.1}
 \label{sec:huan-luyen}
 
-Kế hoạch ban đầu của nhóm là dùng một checkpoint EAGLE đã được công bố cho mô hình đích. Khi kiểm tra ở giai đoạn đầu, nhóm không tìm được checkpoint EAGLE nào cho Qwen2.5-7B-Instruct chạy được trên vLLM với cấu hình của đồ án. Vì vậy nhóm mở một luồng việc song song, nằm ngoài đường găng của dự án, để tự huấn luyện một đầu nháp theo kiến trúc EAGLE-3 bằng khung SpecForge. Mã huấn luyện được quản lý tách biệt khỏi mã nguồn của hệ thống phục vụ.
+Trong giai đoạn khảo sát ban đầu, nhóm chưa tìm được checkpoint EAGLE cho Qwen2.5-7B-Instruct tương thích với cấu hình vLLM của đồ án. Vì vậy, nhóm huấn luyện một đầu nháp riêng bằng SpecForge, song song với quá trình phát triển hệ thống phục vụ. Mã nguồn huấn luyện được quản lý trong một repository độc lập.
 
-Đầu nháp gồm một tầng giải mã theo kiến trúc Llama với kích thước ẩn 3\,584, 28 đầu truy vấn và 4 đầu khoá--giá trị theo cơ chế chú ý gộp nhóm truy vấn, giống cấu hình chú ý của mô hình đích. Đặc trưng đầu vào được lấy từ các tầng 1, 13 và 24 của mô hình đích, đúng tinh thần kết hợp đặc trưng nhiều tầng của EAGLE-3~\cite{li2025eagle3}. Bộ từ vựng nháp được thu gọn còn 16\,000 token có tần suất cao và ánh xạ sang không gian 152\,064 token của Qwen2.5. Mô hình được huấn luyện ở độ chính xác bfloat16 với bộ tối ưu AdamW, tốc độ học khởi đầu $10^{-4}$ giảm dần theo hàm cosin, kích thước batch hiệu dụng 8 (mỗi lượt 2 mẫu, tích luỹ gradient qua 4 lượt), độ dài chuỗi tối đa 2\,048 token, và cho đầu nháp tự sinh nối tiếp 5 bước ngay trong lúc huấn luyện để làm quen với việc nháp nhiều token liên tiếp. Dữ liệu gồm 40\,000 mẫu hội thoại nhiều lượt để huấn luyện và 3\,000 mẫu để đánh giá \CanBoSung{nguồn và giấy phép của tập dữ liệu hội thoại dùng để huấn luyện}. Quá trình huấn luyện chạy 3 epoch, tương đương 15\,000 bước tối ưu, trên một GPU A100 80~GB, với tốc độ khoảng 1\,020 bước mỗi giờ và mức dùng VRAM khoảng 42,6~GB.
+Đầu nháp gồm một tầng giải mã theo kiến trúc Llama, với kích thước trạng thái ẩn 3\,584. Tương tự mô hình đích Qwen2.5-7B-Instruct, đầu nháp sử dụng cơ chế chú ý theo nhóm truy vấn với 28 đầu truy vấn và 4 đầu khoá--giá trị, trong đó mỗi nhóm 7 đầu truy vấn dùng chung một cặp đầu khoá--giá trị. Thay vì chỉ sử dụng đặc trưng ở tầng cuối, đầu nháp nhận trạng thái ẩn từ các tầng 1, 13 và 24 của mô hình đích theo cơ chế kết hợp đặc trưng nhiều tầng của EAGLE-3~\cite{li2025eagle3}. Cấu hình đầu nháp còn bật cơ chế chuẩn hoá đặc trưng và sử dụng trạng thái đã chuẩn hoá cho các bước nháp tiếp theo theo kiến trúc EAGLE-3.1~\cite{eagle31}. Bộ từ vựng nháp được thu gọn còn 16\,000 token có tần suất cao và có ánh xạ sang bộ từ vựng 152\,064 token của Qwen2.5. Ánh xạ được xây dựng từ tập huấn luyện và được sử dụng lại khi đánh giá.
 
-\begin{table}[htbp]
+Hai nguồn dữ liệu đầu vào được ghi nhận trong quá trình chuẩn bị là Vietnamese Alpaca của BKAI-HUST~\cite{bkai2024vialpaca} và ShareGPT Vicuna Unfiltered~\cite{sharegptvicuna}, được công bố trên Hugging Face. Vietnamese Alpaca gồm 50\,006 mẫu chỉ dẫn tiếng Việt, được xây dựng theo phương pháp Self-Instruct và Stanford Alpaca. Nguồn dữ liệu tiếng Anh sử dụng tệp ShareGPT V3 Unfiltered Cleaned Split, gồm các đoạn hội thoại đã qua xử lý và làm sạch. Bộ dữ liệu ShareGPT được bên công bố khai báo giấy phép Apache 2.0, trong khi trang công bố Vietnamese Alpaca chưa nêu rõ giấy phép sử dụng dữ liệu.
+
+Các mẫu được chuẩn hoá về định dạng hội thoại ShareGPT JSONL trước khi phân chia thành tập huấn luyện, tập đánh giá và tập kiểm thử, với số lượng tương ứng là 40\,000, 3\,000 và 2\,000 mẫu. Theo cấu hình mặc định của mã chuẩn bị dữ liệu, tập huấn luyện được phân bổ thành nhóm tiếng Việt tổng quát (16\,000 mẫu, 40\%), nhóm được đặt tên là hoá đơn và dữ liệu có cấu trúc (14\,000 mẫu, 35\%) và nhóm tiếng Anh (10\,000 mẫu, 25\%). Tuy nhiên, đường dẫn mặc định của hai nhóm đầu cùng trỏ tới Vietnamese Alpaca; thành phần thực tế theo ngôn ngữ và nội dung của tập huấn luyện cuối chưa được xác nhận từ dữ liệu gốc.
+
+Quá trình huấn luyện đầu nháp sử dụng mô hình đích Qwen2.5-7B-Instruct, khác với checkpoint lượng tử hoá AWQ được dùng trong thực nghiệm phục vụ. Đầu nháp được huấn luyện ở độ chính xác bfloat16 với bộ tối ưu AdamW, tốc độ học khởi đầu $10^{-4}$ giảm dần theo hàm cosin và độ dài chuỗi tối đa 2\,048 token. Kích thước batch hiệu dụng là 8, với mỗi lượt xử lý 2 mẫu và tích luỹ gradient qua 4 lượt. Trong quá trình huấn luyện, đầu nháp được cho tự sinh nối tiếp 5 bước để làm quen với các trạng thái phát sinh khi nháp nhiều token. Theo cấu hình huấn luyện, 3 epoch tương ứng với 15\,000 bước tối ưu. Nhóm ghi nhận tốc độ huấn luyện khoảng 1\,020 bước mỗi giờ và mức sử dụng VRAM khoảng 42,6~GB trên GPU A100 80~GB.
+
+\noindent\begin{minipage}{\linewidth}
+Bảng~\ref{tab:huan-luyen} trình bày kết quả đánh giá đầu nháp tại các mốc huấn luyện, gồm loss đánh giá, độ chính xác dự đoán token ở vị trí đầu và độ dài chấp nhận mô phỏng.
+
+\begin{table}[H]
 \centering
 \caption{Diễn biến huấn luyện đầu nháp EAGLE-3.1 trên tập đánh giá 3\,000 mẫu}
 \label{tab:huan-luyen}
 \small
-\begin{tabular}{@{}rccc@{}}
+\begin{tabularx}{\linewidth}{@{}rcc>{\centering\arraybackslash}X@{}}
 \toprule
-\textbf{Bước} & \textbf{Loss đánh giá} & \textbf{Độ chính xác top-1 (vị trí 1)} & \textbf{Độ dài chấp nhận mô phỏng} \\
+\textbf{Bước} &
+\textbf{Loss đánh giá} &
+\shortstack{\textbf{Độ chính xác top-1}\\\textbf{(vị trí 1)}} &
+\textbf{Độ dài chấp nhận mô phỏng} \\
 \midrule
-5\,000 & 3,146 & 58,76\% & 1,209 \\
-7\,000 & 2,854 & 62,10\% & 1,358 \\
+5\,000  & 3,146 & 58,76\% & 1,209 \\
+7\,000  & 2,854 & 62,10\% & 1,358 \\
 10\,000 & 2,590 & 65,23\% & 1,517 \\
 15\,000 & 2,505 & 66,37\% & 1,579 \\
 \bottomrule
-\end{tabular}
+\end{tabularx}
 
 \vspace{2pt}
-{\footnotesize Số liệu do khung SpecForge báo cáo trong quá trình huấn luyện.}
+{\footnotesize Số liệu do SpecForge báo cáo trên tập đánh giá. Độ dài chấp nhận mô phỏng được tính theo $\sum_{k=1}^{5}\prod_{i=1}^{k}a_i$, trong đó $a_i$ là độ chính xác top-1 tại vị trí nháp thứ $i$; chỉ số không tính token bổ sung của mô hình đích~\cite{specforge}.}
 \end{table}
+\end{minipage}\par
 
-Bảng~\ref{tab:huan-luyen} cho thấy loss giảm đều và độ chính xác dự đoán token kế tiếp tăng qua cả ba epoch. Tại bước 15\,000, độ chính xác top-1 giảm dần theo vị trí nháp, từ 66,37\% ở vị trí thứ nhất xuống 58,94\% ở vị trí thứ năm, đúng như kỳ vọng vì sai số của các vị trí trước tích luỹ sang các vị trí sau. Checkpoint cuối được xuất sang định dạng safetensors của Hugging Face (khoảng 1,78~GB) và công bố với tên \texttt{duckhoi/qwen2.5-7b-eagle3.1-speculator}. Đây là đầu nháp dùng cho cả hai làn suy đoán trong thực nghiệm. Các chỉ số trong bảng là chỉ số huấn luyện trên dữ liệu hội thoại chung; tỉ lệ chấp nhận khi phục vụ các workload hoá đơn được đo riêng ở Chương~\ref{chap:thu-nghiem}.
+Các mốc ở Bảng~\ref{tab:huan-luyen} cho thấy loss đánh giá giảm và độ chính xác dự đoán token ở vị trí đầu tăng trong quá trình huấn luyện. Tại bước 15\,000, độ chính xác top-1 giảm từ 66,37\% ở vị trí thứ nhất xuống 58,94\% ở vị trí thứ năm, phù hợp với đặc điểm sinh nháp nối tiếp, khi dự đoán ở vị trí sau có thể chịu ảnh hưởng từ những vị trí trước.
+
+Checkpoint cuối được xuất sang định dạng safetensors, có kích thước khoảng 1,78~GB và được công bố trên Hugging Face với tên \texttt{duckhoi/qwen2.5-7b-eagle3.1-speculator}. Cả hai làn suy đoán trong đợt thực nghiệm cuối đều sử dụng cùng checkpoint này. Các chỉ số trong bảng phản ánh khả năng dự đoán của đầu nháp trên tập đánh giá và độ dài chấp nhận mô phỏng trong quá trình huấn luyện; tỉ lệ chấp nhận khi phục vụ các workload hoá đơn được đo riêng ở Chương~\ref{chap:thu-nghiem}.
 
 %=====================================================================
 \section{Hiện thực bộ điều khiển ngân sách nháp}
 \label{sec:ht-dieu-khien}
 
-Bộ điều khiển hiện thực đúng thiết kế ở Mục~\ref{sec:bo-dieu-khien}. Mỗi yêu cầu đang ở pha decode được gán một bộ điều khiển riêng. Sau mỗi lượt xác thực, bộ điều khiển nhận số token nháp và số token được chấp nhận của yêu cầu, cập nhật hai bộ đếm có chiết khấu và trả về ước lượng tỉ lệ chấp nhận theo~\eqref{eq:mle}. Ước lượng này được dùng chung cho bộ lập kế hoạch ở cấp batch và cho nhật ký vận hành, nên quyết định ở hai cấp luôn dựa trên cùng một giá trị.
+Bộ điều khiển quản lý trạng thái riêng cho từng yêu cầu theo Mục~\ref{sec:bo-dieu-khien}. Khi một yêu cầu ở pha decode được đưa vào bộ lập kế hoạch, bộ điều khiển tương ứng được khởi tạo nếu chưa tồn tại. Sau lượt xác thực có phản hồi hợp lệ, nó cập nhật hai bộ đếm có chiết khấu từ số token nháp và số token được chấp nhận, rồi tính ước lượng xác suất chấp nhận có điều kiện theo~\eqref{eq:mle}. Ước lượng này được cung cấp cho bộ lập kế hoạch và ghi vào dữ liệu giám sát.
 
-Ở mỗi bước lập lịch, bộ điều khiển xét lần lượt hai lớp quy tắc. Lớp bảo vệ bộ nhớ được xét trước; nếu lớp này không kích hoạt, lớp chi phí tính hệ số tăng tốc kỳ vọng của từng ngân sách ứng viên theo~\eqref{eq:s-hat} và chọn ngân sách tốt nhất vượt ngưỡng lợi ích tối thiểu. Mỗi quyết định được trả về kèm đầy đủ căn cứ: ngân sách được chọn, lý do, ước lượng tỉ lệ chấp nhận, số token kỳ vọng mỗi bước, hệ số tăng tốc kỳ vọng, ngưỡng hoà vốn, các chi phí đã tra và cờ cho biết bảng chi phí có ô không đơn điệu hay không. Nhờ đó, mọi quyết định trong lúc phục vụ đều có thể được giải thích lại từ nhật ký. Các tham số của bộ điều khiển (ngưỡng bộ nhớ, chu kỳ thăm dò, ngưỡng lợi ích tối thiểu) được kiểm tra hợp lệ ngay khi khởi tạo; một ước lượng không hợp lệ, chẳng hạn giá trị không xác định, được thay bằng 0 thay vì làm hỏng phép so sánh.
+Hai nhóm quy tắc của bộ điều khiển là bảo vệ bộ nhớ và lựa chọn ngân sách theo chi phí. Lớp bảo vệ bộ nhớ sử dụng mức dùng KV cache và VRAM trống để hạn chế hoặc tắt sinh nháp khi bộ nhớ chịu áp lực. Các ngưỡng bộ nhớ, chu kỳ thăm dò và ngưỡng lợi ích tối thiểu được kiểm tra ngay khi khởi tạo. Giá trị ước lượng không hợp lệ, chẳng hạn giá trị không xác định, được thay bằng 0 để tránh làm sai phép so sánh giữa các ngân sách.
 
-Nguyên tắc xuyên suốt của bộ điều khiển là không bao giờ tự tạo ra chi phí. Bộ điều khiển chỉ ra quyết định khi có một bảng chi phí đo trên đúng loại GPU đang phục vụ; nếu thiếu bảng, nó báo lỗi kèm hướng dẫn hiệu chuẩn GPU thay vì dùng một công thức ước lượng hay một luật ngưỡng thay thế. Ở cấp sản phẩm, nguyên tắc này được nâng thành quy tắc của công cụ dòng lệnh: không tạo bất kỳ endpoint nào trên GPU chưa được hiệu chuẩn (Mục~\ref{sec:ht-cli}).
+Đối với đường lựa chọn ngân sách riêng cho từng yêu cầu, bộ điều khiển tính hệ số tăng tốc kỳ vọng của các ngân sách ứng viên theo~\eqref{eq:s-hat} và xét ngưỡng lợi ích tối thiểu. Quyết định có thể kèm các thông tin như ngân sách, lý do lựa chọn, xác suất chấp nhận ước lượng, số token kỳ vọng, hệ số tăng tốc kỳ vọng, ngưỡng hoà vốn và các chi phí đã tra cứu. Tuy nhiên, trong chế độ lựa chọn ngân sách ở cấp batch dùng ở đợt đo cuối, bộ điều khiển không cần thực hiện lại toàn bộ phép chọn riêng cho từng yêu cầu. Bộ lập kế hoạch sử dụng các ước lượng và kết quả bảo vệ bộ nhớ để lựa chọn ngân sách chung dựa trên chi phí của batch. Các giá trị kỳ vọng là căn cứ để ra quyết định, không phải số liệu tốc độ đã đo.
+
+Chế độ thích ứng yêu cầu hồ sơ chi phí hợp lệ cho thiết bị và cặp mô hình đang sử dụng. Hồ sơ có thể chứa cả giá trị xây dựng từ phép đo và giá trị ước lượng có ghi nguồn gốc. Bộ điều khiển sử dụng bảng đã được nạp thay vì tự dựng một bảng chi phí thay thế trong quá trình phục vụ.
 
 %=====================================================================
 \section{Hiện thực hồ sơ chi phí phần cứng}
 \label{sec:ht-ho-so}
 
-\textbf{Chi phí của một bước phục vụ.} Thiết kế ở Mục~\ref{sec:ho-so} đo chi phí theo từng thành phần trên GPU, gồm lượt truyền xuôi của mô hình đích và lượt đề xuất của đầu nháp. Đại lượng này chưa gồm các phần việc khác của một bước phục vụ thực tế như tính logit, lấy mẫu, lập lịch trên CPU, chạy bộ điều khiển và ghi nhật ký, nên luôn thấp hơn thời gian thật của một bước. Để bảng chi phí phản ánh đúng cái giá mà bộ điều khiển phải trả, phiên bản cuối của hệ thống dùng hồ sơ chi phí theo bước phục vụ: mỗi ô của bảng là thời gian thực tế của một bước khi máy chủ phục vụ với ngân sách nháp và kích thước batch tương ứng, đo trên chính đường thực thi của chế độ thích ứng. Hồ sơ thành phần vẫn được giữ làm dữ liệu hiệu chuẩn ban đầu cho các ô chưa có số đo.
+Thiết kế hồ sơ ở Mục~\ref{sec:ho-so} dựa trên các phép đo lượt truyền xuôi của mô hình đích và lượt đề xuất của đầu nháp. Chi phí bước phục vụ còn chịu ảnh hưởng của xử lý kết quả mô hình, lấy mẫu, lập lịch, điều khiển ngân sách và ghi nhật ký. Phiên bản cuối vì thế sử dụng hồ sơ chi phí theo bước phục vụ, tổ chức theo ngân sách nháp và kích thước batch. Các phép đo thành phần được giữ làm dữ liệu hiệu chuẩn cho những ô chưa đủ số liệu phục vụ.
 
-\textbf{Dựng hồ sơ từ nhật ký phục vụ.} Ở chế độ lập lịch bất đồng bộ, khoảng thời gian giữa hai lần lập lịch liên tiếp xấp xỉ thời gian của trọn một bước phục vụ. Bộ dựng hồ sơ đọc nhật ký bước của làn thích ứng và chỉ giữ các khoảng ổn định: bước trước dùng cùng ngân sách, bước sau có cùng kích thước batch, và khoảng thời gian không vượt quá 500~ms. Một ô được coi là đã đo khi có ít nhất 30 mẫu. Số liệu của nhiều workload được gộp bằng một mô hình cộng trên thang logarit, trong đó mỗi workload có một độ lệch riêng, để chi phí của ô phản ánh phần chung của phần cứng thay vì đặc thù của một loại nội dung. Ngân sách $K=3$ còn được neo thêm bằng số liệu của làn ngân sách cố định, vốn luôn chạy ở $K=3$. Các ô không đủ mẫu được điền theo một tập quy tắc cố định, như nội suy theo kích thước batch, nội suy theo ngân sách hoặc mượn hình dạng từ hồ sơ thành phần, và mỗi ô điền đều được đánh dấu là ước lượng kèm quy tắc đã dùng. Cuối cùng, bảng được hiệu chỉnh để chi phí không giảm khi ngân sách tăng. Tệp hồ sơ lưu cả bảng chi phí, các ô đo gốc, dữ liệu hiệu chuẩn thành phần và một mã băm của toàn bộ bằng chứng; khi nạp hồ sơ, hệ thống dựng lại bảng từ bằng chứng, so mã băm, và kiểm tra tên thiết bị cùng cặp mô hình đích và đầu nháp, nên một bảng bị chỉnh tay hoặc lấy từ GPU khác sẽ bị từ chối.
+Bộ dựng hồ sơ đọc nhật ký của làn thích ứng và nhóm các bản ghi theo bước lập lịch. Với lập lịch bất đồng bộ, khoảng thời gian giữa hai lần lập lịch liên tiếp được dùng để xấp xỉ chi phí bước phục vụ, không phải thời gian thực thi GPU riêng. Bộ dựng chỉ giữ các khoảng có bước trước dùng cùng ngân sách, bước sau có cùng kích thước batch và thời gian lớn hơn 0, nhỏ hơn 500~ms. Kích thước batch được quy về các mốc 1, 2, 4, 8, 16 và 32. Một ô được giữ khi ít nhất một workload có từ 30 mẫu trở lên; trung vị được tính riêng theo từng workload.
 
-Công cụ được đóng gói sẵn hồ sơ đo cho ba GPU dùng trong thực nghiệm là NVIDIA T4, NVIDIA A10 và NVIDIA A100-SXM4 80~GB (Bảng~\ref{tab:ho-so}, Chương~\ref{chap:thu-nghiem}), cùng một hồ sơ khởi tạo cho NVIDIA L40S. Với một GPU chưa có hồ sơ, người vận hành chạy lệnh \texttt{flexsds profile --benchmark} trên GPU cục bộ hoặc trên Modal. Lệnh này khởi chạy vLLM với đúng cấu hình phục vụ của chế độ thích ứng, đo chi phí thành phần ở từng cặp ngân sách và kích thước batch mà bộ nhớ cho phép, rồi chuyển kết quả thành một hồ sơ khởi tạo trong đó mọi ô đều được đánh dấu là ước lượng. Hồ sơ khởi tạo đủ điều kiện để phục vụ, và bộ hiệu chỉnh trực tuyến dưới đây đưa bảng về gần chi phí thật ngay trong lúc phục vụ.
+Bộ dựng tổng hợp dữ liệu bằng mô hình cộng trên thang logarit, với một thành phần chi phí cho mỗi ngân sách và một độ lệch cho mỗi workload. Các ngân sách chỉ được so sánh thông qua workload có dữ liệu chung. Khi thiếu dữ liệu $K=3$, bộ dựng bổ sung điểm tham chiếu từ TPOT trung vị và số token mỗi bước của làn ngân sách cố định, có xét hệ số nhiễu tương ứng. Giá trị này được suy ra từ chỉ số phục vụ chứ không phải phép đo trực tiếp thời gian bước.
 
-\textbf{Hiệu chỉnh chi phí trực tuyến.} Bảng chi phí chỉ có hai chiều là ngân sách nháp và kích thước batch, trong khi chi phí thật của một bước còn phụ thuộc vào độ dài ngữ cảnh của các yêu cầu trong batch. Với các workload có ngữ cảnh dài, chi phí thật của một ngân sách có thể lớn gấp nhiều lần giá trị trong bảng, khiến bộ điều khiển tiếp tục sinh nháp ở những bước lẽ ra nên tắt suy đoán. Để khắc phục, bộ lập kế hoạch đo thời gian của từng bước ngay khi kết quả của bước đó trả về, ghép với ngân sách đã thực thi, kích thước batch lúc lập kế hoạch và số token prompt của bước, rồi so với chi phí tra từ bảng. Với mỗi ngân sách và mỗi hàng của bảng (hàng ứng với kích thước batch mà bước đó được tính chi phí), hệ thống giữ tỉ số giữa thời gian đo và thời gian trong bảng của 32 bước gần nhất. Chi phí dùng khi ra quyết định là
+Những ô còn thiếu được bổ sung theo các quy tắc xác định trước, gồm nội suy theo kích thước batch, nội suy theo ngân sách và ước lượng dựa trên hình dạng của hồ sơ thành phần. Khi cần mở rộng ra ngoài các mốc có dữ liệu, bộ dựng có thể ngoại suy hoặc giữ chi phí của mốc đã biết. Cuối cùng, bảng được hiệu chỉnh để chi phí tại cùng một kích thước batch không giảm khi ngân sách tăng. Các giá trị được điền hoặc điều chỉnh được ghi kèm quy tắc tương ứng. Tệp hồ sơ lưu bảng chi phí, thống kê của các ô đo, dữ liệu hiệu chuẩn thành phần và mã băm của bằng chứng. Khi nạp hồ sơ, hệ thống kiểm tra các thông tin này, dựng lại bảng từ bằng chứng và đối chiếu thông tin thiết bị, mô hình đích và đầu nháp.
+
+FlexSDS đóng gói sẵn hồ sơ xây dựng từ dữ liệu phục vụ của ba GPU dùng trong thực nghiệm là NVIDIA T4, NVIDIA A10 và NVIDIA A100-SXM4 80~GB, cùng một hồ sơ khởi tạo cho NVIDIA L40S. Với GPU chưa có hồ sơ phù hợp, người vận hành sử dụng lệnh \texttt{flexsds profile -{}-measure} để hiệu chuẩn trên máy cục bộ hoặc Modal. Lệnh khởi chạy vLLM để đo chi phí thành phần tại các cặp ngân sách và kích thước batch có thể thực thi. Kết quả được chuyển thành hồ sơ khởi tạo, trong đó các ô chi phí bước phục vụ được đánh dấu là ước lượng. Hồ sơ khởi tạo hợp lệ có thể được dùng để bắt đầu phục vụ; cơ chế hiệu chỉnh trực tuyến tiếp tục điều chỉnh chi phí khi thu được phản hồi từ các bước thực tế.
+
+Hồ sơ chi phí có hai chiều là ngân sách nháp và kích thước batch, chưa biểu diễn độ dài ngữ cảnh. Với một số workload có ngữ cảnh dài, thời gian bước quan sát được cao hơn đáng kể so với bảng gốc, khiến bộ lập kế hoạch có thể chọn ngân sách không còn có lợi. Bộ hiệu chỉnh trực tuyến sử dụng thời gian giữa hai lần nhận kết quả bước liên tiếp, đối khớp với ngân sách đã lập lịch, kích thước batch lúc lập kế hoạch và số token prompt của bước, rồi so với chi phí tra từ hồ sơ.
+
+Với từng ngân sách và hàng chi phí ứng với mốc batch được tra cứu, hệ thống giữ tối đa 32 tỉ số gần nhất giữa thời gian quan sát và chi phí trong bảng. Chi phí dùng khi ra quyết định là
 \begin{equation}\label{eq:hieu-chinh}
   C_{\text{dùng}}(K, B) = h(K, B)\cdot C(K, B),
 \end{equation}
-trong đó $C(K, B)$ là chi phí trong hồ sơ, còn hệ số hiệu chỉnh $h(K, B)$ là trung vị của các tỉ số đã giữ, giới hạn trong khoảng $[0{,}5;\ 4]$. Hệ số chỉ được dùng khi đã có ít nhất 8 tỉ số; nếu trung vị nằm trong khoảng $\pm 25\%$ quanh 1 thì bảng được giữ nguyên, vì khi đó sai khác thuộc về nhiễu đo chứ không phải lỗi của bảng. Các bước có xử lý prompt bị loại vì chi phí của chúng gồm cả pha prefill, các tỉ số lớn hơn 6 cũng bị loại vì phản ánh khoảng chờ chứ không phải chi phí tính toán. Một ngân sách chưa từng được thực thi ở một hàng sẽ mượn hệ số của ngân sách gần nhất đã đo trong cùng hàng, riêng ngân sách 0 chưa đo thì giữ hệ số 1. Điều kiện để chọn một bước thăm dò vẫn dựa trên bảng gốc chưa hiệu chỉnh, để một ngân sách từng bị đo là đắt vẫn có cơ hội được đo lại khi điều kiện tải thay đổi. Các hệ số hiện hành được ghi định kỳ vào nhật ký bước để có thể kiểm tra sau.
+trong đó $C(K, B)$ là chi phí trong hồ sơ và $h(K, B)$ là hệ số hiệu chỉnh. Khi một nhóm có ít nhất 8 tỉ số hợp lệ, hệ số được xác định bằng trung vị của các tỉ số và giới hạn trong khoảng $[0{,}5;\ 4]$. Nếu hệ số nằm trong khoảng $\pm 25\%$ quanh 1, chi phí gốc được giữ nguyên nhằm tránh phản ứng với các sai khác nhỏ. Các bước có xử lý token prompt bị loại khỏi quá trình hiệu chỉnh vì thời gian quan sát có thể bao gồm cả prefill. Hệ thống cũng loại các tỉ số không dương, không hữu hạn hoặc lớn hơn 6 để hạn chế ảnh hưởng của những mẫu không phù hợp.
+
+Nếu một ngân sách dương chưa có đủ mẫu tại một hàng, bộ hiệu chỉnh có thể sử dụng hệ số của ngân sách dương gần nhất đã đủ mẫu trong cùng hàng. Riêng ngân sách 0 không mượn hệ số của ngân sách khác; khi chưa đủ mẫu, hệ số của nó được giữ bằng 1. Điều kiện lựa chọn bước thăm dò vẫn dựa trên bảng gốc chưa hiệu chỉnh để một ngân sách từng có chi phí cao có cơ hội được đánh giá lại khi tải thay đổi. Bảng chi phí gốc, các hệ số được áp dụng và trạng thái hiệu chỉnh được ghi trong nhật ký bước, với bản chụp trạng thái hiệu chỉnh sau mỗi 512 kế hoạch, phục vụ việc đối chiếu quyết định.
 
 %=====================================================================
 \section{Hiện thực tầng tích hợp vLLM}
 \label{sec:ht-tich-hop}
 
-\textbf{Bộ lập lịch.} Bộ lập lịch tuỳ biến kế thừa bộ lập lịch bất đồng bộ của vLLM 0.30.0 và được nạp qua tham số khởi chạy cho phép thay lớp bộ lập lịch của engine. Nó can thiệp vào bốn điểm của vòng lập lịch. Khi lập lịch một bước, nó đọc kích thước batch, mức dùng KV cache và dung lượng VRAM trống, gọi bộ lập kế hoạch để chọn ngân sách của bước, rồi ghi ngân sách này vào bảng tra cứu mà vLLM dùng để quyết định số token nháp. Vì vLLM tra bảng theo số yêu cầu thực sự được xếp lịch, một giá trị chỉ biết được bên trong bước lập lịch gốc, bộ lập lịch ghi cùng một ngân sách vào mọi mục của bảng. Sau khi lập lịch, nó cắt danh sách vị trí giữ chỗ token nháp của từng yêu cầu theo ngân sách riêng, nhờ đó yêu cầu đang chịu áp lực bộ nhớ không sinh nháp. Khi kết quả xác thực trả về, nó lấy số token nháp và số token được chấp nhận của từng yêu cầu để làm phản hồi, đồng thời đo thời gian của bước cho bộ hiệu chỉnh chi phí. Khi một yêu cầu kết thúc, nó giải phóng bộ điều khiển của yêu cầu đó.
+Bộ lập lịch tuỳ biến kế thừa bộ lập lịch bất đồng bộ của vLLM 0.30.0 và được nạp qua tham số chọn lớp bộ lập lịch của engine. Trước mỗi bước lập lịch, lớp này đọc số yêu cầu đang chạy, xác định các yêu cầu ở pha decode, lấy mức dùng KV cache và VRAM trống rồi gọi bộ lập kế hoạch. Số yêu cầu đang chạy tại thời điểm lập kế hoạch được dùng để tra chi phí, không đồng nhất với mức đồng thời của client hay số yêu cầu thực sự được xếp lịch.
 
-\textbf{Bộ lập kế hoạch.} Bộ lập kế hoạch giữ một bộ điều khiển cho mỗi yêu cầu, chọn một ngân sách chung cho cả batch theo~\eqref{eq:batch-k} và quản lý việc thăm dò ở cấp batch như thiết kế ở Mục~\ref{sec:tich-hop}. Để tránh đổi ngân sách liên tục vì nhiễu, ngân sách của bước trước được giữ lại trừ khi một ngân sách khác có điểm cao hơn ít nhất 5\%. Chế độ chọn ngân sách theo batch là mặc định khi máy chủ được khởi chạy qua công cụ dòng lệnh. Phản hồi chỉ được đưa về bộ điều khiển khi sổ ghi nguồn gốc xác định được quyết định đã sinh ra chuỗi nháp tương ứng; nếu không quy được nguồn, bước đó được ghi nhận là lỗi nguồn gốc và phản hồi bị bỏ qua thay vì gán sai. Nhật ký bước được ghi gọn, mỗi bước một bản ghi kế hoạch và một bản ghi phản hồi, và được đệm theo lô để thao tác ghi không làm chậm vòng lập lịch. Thành phần này không phụ thuộc vLLM nên được kiểm thử hoàn toàn trên CPU.
+Bộ lập kế hoạch duy trì một bộ điều khiển cho mỗi yêu cầu. Trong chế độ lựa chọn ngân sách theo batch, nó lấy ước lượng xác suất chấp nhận và kết quả bảo vệ bộ nhớ của các yêu cầu, tra hồ sơ chi phí theo các ngân sách ứng viên và áp dụng hiệu chỉnh trực tuyến nếu có. Ngân sách chung được lựa chọn theo tiêu chí ở~\eqref{eq:batch-k}. Khi tính điểm của ngân sách 0, bộ lập kế hoạch sử dụng chi phí tham chiếu nhỏ nhất trong các chi phí ứng viên, như cách xác định $C_{\text{ref}}(B)$ ở~\eqref{eq:s-hat}. Một ngân sách dương chỉ được xét nếu đạt ngưỡng lợi ích tối thiểu so với mốc này. Nếu ngân sách ở bước trước vẫn thoả điều kiện lợi ích, hệ thống giữ lại ngân sách đó trừ khi lựa chọn khác có điểm cao hơn ít nhất 5\%. Việc thăm dò cũng được thực hiện ở cấp batch. Sau khi chọn ngân sách chung, bộ lập kế hoạch áp dụng giới hạn riêng đối với các yêu cầu chịu áp lực bộ nhớ.
 
-\textbf{Sổ ghi nguồn gốc và bộ thực thi quan sát.} Sổ ghi nguồn gốc lưu nguồn gốc của từng hàng dữ liệu nháp: hàng đó thuộc yêu cầu nào, được sinh trong lượt thực thi nào và với ngân sách nào; sổ không lưu giá trị token hay tensor của GPU. Bộ thực thi quan sát mở rộng bộ thực thi một tiến trình của vLLM để ghi nhận thời điểm các hàng nháp được sao chép vào lượt xác thực. Trước khi bật chế độ thích ứng, bộ thực thi so mã băm SHA-256 của các tệp mã nguồn vLLM liên quan với một danh sách đã được kiểm chứng; nếu có bất kỳ sai khác nào, máy chủ từ chối khởi động chế độ thích ứng. Sổ ghi nguồn gốc luôn hoạt động trong bộ nhớ, còn việc ghi sự kiện của từng bước ra tệp chỉ bật khi cần chẩn đoán, vì thao tác mở và ghi tệp ở mọi bước làm chậm đáng kể làn thích ứng khi tệp nằm trên ổ đĩa mạng của nền tảng đám mây.
+Bộ lập lịch truyền ngân sách đã chọn vào bảng tra cứu số token nháp của vLLM. Vì số yêu cầu được xếp lịch chỉ được xác định trong quá trình thực thi bộ lập lịch gốc, cùng một ngân sách được ghi vào các mục tương ứng của bảng tra cứu. Sau khi lập lịch, lớp tuỳ biến có thể thu ngắn danh sách vị trí giữ chỗ token nháp của từng yêu cầu theo giới hạn riêng. Cơ chế này nhằm bảo đảm ngân sách của yêu cầu không vượt giới hạn đã đặt; hệ thống vẫn điều khiển một ngân sách vô hướng, không truyền cấu trúc cây nháp tuỳ ý cho engine.
 
-\textbf{Khởi chạy máy chủ.} Công cụ dòng lệnh dựng lệnh khởi chạy vLLM từ cấu hình phục vụ. Ở chế độ thích ứng, lệnh gồm cấu hình giải mã suy đoán (mô hình nháp, phiên bản đã ghim, trần ngân sách bằng 4), bộ lập lịch tuỳ biến, bộ thực thi quan sát, chế độ thực thi không dùng CUDA graph, lập lịch bất đồng bộ và tắt biên dịch đồ thị. Để so sánh công bằng theo thiết kế ở Mục~\ref{sec:lan-doi-chung}, làn giải mã thường và làn ngân sách cố định được khởi chạy với cùng các tuỳ chọn thực thi này, và có thể tắt bộ nhớ đệm tiền tố cho cả ba làn.
+Lập lịch bất đồng bộ cho phép chuẩn bị bước tiếp theo trước khi nhận kết quả của bước trước. Phản hồi xác thực vì thế không thể chỉ được gắn với quyết định mới nhất của một yêu cầu. Sổ ghi nguồn gốc lưu thông tin nhận dạng yêu cầu, lượt thực thi, quyết định và ngân sách đã sinh ra hàng dữ liệu nháp tương ứng. Sổ không lưu nội dung token hoặc tensor của GPU. Bộ thực thi quan sát mở rộng bộ thực thi một tiến trình của vLLM để ghi nhận nguồn gốc của hàng dữ liệu nháp khi hàng đó được đưa vào lượt xác thực.
+
+Khi kết quả trả về, bộ lập lịch đối khớp phản hồi với nguồn gốc đã lưu trước khi chuyển số token nháp và số token được chấp nhận đến bộ điều khiển. Nếu không xác định được nguồn hợp lệ, phản hồi bị bỏ qua đối với quá trình cập nhật trạng thái thích ứng và được ghi nhận để chẩn đoán. Bộ lập lịch cũng ghi nhận thời gian giữa các lần nhận kết quả cho cơ chế hiệu chỉnh chi phí. Khi yêu cầu kết thúc, trạng thái của bộ điều khiển và dữ liệu nguồn gốc liên quan được giải phóng.
+
+Trước khi bật chế độ thích ứng, tầng tích hợp đối chiếu mã băm SHA-256 của các tệp nguồn vLLM liên quan với danh sách của phiên bản hỗ trợ và từ chối khởi chạy nếu không khớp. Kiểm tra này phát hiện sai khác tại các điểm tích hợp, không thay thế kiểm thử trên GPU. Sổ ghi nguồn gốc duy trì trạng thái trong bộ nhớ; nhật ký bước được ghi gọn và đệm theo lô. Các sự kiện chi tiết của lượt nháp chỉ được ghi ra tệp khi bật chế độ chẩn đoán để hạn chế chi phí vào ra trên ổ đĩa mạng.
+
+Trong đợt thực nghiệm cuối, làn thích ứng được khởi chạy với đầu nháp EAGLE-3.1 qua phương pháp \texttt{eagle3}, trần ngân sách bằng 4, bộ lập lịch tuỳ biến và bộ thực thi quan sát. Theo thiết kế đối chứng ở Mục~\ref{sec:lan-doi-chung}, cả ba làn dùng chung các tuỳ chọn thực thi: không dùng CUDA graph, lập lịch bất đồng bộ, tắt biên dịch đồ thị và tắt prefix caching.
 
 %=====================================================================
 \section{Công cụ dòng lệnh FlexSDS}
 \label{sec:ht-cli}
 
-Toàn bộ hệ thống được đóng gói thành gói Python \texttt{flexsds}, cài bằng \texttt{pip} và cung cấp lệnh \texttt{flexsds}. Khi được gọi không kèm tham số, công cụ hiển thị màn hình giới thiệu và một trình hướng dẫn hỏi--đáp từng bước; khi được gọi với một lệnh con, nó chạy không tương tác để dùng được trong các kịch bản tự động. Bảng~\ref{tab:cli} liệt kê các lệnh con.
+\noindent\begin{minipage}{\linewidth}
+FlexSDS được đóng gói thành gói Python \texttt{flexsds}, cài đặt bằng \texttt{pip} và cung cấp công cụ dòng lệnh cùng tên. Khi khởi chạy không kèm tham số, công cụ hiển thị trình hướng dẫn tương tác. Các lệnh con cho phép thực hiện trực tiếp từng chức năng và tích hợp vào kịch bản tự động, như trình bày trong Bảng~\ref{tab:cli}.
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{Các lệnh con của công cụ \texttt{flexsds}}
 \label{tab:cli}
@@ -146,91 +194,112 @@ Toàn bộ hệ thống được đóng gói thành gói Python \texttt{flexsds}
 \texttt{detect} & Nhận diện GPU, kiến trúc tính toán, VRAM và phiên bản phần mềm \\
 \texttt{inspect} & Xác định phương pháp suy đoán (EAGLE và phiên bản) từ các tệp của mô hình nháp \\
 \texttt{profile} & Tra cứu hồ sơ chi phí của GPU; hiệu chuẩn GPU mới trên máy cục bộ hoặc trên Modal \\
-\texttt{serve}, \texttt{stop} & Kiểm tra tương thích, kiểm tra hiệu chuẩn rồi khởi chạy máy chủ ở chế độ giải mã thường, ngân sách cố định hoặc thích ứng; dừng máy chủ cục bộ \\
+\texttt{serve}, \texttt{stop} & Kiểm tra cấu hình, kiểm tra hồ sơ chi phí của GPU, khởi chạy máy chủ và dừng máy chủ cục bộ \\
 \texttt{benchmark} & Lập kế hoạch, chạy, theo dõi, kiểm định, tổng hợp và dừng chiến dịch đo nhiều GPU \\
 \texttt{chat}, \texttt{monitor} & Trò chuyện thử với máy chủ; theo dõi nhật ký vận hành \\
 \texttt{auth}, \texttt{clear} & Quản lý thông tin xác thực của Modal và Hugging Face, lưu bên ngoài mã nguồn \\
 \bottomrule
 \end{tabularx}
 \end{table}
+\end{minipage}\par
 
-Lệnh \texttt{serve} là luồng chính và được minh hoạ ở Hình~\ref{fig:luong-serve}. Trước hết, công cụ đọc cấu hình của mô hình đích và mô hình nháp để xác định phương pháp suy đoán. Công cụ chỉ chấp nhận họ đầu nháp EAGLE và từ chối các phương pháp chưa hỗ trợ. Nó cũng kiểm tra tính tương thích, gồm cả việc ánh xạ bộ từ vựng nháp 16\,000 token sang bộ từ vựng của mô hình đích. Tiếp theo, công cụ ước lượng VRAM cần thiết và dừng lại nếu có nguy cơ tràn bộ nhớ, trừ khi người vận hành chủ động chấp nhận rủi ro. Sau đó là bước kiểm tra hiệu chuẩn: mọi endpoint, dù ở chế độ thích ứng, ngân sách cố định hay giải mã thường, đều chỉ được tạo khi GPU đích đã có hồ sơ chi phí đo hợp lệ cho đúng loại thiết bị và đúng cặp mô hình; nếu chưa có, công cụ dừng và hướng dẫn chạy lệnh hiệu chuẩn. Quy tắc này bảo đảm mọi endpoint do FlexSDS tạo ra đều chạy trên phần cứng đã được đo chi phí thật, nên hệ thống không bao giờ phải đoán chi phí, và các làn trên cùng một GPU luôn so sánh được với nhau. Cuối cùng, sau khi khởi chạy cục bộ hoặc triển khai lên Modal, công cụ chỉ báo ``Inference verified'' khi máy chủ đã trả lời ở điểm kiểm tra sức khoẻ, liệt kê được mô hình và sinh thành công một câu trả lời thử, vì một địa chỉ vừa được tạo chưa chứng minh rằng mô hình đã sẵn sàng phục vụ.
+Lệnh \texttt{serve} là luồng triển khai chính. Công cụ đọc cấu hình mô hình đích và đầu nháp để nhận diện phương pháp suy đoán và kiểm tra tính tương thích, bao gồm tokenizer và ánh xạ bộ từ vựng. VRAM cần thiết được ước lượng theo trọng số, độ dài ngữ cảnh và giới hạn số chuỗi đồng thời. Nếu vượt ngân sách bộ nhớ, người vận hành cần giảm giới hạn hoặc chủ động chấp nhận rủi ro. Kết quả ước lượng không bảo đảm quá trình phục vụ tránh được mọi trường hợp tràn bộ nhớ.
 
-\begin{figure}[htbp]
+Ở mọi chế độ phục vụ, công cụ tra cứu hồ sơ chi phí cho GPU và cặp mô hình tương ứng. Nếu thiếu hồ sơ, công cụ dừng trước khi khởi chạy máy chủ và hướng dẫn hiệu chuẩn; làn ngân sách cố định và làn giải mã thường cũng chỉ được phục vụ trên GPU đã hiệu chuẩn. Làn giải mã thường không dùng đầu nháp. Sau khi triển khai, công cụ kiểm tra sức khoẻ máy chủ, lấy danh sách mô hình và gửi một yêu cầu sinh thử. Trạng thái ``Inference verified'' chỉ được báo sau khi các bước này thành công.
+
+\noindent\begin{minipage}{\linewidth}
+Hình~\ref{fig:luong-serve} minh hoạ các bước khi phục vụ có đầu nháp.
+
+\begin{figure}[H]
 \centering
 \begin{tikzpicture}[
-  font=\footnotesize, node distance=5mm, >={Stealth},
+  font=\footnotesize, node distance=3mm, >={Stealth},
   act/.style={draw, rounded corners=6pt, fill=blue!8, minimum width=46mm, minimum height=7mm, align=center},
-  dec/.style={draw, diamond, aspect=2.6, fill=yellow!15, inner sep=1pt, align=center},
+  dec/.style={draw, diamond, aspect=3.0, fill=yellow!15, inner sep=1pt, align=center},
   stop/.style={draw, rounded corners=6pt, fill=red!10, minimum width=30mm, minimum height=7mm, align=center},
 ]
-  \node[act] (a1) {Đọc cấu hình mô hình đích và mô hình nháp};
-  \node[act, below=of a1] (a2) {Xác định phương pháp suy đoán,\\kiểm tra từ vựng và tokenizer};
+  \node[act] (a1) {Chọn chế độ và cấu hình mô hình};
+  \node[act, below=of a1] (a2) {Kiểm tra tương thích mô hình\\và tokenizer khi có đầu nháp};
   \node[dec, below=of a2] (d1) {Ước lượng VRAM\\đủ?};
-  \node[dec, below=6mm of d1] (d2) {GPU đã có hồ sơ\\chi phí đo?};
-  \node[act, below=6mm of d2] (a3) {Khởi chạy vLLM (cục bộ)\\hoặc triển khai lên Modal};
-  \node[dec, below=6mm of a3] (d3) {Kiểm tra sức khoẻ,\\danh sách mô hình,\\sinh thử thành công?};
-  \node[act, below=6mm of d3, fill=green!12] (a4) {Báo ``Inference verified''\\và in địa chỉ API};
+  \node[dec, below=4mm of d1] (d2) {GPU có hồ sơ\\chi phí hợp lệ?};
+  \node[act, below=4mm of d2] (a3) {Khởi chạy vLLM (cục bộ)\\hoặc triển khai lên Modal};
+  \node[dec, below=4mm of a3] (d3) {Kiểm tra sức khoẻ,\\danh sách mô hình,\\sinh thử thành công?};
+  \node[act, below=4mm of d3, fill=green!12] (a4) {Báo ``Inference verified''\\và in địa chỉ API};
   \node[stop, right=14mm of d1] (s1) {Dừng, trừ khi người\\vận hành chấp nhận rủi ro};
   \node[stop, right=14mm of d2] (s2) {Dừng, hướng dẫn\\hiệu chuẩn GPU};
   \node[stop, right=14mm of d3] (s3) {Báo lỗi sẵn sàng};
-  \draw[->] (a1) -- (a2); \draw[->] (a2) -- (d1);
-  \draw[->] (d1) -- node[right] {có} (d2); \draw[->] (d2) -- node[right] {có} (a3);
-  \draw[->] (a3) -- (d3); \draw[->] (d3) -- node[right] {có} (a4);
+  \draw[->] (a1) -- (a2);
+  \draw[->] (a2) -- (d1);
+  \draw[->] (d1) -- node[right] {có} (d2);
+  \draw[->] (d2) -- node[right] {có} (a3);
+  \draw[->] (a3) -- (d3);
+  \draw[->] (d3) -- node[right] {có} (a4);
   \draw[->] (d1) -- node[above] {không} (s1);
   \draw[->] (d2) -- node[above] {không} (s2);
   \draw[->] (d3) -- node[above] {không} (s3);
 \end{tikzpicture}
-\caption{Luồng xử lý của lệnh \texttt{flexsds serve}; bước kiểm tra hồ sơ chi phí áp dụng cho mọi chế độ phục vụ}
+\caption{Luồng xử lý khái quát khi phục vụ có đầu nháp bằng \texttt{flexsds serve}}
 \label{fig:luong-serve}
 \end{figure}
+\end{minipage}\par
 
-Khi triển khai lên Modal, công cụ dựng một ảnh container chứa vLLM 0.30.0 cùng mã của tầng điều khiển và tầng tích hợp, lưu trọng số mô hình trên ổ đĩa bền của nền tảng theo phiên bản đã ghim, và tạo một endpoint HTTPS. Có hai chế độ triển khai: chế độ phát triển giữ máy chủ chạy cùng phiên dòng lệnh, và chế độ triển khai bền giữ endpoint cố định. Trong cả hai trường hợp, GPU tự được giải phóng khi không có tải (mặc định sau 300 giây, chỉnh được từ 2 đến 3\,600 giây) và được cấp lại khi có yêu cầu mới. GPU được chọn từ một danh mục tập trung gồm NVIDIA T4, A10, L40S và A100 80~GB; với mỗi loại, danh mục khai báo dung lượng VRAM, ngân sách VRAM dùng cho bước kiểm tra trước khi cấp GPU, thế hệ kiến trúc và giá tham chiếu theo giây và theo giờ, và trình hướng dẫn hiển thị các thông tin này để người vận hành cân nhắc chi phí trước khi chọn. Với T4, thế hệ Turing không hỗ trợ kiểu số bfloat16 và kernel lượng tử hoá Marlin, nên công cụ tự chuyển sang kiểu số half và kernel AWQ thông thường. Sau khi triển khai, công cụ có thể xuất cấu hình API dạng JSON để các ứng dụng khác, như web console, nhận diện endpoint.
+Khi triển khai lên Modal, công cụ dựng ảnh container chứa vLLM 0.30.0 cùng mã của tầng điều khiển và tầng tích hợp, lưu trọng số theo phiên bản trên ổ đĩa bền và cung cấp endpoint HTTPS. Chế độ phát triển gắn với phiên dòng lệnh đang chạy, còn chế độ triển khai bền giữ địa chỉ endpoint cố định. FlexSDS đặt thời gian chờ trước khi Modal thu hồi container GPU không hoạt động mặc định là 300 giây. Người vận hành có thể điều chỉnh giá trị này từ 2 đến 3\,600 giây qua tham số \texttt{-{}-scaledown-window} của FlexSDS. Endpoint còn hoạt động có thể khởi động lại container khi nhận yêu cầu mới.
+
+GPU được chọn từ danh mục tập trung gồm NVIDIA T4, A10, L40S và A100 80~GB. Danh mục lưu dung lượng VRAM, ngân sách VRAM dùng để kiểm tra cấu hình, kiến trúc phần cứng và mức giá tham chiếu. Trình hướng dẫn hiển thị các thông tin này để người vận hành cân nhắc bộ nhớ và chi phí trước khi thuê GPU. Với T4, cấu hình phục vụ của đồ án sử dụng kiểu số half và kernel AWQ thông thường thay cho bfloat16 và AWQ Marlin. Sau khi triển khai, công cụ có thể xuất cấu hình API dưới dạng JSON để ứng dụng client, chẳng hạn web console, nhận diện và kết nối với endpoint.
 
 %=====================================================================
 \section{Hiện thực quy trình hoá đơn}
 \label{sec:ht-pipeline}
 
-\textbf{Dữ liệu.} Dữ liệu đầu vào là ảnh hoá đơn bán lẻ tiếng Việt của bộ dữ liệu MC-OCR~\cite{vu2021mcocr}. Workload W1 dùng 30 hoá đơn của tập phát triển; văn bản của mỗi hoá đơn được nhận dạng bằng một thư viện OCR rồi chuẩn hoá về dạng không dấu. Nhãn gốc của bộ dữ liệu (tên người bán, địa chỉ, thời gian, tổng tiền) chỉ được giữ riêng để chấm điểm và không bao giờ được đưa vào prompt.
+Quy trình hoá đơn được hiện thực trên dữ liệu ảnh hoá đơn bán lẻ tiếng Việt của bộ dữ liệu MC-OCR~\cite{vu2021mcocr}. Workload W1 sử dụng 30 hoá đơn thuộc tập phát triển. Văn bản của mỗi hoá đơn được nhận dạng bằng OCR và chuẩn hoá về dạng không dấu trước khi đưa vào mô hình. Nhãn gốc về tên người bán, địa chỉ, thời gian và tổng tiền được lưu riêng để chấm điểm, không đưa vào prompt của mô hình.
 
-\textbf{Nút 1 -- trích xuất.} Nút 1 gửi văn bản hoá đơn tới máy chủ cùng một chỉ dẫn hệ thống cố định và yêu cầu kết quả ở chế độ JSON. Đầu ra được kiểm tra theo lược đồ trích xuất hoá đơn của hệ thống, gồm thông tin người bán, thời điểm lập, các dòng hàng, thuế, tổng tiền và bằng chứng trích xuất cho từng trường; lược đồ còn ràng buộc nghiệp vụ, chẳng hạn mỗi bằng chứng phải là một đoạn có thật trong văn bản nguồn. Kết quả hợp lệ được nạp vào cơ sở dữ liệu SQLite, trong đó mỗi hoá đơn được ghi kèm làn phục vụ và độ trễ.
+Ở nút đầu tiên, văn bản hoá đơn được gửi tới máy chủ cùng chỉ dẫn hệ thống cố định, yêu cầu đầu ra ở dạng JSON. Hệ thống kiểm tra dữ liệu trả về theo lược đồ trích xuất hoá đơn, gồm thông tin người bán, thời điểm lập, các dòng hàng, thuế, tổng tiền và bằng chứng trích xuất cho từng trường. Ngoài kiểm tra cấu trúc, hệ thống áp dụng các ràng buộc nghiệp vụ, chẳng hạn đối chiếu bằng chứng với đoạn văn bản nguồn. Kết quả hợp lệ được nạp vào cơ sở dữ liệu SQLite, trong đó các lần trích xuất được ghi kèm làn phục vụ và độ trễ. Dữ liệu này cung cấp đầu vào có cấu trúc cho các truy vấn ở nút tiếp theo.
 
-\textbf{Nút 2 -- Text-to-SQL.} Nút 2 nhận một câu hỏi nghiệp vụ bằng tiếng Việt và sinh câu SQL. Mọi câu SQL do mô hình sinh phải qua một lớp kiểm tra chỉ đọc: chỉ một câu truy vấn đọc dữ liệu, chỉ được truy vấn ba view dữ liệu hoá đơn, dòng hàng và thuế, không được truy cập bảng gốc hay thực hiện lệnh ghi. Câu hợp lệ được chạy trên một kết nối chỉ đọc với giới hạn 5 giây và 200 dòng. Câu không hợp lệ chỉ được ghi trạng thái và quy trình đi tiếp; mô hình không được gọi lại để sửa, nhờ đó số yêu cầu gửi tới máy chủ bằng nhau giữa các làn.
+Nút 2 nhận câu hỏi nghiệp vụ bằng tiếng Việt và sinh câu SQL. Trước khi thực thi, câu SQL phải qua lớp kiểm tra chỉ đọc: mỗi đầu ra chỉ chứa một câu truy vấn đọc dữ liệu và chỉ được tham chiếu ba view về hoá đơn, dòng hàng và thuế, không trực tiếp truy cập bảng gốc hay thực hiện lệnh ghi. Câu truy vấn hợp lệ được chạy trên kết nối SQLite chỉ đọc, với giới hạn thời gian 5 giây và tối đa 200 dòng kết quả. Khi câu SQL không hợp lệ, hệ thống ghi trạng thái lỗi và chuyển sang câu hỏi tiếp theo thay vì gửi lại yêu cầu sửa SQL. Quy tắc này giúp duy trì cùng số lượng lời gọi mô hình giữa các làn trong quy trình đo.
 
-\textbf{Nút 3 -- báo cáo.} Nút 3 nhận các câu hỏi, câu SQL, trạng thái và tối đa 20 dòng kết quả của từng câu, rồi viết báo cáo phân tích bằng tiếng Việt và chỉ được dùng những con số có trong bảng kết quả. Cả ba nút dùng nhiệt độ 0 và hạt giống ngẫu nhiên cố định. Nút 2 và Nút 3 dùng nguyên văn chỉ dẫn hệ thống đã đóng băng của workload W2 và W3, để mỗi nút của quy trình khớp với workload tương ứng của bộ đo.
+Nút 3 nhận câu hỏi, câu SQL, trạng thái thực thi và tối đa 20 dòng kết quả của mỗi câu để tạo báo cáo phân tích bằng tiếng Việt. Chỉ dẫn yêu cầu mô hình sử dụng các con số có trong dữ liệu truy vấn. Ba nút đều dùng \texttt{temperature=0} và hạt giống ngẫu nhiên cố định. Nút 2 và Nút 3 dùng chỉ dẫn hệ thống đã đóng băng của W2 và W3, tương ứng với hai workload của bộ đo.
 
 %=====================================================================
 \section{Hiện thực bộ đo và tổng hợp kết quả}
 \label{sec:ht-bo-do}
 
-\textbf{Workload đóng băng.} Mỗi workload là một gói gồm tệp yêu cầu, chỉ dẫn hệ thống và bảng kê có mã băm của từng tệp. Gói không được sửa sau khi đóng băng; mọi thay đổi đều tạo ra một phiên bản mới. Phiên bản cuối của các workload được mô tả ở Bảng~\ref{tab:workload}, Chương~\ref{chap:thu-nghiem}.
+Mỗi workload dùng trong thực nghiệm được đóng gói cùng tệp yêu cầu, chỉ dẫn hệ thống và bảng kê mã băm các tệp. Sau khi đóng băng, gói được giữ nguyên trong suốt chiến dịch đo; mọi thay đổi về dữ liệu hoặc prompt cần tạo một phiên bản khác. Bảng~\ref{tab:workload} trình bày các workload được dùng trong đợt đo cuối.
 
-\textbf{Bộ đo.} Bộ đo gửi yêu cầu tới máy chủ với một mức đồng thời cố định, tức số yêu cầu được gửi cùng lúc, chọn trong các mức 1, 2, 4, 8, 16 và 32. Mỗi lần lặp đo gửi 32 yêu cầu, sau một đợt khởi động bị loại khỏi kết quả. Với mỗi yêu cầu, bộ đo ghi thời gian tới token đầu tiên, độ trễ đầu--cuối, số token đầu vào và đầu ra, nội dung văn bản sinh ra và các bộ đếm giải mã suy đoán của engine theo một lược đồ nhật ký đã đóng băng. Trước khi đo, bộ đo kiểm tra GPU và phiên bản phần mềm khớp với thông tin môi trường của chiến dịch và dừng ngay nếu có sai khác. Khi máy chủ chạy trên Modal, bộ đo chạy bên trong cùng container với máy chủ và gọi máy chủ qua địa chỉ nội bộ để loại nhiễu mạng; thông tin môi trường do tiến trình máy chủ ghi lúc khởi động, và VRAM được lấy mẫu mỗi 0,25 giây rồi ghép vào từng lần đo theo cửa sổ thời gian.
+Bộ đo gửi yêu cầu theo mức đồng thời đã cấu hình, gồm 1, 2, 4, 8, 16 và 32 ở chế độ đầy đủ. Mức đồng thời giới hạn số yêu cầu đang được xử lý ở phía client, không trực tiếp xác định kích thước batch trong engine. Mỗi ô đo ứng với một GPU, làn, workload và mức đồng thời. Trong đợt đo cuối ở chế độ nhanh, mỗi ô gồm 3 yêu cầu làm nóng không tính vào kết quả và 5 lần lặp, mỗi lần 32 yêu cầu. Với W1, bộ đo lấy mẫu tuần hoàn từ 30 hoá đơn gốc, nên mỗi lần lặp có hai lượt sử dụng lại mẫu và không bổ sung hoá đơn mới. Bộ đo lưu các mốc thời gian, số token đầu vào và đầu ra, văn bản sinh được, trạng thái và bộ đếm giải mã suy đoán của engine. Yêu cầu lỗi và chỉ số thiếu được ghi nhận để kiểm định.
 
-\textbf{Tổng hợp.} Bộ tổng hợp tính mỗi ô, tức một tổ hợp của làn, workload và mức đồng thời, từ các lần lặp: TTFT và TPOT lấy trung vị và phân vị 95; thông lượng được tính cho từng lần lặp bằng tổng token đầu ra chia thời gian của lần lặp rồi lấy trung vị; tỉ lệ chấp nhận và số token mỗi bước tính theo~\eqref{eq:alpha-tau}; hệ số tăng tốc tính theo~\eqref{eq:speedup-do} bằng cách ghép với ô giải mã thường cùng GPU, cùng workload và cùng mức đồng thời. Ô có biên độ TPOT giữa các lần lặp vượt 15\% trung vị được gắn cờ biến thiên. Mỗi dòng kết quả mang theo phiên bản mã nguồn và mã băm của dữ liệu thô để có thể truy ngược.
+Trên Modal, bộ đo chạy trong cùng container với máy chủ và kết nối qua địa chỉ nội bộ nhằm giảm ảnh hưởng của mạng bên ngoài. GPU thực tế và phiên bản phần mềm được ghi lại để đối chiếu với cấu hình chiến dịch. VRAM được lấy mẫu mỗi 0,25 giây và ghép vào lần đo theo cửa sổ thời gian. Phản hồi từ máy chủ được truyền qua cơ chế SSE. Tương tự bộ đo của vLLM, FlexSDS xác định TTFT từ thời điểm gửi yêu cầu đến khi nhận sự kiện đầu tiên có danh sách \texttt{choices} không rỗng. Độ trễ toàn trình được tính đến sự kiện dữ liệu cuối cùng, bao gồm sự kiện thống kê số token đầu ra. TPOT được tính từ hai mốc thời gian này và số token đầu ra do máy chủ báo cáo. Do một sự kiện có thể mang nhiều token trong giải mã suy đoán, khoảng thời gian giữa các sự kiện không đồng nhất với độ trễ giữa từng token.
 
-\textbf{Chiến dịch đo nhiều GPU.} Lệnh \texttt{flexsds benchmark} tự động hoá trọn một chiến dịch đo: ba workload nhân ba làn nhân các mức đồng thời, ở chế độ đầy đủ với sáu mức hoặc chế độ nhanh với ba mức 1, 8 và 32. Mỗi GPU dùng một container duy nhất, trong đó các làn được khởi chạy lần lượt với cùng các tuỳ chọn thực thi; container kiểm tra tên GPU thực tế và ghi lại môi trường trước khi đo. Một chiến dịch có thể chỉ gồm một số hàng, tức một số cặp workload và mức đồng thời, nhờ đó các phép đo dài được chia thành nhiều chiến dịch ngắn chạy song song mà ba làn của mỗi hàng vẫn ở trên cùng một card. Làn thích ứng chỉ chạy khi có hồ sơ chi phí khớp đúng loại GPU; nếu thiếu, lệnh dừng trước khi thuê GPU. Chiến dịch được ghi theo từng lần thử của từng ô, có thể tiếp tục sau gián đoạn, và lệnh dừng chỉ huỷ đúng chiến dịch được chỉ định. Khi tổng hợp, bộ kiểm định từ chối mọi bản ghi có số token được chấp nhận lớn hơn số token nháp, trừ một trường hợp đã được truy nguyên là lỗi đếm của vLLM 0.30 khi dùng ràng buộc JSON: token nháp nằm sau token kết thúc bị đếm là được chấp nhận trước khi đầu ra bị cắt. Các bản ghi thuộc trường hợp này bị loại khỏi tỉ lệ chấp nhận và số token mỗi bước, không ảnh hưởng tới TPOT, và được liệt kê trong báo cáo của chiến dịch.
+Bộ tổng hợp trước hết tính các chỉ số theo từng lần lặp, sau đó tổng hợp ở cấp ô đo. TTFT và TPOT được mô tả bằng trung vị và phân vị 95; thông lượng của mỗi lần lặp được tính bằng tổng số token đầu ra chia cho thời gian của lần lặp rồi lấy trung vị giữa các lần lặp. Tỉ lệ chấp nhận và số token trung bình mỗi bước được tính từ các bộ đếm của engine theo~\eqref{eq:alpha-tau}. Hệ số tăng tốc được xác định theo~\eqref{eq:speedup-do} bằng cách ghép ô đo với ô giải mã thường ở cùng GPU, workload và mức đồng thời. Khi biên độ TPOT trung vị giữa các lần lặp vượt quá 15\% trung vị của ô, kết quả được gắn cờ biến thiên. Phiên bản mã nguồn và mã băm của dữ liệu được lưu để hỗ trợ việc truy ngược các kết quả tổng hợp.
 
-\textbf{Kiểm tra tính bảo toàn đầu ra.} Vì bộ đo lưu nguyên văn đầu ra của từng yêu cầu, tính bảo toàn đầu ra được kiểm tra trực tiếp trên dữ liệu của chiến dịch: ở mức đồng thời 1 và nhiệt độ 0, đầu ra của từng prompt trên làn suy đoán được so nguyên văn với đầu ra của cùng prompt trên làn giải mã thường, chạy trên cùng card. Vì mỗi prompt được gửi nhiều lần trong một hàng, cùng dữ liệu này cho biết mỗi làn có lặp lại đúng đầu ra của chính nó hay không, tức có tất định hay không.
+Lệnh \texttt{flexsds benchmark} tự động hoá chiến dịch nhiều GPU, mỗi GPU có ba làn, ba workload và sáu mức đồng thời ở chế độ đầy đủ hoặc ba mức 1, 8 và 32 ở chế độ nhanh. Các làn trong một chiến dịch chạy lần lượt trong cùng container. Hệ thống hỗ trợ chia các hàng (cặp workload và mức đồng thời) thành những chiến dịch riêng để chạy song song, giữ ba làn của mỗi hàng trên cùng một card vật lý. Làn thích ứng cần hồ sơ chi phí đúng GPU trước khi đo. Dữ liệu được lưu theo từng lần thử của ô, cho phép tiếp tục sau gián đoạn hoặc đo lại ô thất bại; thao tác dừng chỉ áp dụng cho chiến dịch được chỉ định.
+
+Khi kiểm định bộ đếm giải mã suy đoán, bộ tổng hợp kiểm tra số token được chấp nhận không vượt số token nháp. Một ngoại lệ được xử lý riêng liên quan đến lỗi đếm của vLLM 0.30.0 khi dùng ràng buộc JSON, trong đó token sau điểm dừng có thể được tính vào số token chấp nhận trước khi đầu ra bị cắt. Chỉ các bản ghi thoả điều kiện nhận diện lỗi này mới được xử lý theo ngoại lệ. Các bản ghi tương ứng không được dùng để tính tỉ lệ chấp nhận và số token trung bình mỗi bước, nhưng vẫn được giữ cho các chỉ số thời gian nếu dữ liệu đo hợp lệ. Trường hợp loại trừ được ghi trong báo cáo chiến dịch.
+
+Do bộ đo lưu nguyên văn đầu ra của từng yêu cầu, nhóm sử dụng dữ liệu ở mức đồng thời 1 và \texttt{temperature=0} để so sánh văn bản giữa các làn. Trong đợt đo cuối, phép so khớp sử dụng đầu ra ở lần lặp đo đầu tiên của từng hàng, ghép các kết quả có cùng prompt với làn giải mã thường trên cùng card. Dữ liệu từ các lần lặp cũng cho phép khảo sát khả năng lặp lại đầu ra trong từng làn. Phép so nguyên văn không thay thế phép so chuỗi token ID và không chứng minh tính bảo toàn phân phối của thuật toán lấy mẫu. Kết quả được trình bày riêng trong Chương~\ref{chap:thu-nghiem}.
 
 %=====================================================================
 \section{Web console minh hoạ}
 \label{sec:ht-web}
 
-Để hội đồng và người dùng có thể quan sát trực tiếp hệ thống, nhóm xây dựng một web console so sánh các endpoint phục vụ trên chính quy trình hoá đơn. Console gồm bốn tầng: giao diện Next.js triển khai trên Vercel; backend FastAPI trên Render điều phối OCR, gọi các endpoint, kiểm tra kết quả và ghi cơ sở dữ liệu; PostgreSQL và kho lưu trữ ảnh trên Supabase; và tầng tính toán trên Modal gồm dịch vụ OCR (tách dòng bằng PaddleOCR, nhận dạng bằng VietOCR) cùng các endpoint vLLM. Console không có endpoint dựng sẵn và không tự bật tắt GPU: người dùng dán địa chỉ API do \texttt{flexsds serve} in ra, chọn một endpoint làm mốc, và mọi kết quả được hiển thị cạnh mốc đó.
+Web console minh hoạ hoạt động của FlexSDS trên quy trình hoá đơn. Giao diện Next.js trên Vercel kết nối tới backend FastAPI trên Render, chịu trách nhiệm điều phối OCR, gọi các endpoint, kiểm tra đầu ra và ghi cơ sở dữ liệu PostgreSQL trên Supabase. Ảnh hoá đơn cũng được lưu trên Supabase. Tầng tính toán trên Modal gồm dịch vụ OCR dùng PaddleOCR để tách dòng, VietOCR để nhận dạng và các endpoint vLLM. Console không cấp phát GPU trực tiếp; người dùng nhập địa chỉ API do \texttt{flexsds serve} cung cấp và chọn một endpoint làm mốc so sánh.
 
-Console có năm trang. Trang Nút 1 nhận ảnh hoá đơn, chạy OCR rồi chạy Nút 1 song song trên các endpoint đã chọn, hiển thị bảng so sánh từng trường với mốc và hệ số tốc độ theo TPOT. Trang Nút 2 chuyển câu hỏi tiếng Việt thành SQL, kiểm tra SQL bằng một bộ phân tích cú pháp (chỉ đọc, chỉ trên các view cho phép) và chạy bằng một vai trò cơ sở dữ liệu chỉ đọc; câu trả lời được hiển thị nguyên văn, kèm cảnh báo khi có con số không xuất hiện trong kết quả truy vấn. Trang Nút 3 lấy số liệu bằng các truy vấn cố định, để mô hình chọn biểu đồ và viết báo cáo, rồi đối chiếu mọi con số trong báo cáo với bảng số liệu. Trang ``Đo và so sánh'' chạy các gói workload đóng băng trên nhiều endpoint và hiển thị kèm số liệu chính thức của chiến dịch đo, để người xem phân biệt số đo trực tiếp (có nhiễu) với số chính thức. Trang Endpoint quản lý danh sách endpoint, chặn địa chỉ mạng nội bộ và phân biệt trạng thái ``đang khởi động GPU'' (máy chủ trả mã HTTP 503 trong lúc Modal cấp GPU) với trạng thái ``đã dừng''.
+Giao diện được tổ chức thành năm trang. Trang Nút 1 nhận ảnh hoá đơn, thực hiện OCR rồi gửi văn bản tới các endpoint đã chọn. Kết quả trích xuất được hiển thị theo từng trường dữ liệu hoặc dưới dạng JSON của từng endpoint. Ba trang Nút 1, Nút 2 và Nút 3 cùng kết thúc bằng một bảng so sánh với endpoint đối chiếu, gồm mức trùng khớp của kết quả và hệ số tốc độ tính từ TPOT. Trang Nút 2 chuyển câu hỏi tiếng Việt thành SQL, kiểm tra câu truy vấn bằng bộ phân tích cú pháp và thực thi bằng vai trò cơ sở dữ liệu chỉ đọc trên các view được phép. Câu trả lời được hiển thị cùng cảnh báo nếu phát hiện con số không có trong kết quả truy vấn. Trang Nút 3 sử dụng số liệu từ các truy vấn cố định để mô hình chọn cách biểu diễn và viết báo cáo phân tích, sau đó đối chiếu số liệu trong báo cáo với dữ liệu nguồn. Các bảng số liệu gốc của phạm vi hoá đơn đã chọn có thể được xem mà không cần gọi mô hình.
 
-Về bảo mật, mọi API trừ trang trạng thái đều yêu cầu khoá truy cập và có giới hạn tần suất theo địa chỉ IP; chính sách chia sẻ tài nguyên khác nguồn chỉ cho phép các tên miền đã khai báo; ảnh nằm trong kho riêng tư và chỉ xem được qua đường dẫn ký có thời hạn; và một bước kiểm tra tự động ngăn khoá bí mật của backend lọt vào mã giao diện. Trong giai đoạn bảo vệ, khoá truy cập được đặt sẵn khi dựng giao diện để hội đồng mở đường dẫn là dùng được ngay; nhóm chấp nhận điều này có chủ đích và sẽ đổi khoá sau buổi bảo vệ.
+Trang ``Đo hiệu năng'' gửi các gói workload đóng băng tới nhiều endpoint cùng lúc, ở các mức đồng thời 1, 8 và 32 trong chế độ nhanh hoặc 1, 2, 4, 8, 16 và 32 trong chế độ đầy đủ, như lệnh \texttt{flexsds benchmark}. Để một lần đo hoàn tất trong vài phút, mỗi mức gồm 8 yêu cầu, riêng mức 16 và 32 gồm 16 và 32 yêu cầu, sau 3 yêu cầu làm nóng của mỗi endpoint không được tính vào kết quả. Kết quả đo trực tiếp vì vậy chỉ có tính minh hoạ và được trình bày tách khỏi số đo chính thức của đợt thực nghiệm cuối trên T4, A10 và A100. Trang Endpoint quản lý địa chỉ phục vụ, kiểm tra trạng thái máy chủ và hạn chế địa chỉ mạng nội bộ. Mã HTTP 503 khi endpoint Modal khởi động nguội được xử lý như dấu hiệu GPU có thể đang được cấp phát, thay vì lập tức kết luận endpoint đã dừng.
+
+Backend sử dụng khoá truy cập demo và cơ chế giới hạn tần suất yêu cầu, ngoại trừ điểm kiểm tra trạng thái. Chính sách chia sẻ tài nguyên khác nguồn giới hạn các tên miền được cấu hình. Ảnh hoá đơn được lưu trong kho riêng tư và truy cập thông qua đường dẫn ký có thời hạn; mã giao diện được kiểm tra để tránh đưa thông tin xác thực của các dịch vụ backend vào bản dựng. Để thuận tiện cho buổi bảo vệ, cấu hình giao diện hỗ trợ đặt sẵn khoá demo khi dựng ứng dụng. Khoá này sẽ xuất hiện trong mã giao diện được phân phối tới trình duyệt, nên không được xem là một bí mật bảo vệ backend trong cấu hình đó. Việc đổi khoá sau buổi bảo vệ là một biện pháp vận hành dự kiến.
 
 %=====================================================================
 \section{Kiểm thử}
 \label{sec:kiem-thu}
 
-Nguyên tắc kiểm thử của hệ thống là mọi logic quyết định đều được kiểm thử trên CPU, còn các phần phụ thuộc GPU được kiểm tra bằng hợp đồng mã nguồn, tức so mã băm các tệp nguồn vLLM liên quan và phân tích cú pháp mã, cùng với các lần chạy trên GPU thật có lưu bằng chứng. Bộ kiểm thử tự động viết bằng pytest phủ các nhóm chức năng chính: bộ điều khiển và các ca biên của nó (trần ngân sách không khớp giữa bộ điều khiển và engine, ước lượng không xác định, bảng chi phí không đơn điệu, thiếu hồ sơ); bộ lập kế hoạch, bộ hiệu chỉnh chi phí và sổ ghi nguồn gốc; việc dựng, kiểm tra và tra cứu hồ sơ chi phí; quy tắc chỉ tạo endpoint trên GPU đã hiệu chuẩn cho cả ba chế độ phục vụ; các luồng của công cụ dòng lệnh và trình hướng dẫn; lược đồ hoá đơn và lớp kiểm tra SQL; và bộ đo cùng bộ tổng hợp. Web console có bộ kiểm thử API chạy trên PostgreSQL thật và bộ kiểm thử giao diện viết bằng Vitest. Trên phiên bản cuối của mã nguồn, toàn bộ bộ kiểm thử Python đạt \CanBoSung{số ca qua, số ca bỏ qua và 0 ca lỗi của lần chạy toàn bộ bộ kiểm thử trên phiên bản cuối}.
+Công tác kiểm thử được chia thành các nhóm tương ứng với phần logic độc lập và phần phụ thuộc môi trường thực thi. Bộ kiểm thử pytest trên CPU bao gồm các ca của bộ điều khiển, bộ lập kế hoạch, bộ hiệu chỉnh chi phí và sổ ghi nguồn gốc. Các ca biên được xét gồm trần ngân sách không khớp với cấu hình engine, ước lượng không xác định, hồ sơ chi phí thiếu hoặc không đơn điệu và phản hồi không xác định được nguồn gốc. Những phần khác được kiểm thử gồm việc dựng, kiểm tra và tra cứu hồ sơ, điều kiện bắt buộc có hồ sơ chi phí ở mọi chế độ phục vụ, các luồng của công cụ dòng lệnh, lược đồ hoá đơn, lớp kiểm tra SQL, bộ đo và bộ tổng hợp. Đối với tầng tích hợp, hệ thống còn kiểm tra hợp đồng mã nguồn của các tệp vLLM liên quan bằng mã băm và phân tích cấu trúc mã. Các kiểm tra này được kết hợp với các lần chạy tích hợp trên GPU thật để đánh giá hành vi thực thi.
 
-Ở mức tích hợp trên GPU thật, các chiến dịch đo ở Chương~\ref{chap:thu-nghiem} được chạy hoàn toàn bằng lệnh \texttt{flexsds benchmark}: công cụ tự triển khai máy chủ lên Modal, khởi chạy lần lượt ba làn, chạy bộ đo, thu bằng chứng, kiểm định và tổng hợp. Toàn bộ 81 ô đo của ba GPU đều qua bước kiểm định, nên mỗi chiến dịch đồng thời là một lần kiểm thử đầu--cuối của sản phẩm trên GPU thật.
+Web console có các ca kiểm thử API sử dụng PostgreSQL và bộ kiểm thử giao diện gồm 85 ca viết bằng Vitest, trong đó có ca đối chiếu từng số đo chính thức hiển thị trên web với kết quả tổng hợp của đợt đo. Một lần chạy bộ kiểm thử Python trên Windows với cơ sở dữ liệu PostgreSQL dùng cho kiểm thử được nhóm ghi nhận có 1\,953 ca qua, không có ca lỗi và 4 ca bỏ qua. Các ca bỏ qua được báo cáo là những ca phụ thuộc vào cơ chế nhóm tiến trình và terminal của hệ điều hành kiểu Unix. Bản sửa R6 cũng được kiểm thử tại commit \texttt{7728274}, với 2\,898 ca qua, 37 ca bỏ qua và 204 subtest qua theo kết quả ghi trong pull request số 78. Hai kết quả thuộc các lần kiểm thử khác nhau và không được cộng gộp.
 
+Ở mức tích hợp, đợt thực nghiệm cuối trong Chương~\ref{chap:thu-nghiem} được điều phối bằng lệnh \texttt{flexsds benchmark}. Công cụ triển khai các máy chủ lên Modal, khởi chạy lần lượt các làn, gửi workload, thu dữ liệu, kiểm định và tổng hợp. Cả 81 ô đo của đợt này được ghi nhận là hợp lệ theo bộ kiểm định chiến dịch. Các lần chạy cung cấp bằng chứng về hoạt động đầu--cuối của quy trình đo trong những cấu hình đã xét; kết quả kiểm thử và kiểm định không tự chứng minh sự trùng khớp đầu ra hoặc lợi ích tăng tốc.
+
+%=====================================================================
 \section{Kết chương}
 
-Chương này đã trình bày hiện thực phiên bản cuối của FlexSDS. Bộ điều khiển và mô hình chi phí không phụ thuộc vLLM và chỉ ra quyết định từ chi phí đo thật. Hồ sơ chi phí được lấy từ thời gian của chính các bước phục vụ, kèm bộ hiệu chỉnh trực tuyến cho các trường hợp bảng chưa phản ánh đúng. Tầng tích hợp kế thừa bộ lập lịch bất đồng bộ của vLLM 0.30.0, có cơ chế quy phản hồi về đúng nguồn và kiểm tra mã nguồn của engine trước khi bật chế độ thích ứng. Công cụ dòng lệnh đóng gói toàn bộ quy trình, từ kiểm tra tương thích, hiệu chuẩn GPU đến khởi chạy có xác minh, và chỉ tạo endpoint trên GPU đã hiệu chuẩn. Cùng với đầu nháp EAGLE-3.1 do nhóm huấn luyện, quy trình hoá đơn, bộ đo và web console, các thành phần này được dùng để đánh giá hệ thống ở Chương~\ref{chap:thu-nghiem}.
+FlexSDS duy trì trạng thái theo từng yêu cầu và sử dụng hồ sơ chi phí cùng cơ chế hiệu chỉnh trực tuyến để lựa chọn ngân sách chung cho batch. Tầng tích hợp đưa quyết định vào vLLM và đối khớp phản hồi trong lập lịch bất đồng bộ. Đầu nháp EAGLE-3.1, công cụ dòng lệnh, quy trình hoá đơn và web console hỗ trợ triển khai và sử dụng hệ thống. Bộ đo và bộ tổng hợp kết quả được dùng để đánh giá hiệu năng cùng các giới hạn của phương pháp ở Chương~\ref{chap:thu-nghiem}.
