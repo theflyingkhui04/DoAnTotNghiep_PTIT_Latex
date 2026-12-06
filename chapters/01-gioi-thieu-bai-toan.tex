@@ -3,7 +3,7 @@
 
 \section{Giới thiệu bài toán}
 
-Khi một ứng dụng dùng LLM để trả lời câu hỏi hoặc xử lý tài liệu, thời gian sinh câu trả lời ảnh hưởng trực tiếp đến thời gian chờ của người dùng. Với đơn vị tự triển khai mô hình, lượng yêu cầu thay đổi trong ngày trong khi phần cứng phục vụ có giới hạn. Một cấu hình chạy nhanh khi chỉ có một yêu cầu có thể cho kết quả khác khi nhiều người dùng gửi yêu cầu cùng lúc. Vì vậy, người vận hành cần biết cách điều chỉnh cấu hình sinh để duy trì tốc độ phục vụ khi tải thay đổi.
+Khi một ứng dụng dùng LLM để trả lời câu hỏi hoặc xử lý tài liệu, thời gian sinh câu trả lời ảnh hưởng trực tiếp đến thời gian chờ của người dùng. Người triển khai mô hình thường xuyên gặp lượng yêu cầu thay đổi trong ngày trong khi phần cứng phục vụ có giới hạn. Một cấu hình chạy nhanh khi và chỉ khi có một yêu cầu có thể cho kết quả khác khi nhiều người dùng gửi yêu cầu cùng lúc. Vì vậy, người vận hành cần biết cách điều chỉnh cấu hình sinh để duy trì tốc độ phục vụ khi tải thay đổi.
 
 Một cách rút ngắn thời gian sinh là dùng bộ nháp đoán trước một số token rồi để mô hình đích kiểm tra trong cùng một lượt. Khi nhiều token nháp được chấp nhận, mô hình có thể tạo ra nhiều token đầu ra sau lượt đó. Nếu chuỗi nháp bị bác bỏ ngay từ token đầu tiên, phần còn lại của chuỗi không được dùng, trong khi hệ thống vẫn mất thời gian tạo và kiểm tra chuỗi nháp. Do chi phí xử lý phụ thuộc vào GPU và số yêu cầu đang được xử lý, cùng một số token nháp có thể giúp sinh nhanh hơn ở điều kiện này và làm chậm ở điều kiện khác~\cite{leviathan2023speculative,liu2025turbospec}.
 
