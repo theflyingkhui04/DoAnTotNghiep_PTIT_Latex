@@ -635,12 +635,12 @@ Chất lượng đầu ra được đánh giá thông qua mức độ trùng kh�
 
 Các nghiên cứu đã khảo sát cải thiện hiệu quả giải mã suy đoán theo nhiều hướng, từ kiến trúc bộ nháp, cấu trúc cây đến lịch thực thi và phân bổ ngân sách xác thực. D-cut đã xem xét chi phí phụ thuộc môi trường thực thi khi lựa chọn ngân sách xác thực, nhưng hiệu quả của từng phương pháp còn phụ thuộc vào kiến trúc bộ nháp, mô hình đích, phần cứng và đặc điểm tải. Khi phục vụ LLM lượng tử hoá trên GPU có tài nguyên giới hạn, việc lựa chọn ngân sách cần xem xét đồng thời khả năng chấp nhận token, chi phí thực thi và nhu cầu bộ nhớ.
 
-Đồ án tập trung vào bài toán tích hợp và đánh giá cơ chế điều chỉnh ngân sách nháp theo hồ sơ chi phí phần cứng trong hệ thống FlexSDS. Hướng tiếp cận được cụ thể hoá thành ba mục tiêu tương ứng với các câu hỏi nghiên cứu đã nêu trong phần Mở đầu:
+Đồ án tập trung vào bài toán tích hợp và đánh giá cơ chế điều chỉnh ngân sách nháp theo hồ sơ chi phí phần cứng trong hệ thống FlexSDS. \textcolor{red}{Để trả lời hai câu hỏi nghiên cứu ở Mục~\ref{sec:cau-hoi-nghien-cuu-flexsds}, nhóm xây dựng hệ thống phục vụ và thực hiện các phép đo sau.}
 
 \begin{enumerate}
   \item Xây dựng hệ thống FlexSDS cung cấp API tương thích OpenAI, hỗ trợ kiểm tra khả năng tương thích phần cứng, đo hồ sơ chi phí và triển khai trên GPU serverless, đồng thời đánh giá thời gian khởi động và chi phí sử dụng GPU.
 
-  \item Đánh giá hiệu quả giải mã suy đoán trên các tác vụ trích xuất JSON, sinh truy vấn SQL và viết báo cáo trong quy trình xử lý hoá đơn tiếng Việt tại nhiều mức đồng thời, qua đó khảo sát ảnh hưởng của mức độ dễ dự đoán của nội dung đầu ra đến khả năng tăng tốc.
+  \item Đánh giá hiệu quả giải mã suy đoán trên các tác vụ trích xuất JSON, sinh truy vấn SQL và viết báo cáo \textcolor{red}{với nhiều mức đồng thời. Các phép đo đối chiếu ngân sách nháp cố định với giải mã thường.}
 
   \item Xây dựng và đánh giá bộ điều khiển thích ứng theo phần cứng, sử dụng hồ sơ chi phí, xác suất chấp nhận ước lượng, kích thước batch và trạng thái bộ nhớ để lựa chọn ngân sách nháp, đặc biệt nhằm hạn chế tình trạng tăng tốc âm khi tải cao.
 \end{enumerate}

@@ -6,4 +6,16 @@ Số token tối đa mà bộ nháp được phép đề xuất ở mỗi lượ
 
 Đồ án xây dựng FlexSDS để triển khai và đánh giá cách điều chỉnh số token nháp trong lúc phục vụ. Trước khi phục vụ, công cụ dòng lệnh kiểm tra cặp mô hình và ước lượng lượng bộ nhớ GPU cần dùng. Trước khi khởi chạy máy chủ, FlexSDS đo thời gian xử lý trên GPU ứng với từng số token nháp và số yêu cầu được xử lý cùng nhau. Trong lúc phục vụ, hệ thống kết hợp các số đo này với số token nháp đã được chấp nhận ở những bước trước để chọn một ngân sách nháp chung cho các yêu cầu đang được xử lý cùng nhau. Người vận hành có thể dùng cùng một quy trình để đo chi phí, khởi chạy và kiểm tra máy chủ trên các GPU được khảo sát. Nhóm đánh giá bộ điều khiển bằng cách đo thời gian sinh mỗi token và số token đầu ra tạo được mỗi giây ở ba chế độ giải mã thường, ngân sách cố định và ngân sách thích ứng.
 
-Ngoài phần Mở đầu và Kết luận, đồ án gồm năm chương. Chương~\ref{chap:tong-quan-bai-toan} phát biểu bài toán chọn ngân sách nháp, khảo sát các hướng giải quyết và nêu câu hỏi nghiên cứu. Chương~\ref{chap:tong-quan} trình bày cơ sở lý thuyết về suy luận LLM, giải mã suy đoán và các chỉ số đánh giá. Chương~\ref{chap:thiet-ke} và Chương~\ref{chap:trien-khai} trình bày thiết kế và hiện thực hệ thống. Chương~\ref{chap:thu-nghiem} trình bày phương pháp đo, kết quả và các giới hạn quan sát được trong thực nghiệm.
+{\color{red}
+Ngoài phần Mở đầu và Kết luận, đồ án gồm năm chương.
+
+Chương~\ref{chap:tong-quan-bai-toan} giới thiệu bài toán chọn số token nháp khi tải và phần cứng thay đổi, phân tích các hướng giải quyết cùng những hạn chế còn tồn tại và nêu hai câu hỏi nghiên cứu của đồ án.
+
+Chương~\ref{chap:tong-quan} trình bày cơ sở về suy luận LLM và giải mã suy đoán, quá trình phát triển của EAGLE, các hướng điều chỉnh ngân sách nháp và các chỉ số dùng để đánh giá.
+
+Chương~\ref{chap:thiet-ke} xác định yêu cầu và kiến trúc của FlexSDS, sau đó trình bày thiết kế hồ sơ chi phí phần cứng, bộ điều khiển ngân sách nháp, cơ chế tích hợp vào bộ lập lịch và bộ đo.
+
+Chương~\ref{chap:trien-khai} mô tả cách tổ chức mã nguồn, cài đặt và vận hành FlexSDS bằng dòng lệnh. Chương cũng trình bày cách hiện thực hồ sơ chi phí, bộ điều khiển và tầng tích hợp vLLM, cùng các ca kiểm thử chính.
+
+Chương~\ref{chap:thu-nghiem} trình bày thiết lập đo trên ba GPU và so sánh giải mã thường, ngân sách nháp cố định và ngân sách nháp thích ứng. Kết quả về thời gian sinh mỗi token và thông lượng được dùng để trả lời hai câu hỏi nghiên cứu và xác định phạm vi áp dụng của các nhận xét.
+\par}
