@@ -50,7 +50,7 @@ Dùng \texttt{benchmark} để chọn GPU, tải đo và mức đồng thời, s
 
 Phân tích ở Mục~\ref{subsec:phan-tich-tang-toc} cho thấy lợi ích của giải mã suy đoán phụ thuộc vào hai đại lượng thay đổi trong lúc chạy là xác suất chấp nhận của bộ nháp trên nội dung đang sinh và kích thước batch hiện tại, kết hợp với chi phí thực thi một bước trên GPU đang dùng ứng với từng độ dài nháp và kích thước batch. Bài toán của đồ án là chọn ngân sách nháp $K$ trong lúc phục vụ sao cho tốc độ sinh token kỳ vọng là lớn nhất, đồng thời không gây tràn bộ nhớ và bảo toàn phân phối đầu ra về lý thuyết.
 
-Gọi $\mathcal{K} = \{0, 1, \dots, K_{\max}\}$ là tập ngân sách sinh token của bộ nháp, trong đó $K=0$ tương ứng với việc tắt giải mã suy đoán. Tại bước lập lịch $t$, với kích thước batch $B_t$ và ước lượng tỉ lệ chấp nhận $\hat{\alpha}_t$ của một yêu cầu, gọi $C(k, B)$ là thời gian một bước khi mỗi yêu cầu trong batch được cấp $k$ token nháp, được đo trước trên đúng GPU đang chạy (tra theo mốc batch gần nhất trong hồ sơ phần cứng). Tốc độ tương đối kỳ vọng của lựa chọn $k$ được ước lượng bởi
+Gọi $\mathcal{K} = \{0, 1, \dots, K_{\max}\}$ là tập ngân sách sinh token của bộ nháp, trong đó \textcolor{red}{$K=0$ nghĩa là bộ nháp tạm dừng đề xuất token.} Tại bước lập lịch $t$, với kích thước batch $B_t$ và ước lượng tỉ lệ chấp nhận $\hat{\alpha}_t$ của một yêu cầu, gọi $C(k, B)$ là thời gian một bước khi mỗi yêu cầu trong batch được cấp $k$ token nháp, được đo trước trên đúng GPU đang chạy (tra theo mốc batch gần nhất trong hồ sơ phần cứng). Tốc độ tương đối kỳ vọng của lựa chọn $k$ được ước lượng bởi
 \begin{equation}\label{eq:s-hat}
   \hat{S}_t(k) = \mathbb{E}\bigl[\tau(k, \hat{\alpha}_t)\bigr] \cdot \frac{C_{\text{ref}}(B_t)}{C(k, B_t)},
   \qquad C_{\text{ref}}(B) = \min_{j \in \mathcal{K}} C(j, B),
@@ -282,7 +282,7 @@ Trong thiết kế này, đại lượng $C(k, B)$ có hai đặc tính quan tr�
   \setlength{\itemsep}{2pt}
   \setlength{\parsep}{0pt}
   \setlength{\parskip}{0pt}
-  \item Tại $k = 0$, đầu nháp EAGLE vẫn phải thực hiện một lượt truyền xuôi để giữ KV cache của nó đồng bộ với mô hình đích; do đó $C(0, B)$ trong chế độ có nạp đầu nháp không tương đương với chi phí giải mã thường.
+  \item \textcolor{red}{Khi $k=0$, EAGLE ngừng đề xuất token nháp. Bộ nháp vẫn chiếm bộ nhớ trên GPU và duy trì đồng bộ KV cache với mô hình đích để có thể tiếp tục sinh nháp khi cần. Hồ sơ $C(0,B)$ vì vậy tính cả chi phí của bước giải mã khi bộ nháp vẫn được nạp.}
   \item Đại lượng $C(k, B)$ chỉ phản ánh phần tính toán thành phần trên GPU, chưa bao gồm bước tính logit, lấy mẫu của mô hình đích và chi phí lập lịch trên CPU, nên không phải là độ trễ đầu - cuối của một bước phục vụ.
 \end{itemize}
 
@@ -352,7 +352,9 @@ Tại mỗi bước lập lịch, nếu tỉ lệ sử dụng KV cache vượt q
 
 Khi lớp bảo vệ bộ nhớ không kích hoạt, bộ điều khiển sử dụng hồ sơ chi phí hợp lệ đã được xác minh để giải bài toán~\eqref{eq:bai-toan}. Với ước lượng tỉ lệ chấp nhận $\hat{\alpha}$ hiện tại của yêu cầu và kích thước batch $B$, bộ điều khiển lần lượt tính hệ số tăng tốc kỳ vọng $\hat{S}(k)$ theo~\eqref{eq:s-hat} cho từng ứng viên $k \in \mathcal{K}\setminus\{0\}$. Chỉ những giá trị $k$ đạt mức lợi ích tối thiểu $\hat{S}(k) \ge s_{\min} = 1{,}05$ (tức dự kiến nhanh hơn ít nhất $5\%$ nhằm tránh bật suy đoán do nhiễu đo đạc) mới được xét, và giá trị cho $\hat{S}(k)$ lớn nhất sẽ được chọn. Nếu không ứng viên nào đạt ngưỡng này, bộ điều khiển tắt suy đoán ($k = 0$). Thuật toán~\ref{alg:chon-k} tóm tắt toàn bộ quy trình quyết định của hai lớp.
 
-Tuy nhiên, việc tắt suy đoán ($k = 0$) kéo theo một hệ quả: khi không sinh token nháp, hệ thống không nhận được phản hồi xác thực mới nên $\hat{\alpha}$ bị đóng băng ở giá trị thấp cũ. Nếu nội dung sinh ra sau đó trở nên dễ đoán hơn, bộ điều khiển có thể bị kẹt vĩnh viễn ở $k = 0$. Để khắc phục, bộ điều khiển đếm số bước liên tiếp bị lớp 2 giữ ở $k = 0$ vào $n_0$; cứ sau mỗi 20 bước liên tiếp, hệ thống thực hiện một bước thăm dò với $k = 2$ để thu mẫu xác thực mới rồi đặt lại bộ đếm. Chu kỳ 20 bước giúp giới hạn tỉ lệ bước thăm dò xuống dưới $5\%$ ngay cả trên nội dung khó đoán, tránh lãng phí tính toán như khi thăm dò quá nhiều, đồng thời vẫn giữ khả năng tự mở lại suy đoán khi nội dung thay đổi.
+{\color{red}
+Khi tạm dừng sinh nháp, bộ điều khiển chưa có kết quả xác thực mới để cập nhật $\hat{\alpha}$. Vì thế, mỗi lần lớp chọn theo chi phí không tìm được ngân sách có lợi, bộ điều khiển tăng bộ đếm $n_0$ của yêu cầu. Bộ đếm được khởi tạo bằng 0. Khi $n_0$ đạt 20, bộ điều khiển thử sinh 2 token nháp trong một bước để lấy phản hồi mới, rồi đặt lại bộ đếm. Nếu tìm được ngân sách đạt ngưỡng lợi ích trước đó, bộ đếm cũng được đặt lại.
+\par}
 
 Song song với việc chọn $k$, bộ điều khiển tính thêm \textit{ngưỡng hoà vốn} $\alpha^\ast(k)$ -- là tỉ lệ chấp nhận tối thiểu để ngân sách $k$ tại kích thước batch $B$ đạt đúng biên lợi ích $s_{\min}$, tương ứng nghiệm trên đoạn $[0, 1]$ của phương trình
 \[
@@ -363,31 +365,58 @@ Vì vế trái luôn tăng dần theo $\alpha \in [0, 1]$, hệ thống tìm nha
 \begin{algorithm}[H]
 \caption{Chọn ngân sách nháp cho một yêu cầu tại một bước lập lịch}
 \label{alg:chon-k}
+\small
+{\color{red}
+\algrenewcommand{\algorithmicfor}{Với}
+\algrenewcommand{\algorithmicdo}{thực hiện}
+\algrenewcommand{\algorithmicif}{Nếu}
+\algrenewcommand{\algorithmicthen}{thì}
+\algrenewcommand{\algorithmicreturn}{Trả về}
+\algrenewtext{EndFor}{Kết thúc vòng lặp}
+\algrenewtext{EndIf}{Kết thúc nếu}
 \begin{algorithmic}[1]
-\Require $\hat{\alpha}$ theo~\eqref{eq:mle}, kích thước batch $B$, mức dùng KV cache $u$, VRAM trống $m$, hồ sơ $C$
-\Ensure Ngân sách $k$ và lý do
-\If{lớp bảo vệ bộ nhớ đang hoạt động hoặc $u > 90\%$ hoặc $m < 1500$ MB}
-  \State \Return $0$, ``áp lực bộ nhớ'' \Comment{lớp 1}
+\Require Ước lượng $\hat{\alpha}$, kích thước batch $B$ và hồ sơ chi phí $C$
+\Statex \hspace{\algorithmicindent}Tập ngân sách $\mathcal{K}$, mức dùng KV cache $u$, VRAM trống $m$ và bộ đếm $n_0$
+\Ensure Ngân sách $k$ và lý do chọn. Bộ đếm được lưu sang bước sau.
+\State Cập nhật trạng thái bảo vệ bộ nhớ theo $u$ và $m$ (Hình~\ref{fig:may-trang-thai}).
+\If{lớp bảo vệ bộ nhớ yêu cầu dừng sinh nháp}
+  \State \Return $0$, áp lực bộ nhớ
 \EndIf
-\State $C_{\text{ref}} \gets \min_{j} C(j, B)$ \Comment{lớp 2}
-\State $k^\ast \gets 0$;\quad $S^\ast \gets 1$
-\For{$k \in \mathcal{K}\setminus\{0\}$}
-  \State $\hat{S} \gets \bigl(1 + \sum_{i=1}^{k}\hat{\alpha}^{i}\bigr) \cdot C_{\text{ref}} / C(k,B)$
-  \If{$\hat{S} \ge s_{\min}$ \textbf{and} $\hat{S} > S^\ast$} \State $k^\ast \gets k$;\quad $S^\ast \gets \hat{S}$ \EndIf
+\State Lấy chi phí nhỏ nhất trong các phương án làm mốc $C_{\text{ref}}$.
+\State Đặt ngân sách tốt nhất $k^\ast\gets 0$ và hệ số tương ứng $S^\ast\gets 1$.
+\For{mỗi ứng viên $k>0$ trong $\mathcal{K}$}
+  \State Tính hệ số tăng tốc kỳ vọng $\hat{S}(k)$ theo~\eqref{eq:s-hat}.
+  \If{$\hat{S}(k)\geq s_{\min}$ và $\hat{S}(k)>S^\ast$}
+    \State Cập nhật phương án tốt nhất bằng $k$ và $\hat{S}(k)$.
+  \EndIf
 \EndFor
-\If{$k^\ast > 0$} \State $n_0 \gets 0$; \Return $k^\ast$, ``theo chi phí'' \EndIf
-\State $n_0 \gets n_0 + 1$
-\If{$n_0 \ge 20$} \State $n_0 \gets 0$; \Return $2$, ``thăm dò'' \EndIf
-\State \Return $0$, ``không có $k$ nào đạt $s_{\min}$''
+\If{đã chọn được ngân sách $k^\ast>0$}
+  \State Đặt lại bộ đếm $n_0\gets 0$.
+  \State \Return $k^\ast$, theo chi phí
+\EndIf
+\State Tăng bộ đếm $n_0$ thêm 1.
+\If{$n_0$ đã đạt 20}
+  \State Đặt lại bộ đếm $n_0\gets 0$.
+  \State \Return $2$, thăm dò
+\EndIf
+\State \Return $0$, chưa có ngân sách đạt ngưỡng
 \end{algorithmic}
+}
 \end{algorithm}
 
+{\color{red}
+Thuật toán~\ref{alg:chon-k} minh hoạ cách chọn ngân sách riêng cho một yêu cầu. Ví dụ, khi bộ nhớ còn đủ, nếu $k=1$ cho hệ số tăng tốc kỳ vọng $1{,}03$ và $k=2$ cho $1{,}12$, chỉ $k=2$ đạt ngưỡng $1{,}05$. Nếu đây là hai ứng viên đang xét, bộ điều khiển chọn $k=2$. Cách chọn một ngân sách chung cho cả batch được trình bày ở Mục~\ref{sec:tich-hop}.
+\par}
 
 %=====================================================================
 \section{Tích hợp vào bộ lập lịch của vLLM}
 \label{sec:tich-hop}
 
-Trong vLLM 0.30.0, cơ chế điều chỉnh giải mã suy đoán động không hỗ trợ truyền cấu trúc cây nháp tuỳ ý, mà chỉ nhận một đại lượng vô hướng là số token nháp $K$ áp chung cho cả batch. Từ ràng buộc này, tầng tích hợp phải giải quyết hai vấn đề thiết kế: chọn một ngân sách $K$ chung tối ưu cho cả batch, và đối khớp đúng phản hồi xác thực trong chế độ lập lịch bất đồng bộ.
+{\color{red}
+Tầng tích hợp chọn phương thức nạp bộ nháp theo cấu hình của cặp mô hình đã được kiểm tra. EAGLE-1 và EAGLE-2 dùng phương thức \texttt{eagle} của vLLM, còn EAGLE-3 và EAGLE-3.1 dùng phương thức \texttt{eagle3}. Nếu checkpoint dùng chung định dạng EAGLE-1 và EAGLE-2, hệ thống yêu cầu người vận hành xác định phiên bản.
+
+FlexSDS dùng đường sinh nháp theo chuỗi cho EAGLE-1 và EAGLE-2. Trong chế độ thích ứng, bộ điều khiển chỉ quyết định số token nháp $K$ chung cho batch. Tầng tích hợp cần chọn giá trị này trước khi lập lịch và đối khớp phản hồi xác thực với đúng quyết định trong quá trình lập lịch bất đồng bộ.
+\par}
 
 \subsection{Chọn ngân sách nháp ở cấp batch}
 

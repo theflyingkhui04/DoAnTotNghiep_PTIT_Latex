@@ -1,7 +1,7 @@
 \chapter{Cơ sở lý thuyết và các nghiên cứu liên quan}
 \label{chap:tong-quan}
 
-Chương này trình bày cơ sở lý thuyết về suy luận LLM và giải mã suy đoán, phân tích các yếu tố ảnh hưởng đến hiệu năng, đồng thời khảo sát các kiến trúc bộ nháp và phương pháp điều chỉnh ngân sách nháp. Từ các nghiên cứu liên quan, chương xác định hướng tiếp cận và các chỉ số đánh giá của FlexSDS đối với bài toán điều chỉnh ngân sách nháp theo đặc tính phần cứng.
+Chương này trình bày cơ sở lý thuyết về suy luận LLM và giải mã suy đoán, phân tích các yếu tố ảnh hưởng đến hiệu năng, \textcolor{red}{đồng thời trình bày quá trình phát triển của EAGLE. Các chỉ số đánh giá và hướng tiếp cận của đồ án được nêu ở cuối chương.}
 
 %=====================================================================
 \section{Suy luận LLM}
@@ -25,7 +25,7 @@ Tại mỗi vị trí $t$, mô hình tính phân phối xác suất trên tập 
 
 Quá trình suy luận gồm hai pha chính. Trong pha prefill, mô hình xử lý chuỗi đầu vào, xây dựng KV cache và tính phân phối xác suất của token đầu ra đầu tiên. Pha decode sử dụng ngữ cảnh đã có để sinh lần lượt các token tiếp theo. Do toàn bộ token đầu vào đã được biết trước, pha prefill có thể xử lý nhiều vị trí trong cùng một lượt truyền xuôi, còn pha decode phải chờ kết quả của bước hiện tại trước khi thực hiện bước tiếp theo.
 
-KV cache lưu các vector khoá và giá trị của những token đã xử lý, giúp tránh tính toán lại các vector này trong cơ chế self-attention. Dung lượng KV cache tăng theo độ dài ngữ cảnh và số yêu cầu đang được xử lý. Về độ trễ, pha prefill ảnh hưởng lớn đến TTFT, còn pha decode ảnh hưởng trực tiếp đến TPOT. Với những tác vụ có đầu ra dài, pha decode có thể chiếm phần lớn thời gian xử lý do phải thực hiện nhiều lượt truyền xuôi liên tiếp.
+KV cache lưu các vector khoá và giá trị của những token đã xử lý, giúp tránh tính toán lại các vector này trong cơ chế self-attention. Dung lượng KV cache tăng theo độ dài ngữ cảnh và số yêu cầu đang được xử lý. \textcolor{red}{Thời gian xử lý đầu vào trong pha prefill góp phần vào thời gian chờ token đầu tiên. Sau đó, tốc độ sinh các token còn lại phụ thuộc vào pha decode. Với đầu ra dài, pha decode có thể chiếm phần lớn thời gian xử lý do mô hình phải thực hiện nhiều lượt truyền xuôi nối tiếp.}
 
 \subsection{Giới hạn băng thông bộ nhớ}
 \label{subsec:bang-thong}
@@ -52,14 +52,16 @@ C_T
 
 trong đó $M_{\text{weights}}$ là lượng dữ liệu trọng số cần đọc, tính bằng byte, và $C_T$ là thời gian một bước giải mã thông thường của mô hình đích, tính bằng giây.
 
-Theo dữ liệu công bố của Qwen, một phiên bản trọng số Qwen2.5-7B-Instruct-AWQ có tổng dung lượng dữ liệu tensor là $5\,570\,747\,392$ byte, tương đương khoảng $5{,}19$~GiB~\cite{qwen-awq-weights}. Với băng thông bộ nhớ danh định $300$~GB/s của NVIDIA L4~\cite{nvidia-l4}, thời gian lý tưởng để đọc toàn bộ lượng dữ liệu này một lần là
+{\color{red}
+Theo tài liệu của Qwen, bộ trọng số Qwen2.5-7B-Instruct-AWQ chứa $5\,570\,747\,392$ byte dữ liệu tensor, tương đương khoảng $5{,}19$~GiB~\cite{qwen-awq-weights}. Con số này gồm các tham số của mô hình và dữ liệu phụ trợ dùng cho lượng tử hoá.
 
+Băng thông bộ nhớ danh định là tốc độ truyền dữ liệu tối đa theo thông số phần cứng do nhà sản xuất công bố. Với NVIDIA L4, mức này là $300$~GB/s, tức $300\times10^9$ byte mỗi giây~\cite{nvidia-l4}. Nếu GPU đọc toàn bộ dữ liệu tensor của bộ trọng số từ VRAM đúng một lần và duy trì tốc độ đó trong suốt lượt đọc, thời gian đọc ước tính là
 \[
-\frac{5\,570\,747\,392}{300\times10^9}
-\approx18{,}57~\text{ms}
+\frac{5\,570\,747\,392~\text{byte}}{300\times10^9~\text{byte/s}}
+\approx18{,}57~\text{ms}.
 \]
-
-Đây là giá trị minh hoạ tính từ dung lượng tensor công bố và băng thông danh định, không phải thời gian giải mã đo được trong thực nghiệm. Lượng dữ liệu thực sự được truy cập còn phụ thuộc vào cách tổ chức bộ nhớ và quá trình thực thi mô hình.
+Giá trị này chỉ tính thời gian đọc theo giả thiết trên. Khi giải mã thực tế, GPU còn thực hiện các phép tính của mô hình và truy cập KV cache. Tốc độ đọc đạt được phụ thuộc vào cách chương trình truy cập bộ nhớ.
+\par}
 
 Khi kích thước batch $B$ tăng, trọng số có thể được tái sử dụng để xử lý nhiều token hơn trong cùng một lượt truyền xuôi, làm tăng cường độ tính toán. Chi phí tính toán và truy cập KV cache cũng tăng theo tải, khiến pha decode có thể chuyển từ giới hạn băng thông bộ nhớ sang giới hạn năng lực tính toán. Mức độ chuyển đổi phụ thuộc vào đặc tính GPU, kích thước batch, độ dài ngữ cảnh và cấu hình mô hình.
 
@@ -278,41 +280,39 @@ Xét một vòng giải mã với ngữ cảnh $h$ tại đầu vòng và chuỗ
 \caption{Một vòng giải mã suy đoán tuyến tính~\cite{leviathan2023speculative}}
 \label{alg:sd}
 \small
+{\color{red}
+\algrenewcommand{\algorithmicfor}{Với}
+\algrenewcommand{\algorithmicdo}{thực hiện}
+\algrenewcommand{\algorithmicend}{Kết thúc}
+\algrenewcommand{\algorithmicif}{Nếu}
+\algrenewcommand{\algorithmicthen}{thì}
+\algrenewcommand{\algorithmicreturn}{Trả về}
+\algrenewtext{EndFor}{Kết thúc vòng lặp}
+\algrenewtext{EndIf}{Kết thúc nếu}
 \begin{algorithmic}[1]
-
-\Require Ngữ cảnh $h$, mô hình đích $M_p$,
-bộ nháp $M_q$, ngân sách nháp $K$
-
-\Ensure Ngữ cảnh $h$ sau khi bổ sung token mới
-
-\For{$i=1,\ldots,K$}
-  \State $q_i\gets M_q(h,\tilde{x}_{1:i-1})$
-  \State Lấy mẫu token nháp $\tilde{x}_i\sim q_i$
-\EndFor
-
-\State $p_1,\ldots,p_{K+1}
-\gets M_p(h,\tilde{x}_{1:K})$
-
-\For{$i=1,\ldots,K$}
-  \State Lấy mẫu số ngẫu nhiên $r\sim\mathcal{U}(0,1)$
-  \If{$r<\min(1,p_i(\tilde{x}_i)/q_i(\tilde{x}_i))$}
-    \State Nối $\tilde{x}_i$ vào $h$
-  \Else
-    \State Lấy mẫu token thay thế $y\sim p'_i$
-    theo~\eqref{eq:phan-phoi-du}
-    \State Nối $y$ vào $h$
+\Require Ngữ cảnh $h$, mô hình đích, bộ nháp, số token nháp $K$
+\Ensure Ngữ cảnh $h$ đã nối các token sinh trong vòng này
+\State Dùng bộ nháp sinh lần lượt $K$ token và lưu phân phối $q_i$ ở mỗi vị trí.
+\State Chạy mô hình đích một lượt trên $h$ và chuỗi nháp để lấy $p_1,\dots,p_{K+1}$.
+\For{mỗi token nháp ở vị trí $i$, từ trái sang phải}
+  \State Tính xác suất chấp nhận $a_i$ từ $p_i$ và $q_i$ theo~\eqref{eq:xs-chap-nhan}.
+  \State Lấy một số $r$ theo phân phối đều trên khoảng $(0,1)$.
+  \If{$r\geq a_i$}
+    \State Lấy mẫu token thay thế từ phân phối dư theo~\eqref{eq:phan-phoi-du}.
+    \State Nối token thay thế vào $h$ và bỏ các token nháp còn lại.
     \State \Return $h$
   \EndIf
+  \State Nối token nháp vừa được chấp nhận vào $h$.
 \EndFor
-
-\State Lấy mẫu token bổ sung $y\sim p_{K+1}$
-\State Nối $y$ vào $h$
+\State Lấy mẫu một token bổ sung từ $p_{K+1}$ và nối token đó vào $h$.
 \State \Return $h$
-
 \end{algorithmic}
+}
 \end{algorithm}
 
-Trong thuật toán, $\mathcal{U}(0,1)$ là phân phối đều trên khoảng $(0,1)$ và $p'_i$ là phân phối dư tại vị trí $i$.
+{\color{red}
+Ví dụ, với chuỗi nháp $A$, $B$, $C$, nếu $A$ được chấp nhận và $B$ bị từ chối, ngữ cảnh được nối thêm $A$ và một token thay thế cho $B$. Token $C$ bị bỏ và vòng giải mã kết thúc. Nếu cả ba token được chấp nhận, ngữ cảnh được nối thêm $A$, $B$, $C$ và một token bổ sung do mô hình đích sinh.
+\par}
 
 \subsection{Tính bảo toàn phân phối}
 \label{subsec:lossless}
@@ -351,7 +351,7 @@ P(X=x)
 
 Khi $R=0$, hai phân phối bằng nhau và không xảy ra bác bỏ. Áp dụng cơ chế trên tại từng vị trí với phân phối có điều kiện tương ứng cho phép bảo toàn phân phối xác suất của toàn bộ chuỗi đầu ra.
 
-Với cấu hình \texttt{temperature=0}, hệ thống sử dụng giải mã tham lam và chấp nhận token nháp nếu trùng với token mà mô hình đích lựa chọn. Trong điều kiện tính toán lý tưởng, với cùng phân phối và quy tắc lựa chọn token, đầu ra sẽ trùng khớp với giải mã thông thường. Sai số dấu phẩy động giữa các đường thực thi trên GPU có thể ảnh hưởng đến việc lựa chọn token tại những vị trí có điểm dự đoán gần nhau, nên tính bảo toàn phân phối về lý thuyết cần được phân biệt với mức độ trùng khớp chuỗi token trong thực nghiệm.
+\textcolor{red}{Trong giải mã tham lam, hệ thống chấp nhận token nháp nếu token đó trùng với lựa chọn của mô hình đích.} Trong điều kiện tính toán lý tưởng, với cùng phân phối và quy tắc lựa chọn token, đầu ra sẽ trùng khớp với giải mã thông thường. Sai số dấu phẩy động giữa các đường thực thi trên GPU có thể ảnh hưởng đến việc lựa chọn token tại những vị trí có điểm dự đoán gần nhau, nên tính bảo toàn phân phối về lý thuyết cần được phân biệt với mức độ trùng khớp chuỗi token trong thực nghiệm.
 
 \subsection{Phân tích tăng tốc và điều kiện hoà vốn}
 \label{subsec:phan-tich-tang-toc}
@@ -449,105 +449,11 @@ EAGLE-3 chuyển từ dự đoán đặc trưng của mô hình đích sang dự
 
 Khi chuỗi nháp dài hơn, trạng thái đưa vào bộ nháp có thể ngày càng chịu ảnh hưởng của các token do chính bộ nháp sinh. Các tác giả nhận thấy độ lớn của trạng thái ẩn giữa các tầng mô hình đích có thể mất cân đối, đồng thời độ lớn của trạng thái do bộ nháp tạo ra có thể tăng qua các bước. EAGLE-3.1 chuẩn hoá từng trạng thái ẩn lấy từ mô hình đích trước khi kết hợp và đưa trạng thái đã chuẩn hoá của bộ nháp vào bước sinh tiếp theo. Hai thay đổi này nhằm duy trì độ ổn định khi sinh chuỗi nháp dài hoặc khi ngữ cảnh đầu vào thay đổi~\cite{eagle31,eldenk2026attentiondrift}.
 
-\subsection{Phạm vi hỗ trợ trong FlexSDS}
-
-Khi khởi chạy máy chủ bằng \texttt{flexsds serve}, người vận hành cung cấp mô hình đích và checkpoint bộ nháp. FlexSDS kiểm tra định dạng checkpoint và khả năng tương thích của cặp mô hình trước khi chọn cách nạp trong vLLM. EAGLE-1 và EAGLE-2 dùng chung đường nạp \texttt{eagle}, còn EAGLE-3 và EAGLE-3.1 dùng đường nạp \texttt{eagle3}. Với checkpoint EAGLE-1 hoặc EAGLE-2 có định dạng chung, người vận hành xác định phiên bản khi cấu hình. Đường thực thi EAGLE-1 và EAGLE-2 của FlexSDS sinh nháp theo chuỗi. Cây nháp động mô tả ở trên là cơ chế của EAGLE-2 trong công trình gốc.
-
-Khi đã có máy chủ EAGLE đang phục vụ qua API tương thích OpenAI, người dùng có thể nhập địa chỉ endpoint vào \texttt{flexsds chat} để gửi yêu cầu từ dòng lệnh. Máy chủ tiếp tục thực hiện giải mã theo cấu hình của nó. Khi đánh giá cơ chế chọn ngân sách của FlexSDS, nhóm dùng một cặp mô hình đích và bộ nháp EAGLE-3.1 cố định để so sánh các cách chọn ngân sách trong cùng điều kiện.
-
-%=====================================================================
-\section{Điều chỉnh động ngân sách nháp}
-\label{sec:dieu-chinh-dong}
-
-Ngân sách nháp cố định có ưu điểm là đơn giản khi triển khai nhưng khó thích ứng với sự thay đổi của khả năng dự đoán và chi phí thực thi. Các phương pháp điều chỉnh động tiếp cận vấn đề này dựa trên độ tin cậy của dự đoán, lịch thực thi hoặc chi phí xử lý trong môi trường phục vụ.
-
-Bên cạnh EAGLE-2, TALON~\cite{liu2026talon} điều chỉnh cách phân bổ số nút giữa các tầng của cây nháp dựa trên độ tin cậy của dự đoán. Với ngân sách nút cố định, phương pháp tạo cây sâu và hẹp ở những ngữ cảnh dễ dự đoán, hoặc cây nông và rộng khi độ bất định cao. TALON chủ yếu điều chỉnh cấu trúc cây thay vì thay đổi tổng ngân sách nút.
-
-PEARL~\cite{liu2025pearl} tiếp cận vấn đề từ thời gian chờ giữa bộ nháp và mô hình đích. Phương pháp xác thực sớm token nháp đầu tiên trong khi bộ nháp đang tiếp tục dự đoán, đồng thời cho phép sinh thêm token nháp trong quá trình xác thực. Hai cơ chế giúp quá trình sinh nháp và xác thực chồng lấn về thời gian, qua đó điều chỉnh độ dài nháp theo từng tình huống.
-
-Ở cấp phục vụ nhiều yêu cầu, D-cut~\cite{liu2026dcut} phân bổ ngân sách xác thực trên toàn batch dựa trên độ tin cậy của các token nháp. Phương pháp sử dụng bảng chi phí đo khi khởi động máy chủ, biểu diễn thời gian thực hiện một bước giải mã suy đoán theo kích thước batch và tỉ lệ giữ lại các vị trí xác thực. Dựa trên bảng này, D-cut điều chỉnh ngân sách xác thực theo môi trường thực thi và loại bỏ phần nháp ít có khả năng được chấp nhận.
-
-TurboSpec~\cite{liu2025turbospec} hiệu chuẩn môi trường thực thi trước khi phục vụ và dùng phản hồi trong lúc chạy để chọn lượng suy đoán theo số token đầu ra kỳ vọng trên một đơn vị thời gian.
-
-Nightjar~\cite{li2025nightjar} dùng phương pháp bandit để thử các độ dài nháp và cập nhật độ trễ trên mỗi token quan sát được theo kích thước batch. Phương pháp giữ lựa chọn trong một nhóm bước có cùng kích thước batch để giảm chi phí chuyển trạng thái. FlexSDS tra hồ sơ thời gian đã đo trên GPU theo ngân sách nháp và kích thước batch, rồi kết hợp chi phí này với tỉ lệ chấp nhận ước lượng riêng cho mỗi yêu cầu để xem xét lại ngân sách ở từng bước.
-
-Trong phạm vi tích hợp với vLLM 0.30.0~\cite{vllm-repo}, FlexSDS điều chỉnh ngân sách nháp vô hướng $K$ chung cho batch dựa trên xác suất chấp nhận ước lượng, kích thước batch và hồ sơ chi phí phần cứng, đồng thời áp dụng các giới hạn an toàn về bộ nhớ. Bảng~\ref{tab:so-sanh-thich-ung} so sánh đối tượng điều chỉnh và cơ sở ra quyết định của các phương pháp.
-
-\begin{table}[H]
-\centering
-\caption{So sánh các phương pháp điều chỉnh ngân sách nháp}
-\label{tab:so-sanh-thich-ung}
-\small
-\setlength{\tabcolsep}{4pt}
-\renewcommand{\arraystretch}{1.15}
-\begin{tabularx}{\linewidth}{
-  @{}
-  >{\raggedright\arraybackslash}p{25mm}
-  >{\raggedright\arraybackslash}X
-  >{\raggedright\arraybackslash}X
-  >{\raggedright\arraybackslash}p{28mm}
-  @{}
-}
-\toprule
-\textbf{Phương pháp} &
-\textbf{Đối tượng điều chỉnh} &
-\textbf{Cơ sở quyết định} &
-\textbf{Xét chi phí phần cứng} \\
-\midrule
-
-PEARL &
-Độ dài nháp và lịch thực thi &
-Tiến độ sinh nháp và xác thực &
-Không trực tiếp \\
-
-TALON &
-Cấu trúc cây nháp &
-Độ tin cậy và ngân sách nút &
-Không trực tiếp \\
-
-D-cut &
-Ngân sách xác thực trên toàn batch &
-Độ tin cậy và mô hình chi phí &
-Có \\
-
-TurboSpec &
-Lượng suy đoán &
-Hiệu chuẩn thực thi và phản hồi trong lúc phục vụ &
-Có \\
-
-Nightjar &
-Độ dài nháp theo kích thước batch &
-Độ trễ trên mỗi token và chi phí chuyển trạng thái &
-Có \\
-
-FlexSDS &
-Ngân sách token nháp chung cho batch &
-Xác suất chấp nhận, kích thước batch, chi phí và bộ nhớ &
-Có \\
-
-\bottomrule
-\end{tabularx}
-\vspace{2pt}
-{\footnotesize
-Bảng so sánh nguyên lý thiết kế, không so sánh kết quả thực nghiệm giữa các phương pháp.
-\par}
-\end{table}
-
-Khi việc sinh nháp được dự đoán không còn có lợi, FlexSDS có thể lựa chọn $K=0$ để ngừng sinh token nháp. Khi suy đoán đã dừng và GPU thiếu chỗ cho KV cache, Nightjar có thể chuyển trọng số bộ nháp sang bộ nhớ CPU. Chi phí khôi phục KV cache khi bật lại được tính trong quyết định của Nightjar~\cite{li2025nightjar}. Trong FlexSDS, đầu nháp EAGLE vẫn được giữ trên GPU và duy trì đồng bộ KV cache khi $K=0$. Bước giải mã vẫn có chi phí đồng bộ và phần bộ nhớ dành cho đầu nháp. Cơ chế lựa chọn ngân sách và tích hợp vào bộ lập lịch của vLLM được trình bày tại Chương~\ref{chap:thiet-ke}.
-
-%=====================================================================
-\section{Các hướng tăng tốc khác đã được cân nhắc}
-\label{sec:huong-khac}
-
-Ngoài giải mã suy đoán, nhóm khảo sát các phương pháp giảm dung lượng KV cache và nén đầu vào nhằm hạn chế nhu cầu tài nguyên khi phục vụ LLM. H$_2$O~\cite{zhang2023h2o} ưu tiên lưu giữ những token quan trọng và các token gần nhất trong KV cache, trong khi StreamingLLM~\cite{xiao2024streamingllm} giữ lại các token đầu chuỗi và một cửa sổ ngữ cảnh gần nhất để hỗ trợ xử lý chuỗi dài. LLMLingua~\cite{jiang2023llmlingua} rút gọn chuỗi đầu vào nhằm giảm chi phí xử lý ở pha prefill.
-
-Các phương pháp trên có thể thay đổi lượng thông tin mà mô hình sử dụng, nên cần đánh giá ảnh hưởng đến chất lượng đầu ra. Đồ án tập trung vào giải mã suy đoán vì phương pháp tác động trực tiếp đến pha decode, phù hợp với mục tiêu giảm độ trễ trong quy trình gọi mô hình qua nhiều bước nối tiếp và có cơ sở lý thuyết về bảo toàn phân phối xác suất đầu ra.
-
 %=====================================================================
 \section{Các chỉ số đánh giá}
 \label{sec:chi-so}
 
-Mô hình lý thuyết tại Mục~\ref{subsec:phan-tich-tang-toc} biểu diễn khả năng tăng tốc thông qua số token đầu ra kỳ vọng và chi phí thực hiện một vòng giải mã suy đoán. Để đánh giá hiệu quả trong điều kiện phục vụ thực tế, đồ án sử dụng các chỉ số về độ trễ, thông lượng, hiệu quả sinh nháp, mức sử dụng tài nguyên và chất lượng đầu ra.
+Mô hình lý thuyết tại Mục~\ref{subsec:phan-tich-tang-toc} biểu diễn khả năng tăng tốc thông qua số token đầu ra kỳ vọng và chi phí thực hiện một vòng giải mã suy đoán. Để đánh giá hiệu quả trong điều kiện phục vụ thực tế, \textcolor{red}{đồ án sử dụng các chỉ số về độ trễ, thông lượng, hiệu quả sinh nháp và hệ số tăng tốc.}
 
 \subsection{Độ trễ và thông lượng}
 
@@ -623,29 +529,13 @@ Khi $S_{\text{đo}}>1$, tốc độ sinh token được cải thiện; khi $S_{\
 
 Khác với hệ số tăng tốc lý thuyết tại~\eqref{eq:speedup} và hệ số tăng tốc ước lượng của bộ điều khiển, $S_{\text{đo}}$ được xác định từ kết quả thực nghiệm. Chỉ số này phản ánh tốc độ sinh token theo TPOT trung vị, không thay thế cho thông lượng hoặc độ trễ đầu--cuối.
 
-\subsection{Tài nguyên và chất lượng đầu ra}
-
-Mức sử dụng VRAM đỉnh là lượng bộ nhớ GPU cao nhất quan sát được trong lượt đo. Bộ đo lấy mẫu VRAM mỗi 0,25 giây và ghép kết quả theo cửa sổ thời gian của từng lần đo. Đối với triển khai trên GPU serverless, đồ án còn khảo sát thời gian khởi động nguội và đơn giá thuê GPU để đánh giá khả năng triển khai trong thực tế.
-
-Chất lượng đầu ra được đánh giá thông qua mức độ trùng khớp với làn giải mã thông thường và độ chính xác của các trường thông tin được trích xuất từ hoá đơn so với nhãn dữ liệu. Trong đợt đo cuối, với cấu hình \texttt{temperature=0}, đầu ra của các làn suy đoán được so nguyên văn với đầu ra của cùng yêu cầu trên làn giải mã thông thường. Phép kiểm này đánh giá mức độ trùng khớp văn bản trên tập mẫu thực nghiệm, không đồng nhất với so khớp chuỗi token hoặc chứng minh bảo toàn phân phối xác suất tổng quát. Phương pháp đo và cách tổng hợp các chỉ số được trình bày tại Chương~\ref{chap:thu-nghiem}.
-
 %=====================================================================
 \section{Khoảng trống nghiên cứu và định hướng của đồ án}
 \label{sec:khoang-trong}
 
-Các nghiên cứu đã khảo sát cải thiện hiệu quả giải mã suy đoán theo nhiều hướng, từ kiến trúc bộ nháp, cấu trúc cây đến lịch thực thi và phân bổ ngân sách xác thực. D-cut đã xem xét chi phí phụ thuộc môi trường thực thi khi lựa chọn ngân sách xác thực, nhưng hiệu quả của từng phương pháp còn phụ thuộc vào kiến trúc bộ nháp, mô hình đích, phần cứng và đặc điểm tải. Khi phục vụ LLM lượng tử hoá trên GPU có tài nguyên giới hạn, việc lựa chọn ngân sách cần xem xét đồng thời khả năng chấp nhận token, chi phí thực thi và nhu cầu bộ nhớ.
-
-Đồ án tập trung vào bài toán tích hợp và đánh giá cơ chế điều chỉnh ngân sách nháp theo hồ sơ chi phí phần cứng trong hệ thống FlexSDS. \textcolor{red}{Để trả lời hai câu hỏi nghiên cứu ở Mục~\ref{sec:cau-hoi-nghien-cuu-flexsds}, nhóm xây dựng hệ thống phục vụ và thực hiện các phép đo sau.}
-
-\begin{enumerate}
-  \item Xây dựng hệ thống FlexSDS cung cấp API tương thích OpenAI, hỗ trợ kiểm tra khả năng tương thích phần cứng, đo hồ sơ chi phí và triển khai trên GPU serverless, đồng thời đánh giá thời gian khởi động và chi phí sử dụng GPU.
-
-  \item Đánh giá hiệu quả giải mã suy đoán trên các tác vụ trích xuất JSON, sinh truy vấn SQL và viết báo cáo \textcolor{red}{với nhiều mức đồng thời. Các phép đo đối chiếu ngân sách nháp cố định với giải mã thường.}
-
-  \item Xây dựng và đánh giá bộ điều khiển thích ứng theo phần cứng, sử dụng hồ sơ chi phí, xác suất chấp nhận ước lượng, kích thước batch và trạng thái bộ nhớ để lựa chọn ngân sách nháp, đặc biệt nhằm hạn chế tình trạng tăng tốc âm khi tải cao.
-\end{enumerate}
-
-Quy trình xử lý hoá đơn được sử dụng để tạo ra các workload có đặc điểm đầu ra khác nhau phục vụ thực nghiệm, không giới hạn miền ứng dụng của bộ điều khiển. Trong phạm vi triển khai hiện tại, FlexSDS tập trung lựa chọn ngân sách nháp vô hướng $K$ và đối khớp phản hồi xác thực trong chế độ lập lịch bất đồng bộ của vLLM. Việc điều chỉnh và thực thi cấu trúc cây nháp tuỳ ý được để lại cho hướng phát triển.
+{\color{red}
+Hiệu quả của giải mã suy đoán phụ thuộc vào số token nháp được chấp nhận và thời gian xử lý mỗi lượt. Khi số yêu cầu được xử lý cùng lúc thay đổi, chi phí của cùng một ngân sách nháp cũng có thể thay đổi. Từ đó, đồ án xem xét việc chọn lại ngân sách nháp trong lúc phục vụ dựa trên chi phí đo trên GPU và kết quả xác thực ở các bước trước.
+\par}
 
 %=====================================================================
 \section{Kết chương}
