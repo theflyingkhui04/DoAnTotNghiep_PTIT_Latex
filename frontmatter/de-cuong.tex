@@ -27,14 +27,16 @@
 \smallskip
 \noindent\textbf{1/ Tên đồ án tốt nghiệp:} \TenDeTai\par
 \smallskip
-\noindent\textbf{2/ Nội dung, nhiệm vụ nghiên cứu}
+\noindent\textbf{2/ Nội dung, nhiệm vụ nghiên cứu}\par
+Giải mã suy đoán có thể rút ngắn thời gian sinh token khi số token nháp được chấp nhận đủ bù chi phí sinh và xác thực nháp. Hiệu quả của một ngân sách đặt trước thay đổi theo GPU, kích thước batch và nội dung đang sinh. Đề tài nghiên cứu cách chọn một ngân sách nháp chung ở mỗi bước giải mã dựa trên chi phí đo trên GPU và kết quả xác thực ở các bước trước.
+
 \begin{itemize}
  \setlength{\itemsep}{2pt}
  \setlength{\parskip}{0pt}
- \item \textbf{Chương 1 -- Cơ sở lý thuyết và các nghiên cứu liên quan:} Khảo sát quá trình suy luận mô hình ngôn ngữ lớn (prefill, decode, KV cache, giới hạn băng thông bộ nhớ), cơ sở toán học của giải mã suy đoán và tính lossless, các kiến trúc bộ nháp (mô hình nháp độc lập, Medusa, họ EAGLE, xác thực theo cây), các phương pháp điều chỉnh động ngân sách nháp và khoảng trống nghiên cứu.
- \item \textbf{Chương 2 -- Phân tích và thiết kế hệ thống:} Phân tích bài toán, ba câu hỏi nghiên cứu và yêu cầu hệ thống; thiết kế kiến trúc tổng thể FlexSDS và cách triển khai trên GPU serverless, hồ sơ chi phí phần cứng, bộ điều khiển ngân sách nháp (ước lượng tỉ lệ chấp nhận, chọn một ngân sách cho cả batch theo chi phí đo, bảo vệ bộ nhớ), cơ chế tích hợp vào bộ lập lịch bất đồng bộ của vLLM 0.30.0, các làn đối chứng và ứng dụng đo hóa đơn tiếng Việt nhiều bước.
- \item \textbf{Chương 3 -- Triển khai và hiện thực hệ thống:} Trình bày môi trường công nghệ, cấu trúc mã nguồn, quy trình huấn luyện đầu nháp EAGLE-3.1 cho Qwen2.5-7B-Instruct, hiện thực tầng điều khiển, tầng tích hợp vLLM, công cụ dòng lệnh FlexSDS (triển khai trên Modal, đo hồ sơ, benchmark đa GPU), quy trình xử lý hóa đơn tiếng Việt (MC-OCR), bộ đo tự động, web console minh họa và kiểm thử.
- \item \textbf{Chương 4 -- Thực nghiệm và đánh giá:} Thiết lập thực nghiệm trên GPU serverless (kết quả chính trên NVIDIA A10, bổ sung T4 và A100) với ba bước của quy trình hóa đơn MC-OCR ở mức đồng thời 1--32; trả lời ba câu hỏi nghiên cứu về triển khai serverless, mức tăng tốc theo entropy và hiệu quả bộ điều khiển theo chi phí phần cứng; tổng hợp khuyến nghị áp dụng giải mã suy đoán, kiểm chứng tính lossless và chất lượng nghiệp vụ, thảo luận hạn chế.
+ \item Khảo sát giải mã suy đoán và các phương pháp điều chỉnh ngân sách nháp. Mô hình hoá số token đầu ra kỳ vọng trên một đơn vị thời gian theo ngân sách nháp, tỉ lệ chấp nhận và chi phí thực thi.
+ \item Hiệu chuẩn phần cứng bằng cách đo lặp thời gian xử lý ứng với từng ngân sách nháp và kích thước batch. Dùng trung vị của các phép đo sau khi làm nóng để lập hồ sơ chi phí và hiệu chỉnh ước lượng bằng số đo trong lúc phục vụ.
+ \item Tích hợp bộ điều khiển vào bộ lập lịch bất đồng bộ của vLLM, gắn phản hồi xác thực với lượt sinh nháp tương ứng và giảm ngân sách khi bộ nhớ chịu áp lực. Xây dựng công cụ dòng lệnh FlexSDS để kiểm tra tương thích, ước lượng nhu cầu VRAM, hiệu chuẩn GPU, khởi chạy và xác nhận endpoint thực hiện được suy luận.
+ \item Đo đối chứng ba chế độ gồm giải mã thường, EAGLE với \(K=3\) và ngân sách thích ứng. Giữ chung mô hình đích, GPU và tải đầu vào trong mỗi phép so sánh. Đo TPOT và thông lượng trên T4, A10 và A100 ở các mức đồng thời 1, 8 và 32 yêu cầu để xác định khi nào ngân sách cố định gây chậm và mức cải thiện của bộ điều khiển.
 \end{itemize}
 \noindent\textbf{3/ Tài liệu tham khảo chính:}
 \begin{itemize}
@@ -52,7 +54,7 @@
 \vspace{8mm}
 \noindent\begin{minipage}{\linewidth}
 \begin{tabularx}{\linewidth}{@{} >{\centering\arraybackslash}X >{\centering\arraybackslash}X @{}}
- & \textit{Hà Nội, ngày \NgayBaoVe\ tháng \ThangBaoVe\ năm \NamBaoVe} \\[2pt]
+ & \textit{Hà Nội, ngày \ldots\ tháng \ldots\ năm 20\ldots} \\[2pt]
 \textbf{CÁN BỘ, GIẢNG VIÊN HƯỚNG DẪN} & \textbf{TRƯỞNG NHÓM SINH VIÊN} \\
 \textit{\footnotesize (Ký, ghi rõ họ tên)} & \textit{\footnotesize (Ký, ghi rõ họ tên)} \\[22mm]
 \TenGiangVien & \TenSinhVien \\[6mm]

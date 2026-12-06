@@ -1,0 +1,28 @@
+\begingroup
+\newcommand{\DongNhanXet}{\noindent\hbox to \linewidth{\strut\dotfill}\par\vspace{6pt}}
+\newcommand{\TrangNhanXet}[2]{%
+  \clearpage
+  \thispagestyle{empty}%
+  \phantomsection
+  \addcontentsline{toc}{chapter}{#1}%
+  {\centering\bfseries\fontsize{15}{19}\selectfont #1\par}%
+  \vspace{8pt}%
+  \setlength{\parskip}{0pt}%
+  % 18 dong nhu mau PDF.
+  \DongNhanXet\DongNhanXet\DongNhanXet\DongNhanXet\DongNhanXet\DongNhanXet
+  \DongNhanXet\DongNhanXet\DongNhanXet\DongNhanXet\DongNhanXet\DongNhanXet
+  \DongNhanXet\DongNhanXet\DongNhanXet\DongNhanXet\DongNhanXet\DongNhanXet
+  \noindent Điểm: \makebox[14mm]{\dotfill}%
+  \qquad (Bằng chữ: \makebox[38mm]{\dotfill})\par
+  \vspace{14pt}%
+  \noindent\hfill
+  \begin{minipage}[t]{0.52\linewidth}
+    \centering
+    Hà Nội, ngày \ldots\ tháng \ldots\ năm 20\ldots\par
+    \vspace{5pt}%
+    #2\par
+  \end{minipage}\par
+}
+\TrangNhanXet{NHẬN XÉT CỦA GIẢNG VIÊN HƯỚNG DẪN}{Giảng viên hướng dẫn}
+\TrangNhanXet{NHẬN XÉT CỦA GIẢNG VIÊN PHẢN BIỆN}{Giảng viên phản biện}
+\endgroup

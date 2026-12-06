@@ -1,0 +1,41 @@
+\chapter{Tổng quan bài toán chọn ngân sách nháp}
+\label{chap:tong-quan-bai-toan}
+
+\section{Giới thiệu bài toán}
+
+Trong một dịch vụ LLM, nhiều yêu cầu có thể được gom vào cùng một batch để thực thi trên GPU. Bộ lập lịch cập nhật batch ở từng bước khi có yêu cầu mới hoặc khi yêu cầu đang chạy kết thúc. Vì vậy, số yêu cầu đồng thời do phía gửi đặt ra là tham số của tải đo, còn kích thước batch là trạng thái mà engine quan sát được trong lúc phục vụ. Khi kích thước batch thay đổi, thời gian GPU dành cho việc sinh và xác thực nháp cũng thay đổi~\cite{yu2022orca,liu2025turbospec}.
+
+Trong phép đo trên A10 với tác vụ trích xuất JSON, EAGLE với \(K=3\) đạt TPOT p50 là \(9{,}33\) ms khi có một yêu cầu, so với \(16{,}30\) ms của giải mã thường. Khi có 32 yêu cầu đồng thời, TPOT p50 của \(K=3\) là \(47{,}41\) ms, còn giải mã thường đạt \(26{,}92\) ms (Bảng~\ref{tab:a10}). Trong trường hợp này, giữ nguyên GPU và tác vụ nhưng thay đổi tải đã đủ làm đảo chiều kết quả. Người vận hành chọn ngân sách theo phép đo ở tải thấp có thể gặp suy giảm tốc độ khi đưa cùng cấu hình vào phục vụ ở tải cao hơn.
+
+Xét một endpoint chạy trên một GPU với mô hình đích và bộ nháp đã xác định. Tại mỗi bước lập lịch, bộ điều khiển có kích thước batch hiện tại, hồ sơ chi phí trên GPU, phản hồi xác thực từ các bước trước và thông tin về tình trạng bộ nhớ. Bài toán là chọn một ngân sách \(K\) chung cho batch sao cho số token đầu ra kỳ vọng trên một đơn vị thời gian là lớn nhất trong các phương án khả thi. Quyết định được đưa ra ở mỗi bước nên chi phí tính toán của bộ điều khiển phải đủ nhỏ so với thời gian thực thi bước đó.
+
+\section{Các phương pháp giải quyết bài toán}
+
+Trong giải mã tự hồi quy thông thường, mô hình đích trực tiếp sinh token tiếp theo cho từng yêu cầu. Cách thực thi này chỉ cần một mô hình và được dùng làm mốc để đánh giá lợi ích của suy đoán. Với ngân sách nháp cố định, mô hình đích có thể xác thực nhiều token trong một lượt. Giá trị \(K\) được đặt trước nên cấu hình dễ tái lập, nhưng lượng nháp được phép sinh ở mỗi lượt vẫn giữ nguyên khi khả năng chấp nhận hoặc tải phục vụ thay đổi~\cite{leviathan2023speculative,liu2025turbospec}.
+
+Một số phương pháp điều chỉnh nháp theo ngữ cảnh đang sinh. EAGLE-2 dùng độ tin cậy của bộ nháp để điều chỉnh cấu trúc cây, qua đó ưu tiên các ứng viên có khả năng được chấp nhận. Một hướng khác đưa trạng thái phục vụ và chi phí thực thi vào quyết định. TurboSpec hiệu chuẩn môi trường thực thi và dùng phản hồi trong lúc chạy để chọn lượng suy đoán theo số token đầu ra kỳ vọng trên một đơn vị thời gian~\cite{li2024eagle2,liu2025turbospec}.
+
+Nightjar dùng phương pháp bandit để thử các độ dài nháp và cập nhật độ trễ trên mỗi token quan sát được cho từng kích thước batch. Khi đã chọn một ngân sách, phương pháp giữ lựa chọn đó trong một nhóm bước có cùng kích thước batch để giảm chi phí chuyển trạng thái~\cite{li2025nightjar}. FlexSDS tra hồ sơ thời gian đã đo trên GPU cho từng cặp ngân sách và kích thước batch, sau đó kết hợp chi phí này với tỉ lệ chấp nhận ước lượng riêng cho các yêu cầu đang giải mã. Bộ điều khiển dùng hai đại lượng đó để đánh giá các phương án và có thể chọn lại \(K\) ở từng bước.
+
+Hai hệ thống cũng xử lý bộ nháp khác nhau khi dừng suy đoán. Nightjar có thể chuyển trọng số bộ nháp sang bộ nhớ CPU nếu suy đoán đã dừng và GPU thiếu chỗ cho KV cache. Chi phí khôi phục KV cache khi bật lại được đưa vào quyết định của Nightjar~\cite{li2025nightjar}. Trong FlexSDS, ở \(K=0\), bộ nháp EAGLE vẫn được giữ trên GPU và tiếp tục đồng bộ KV cache. Cách thực thi này giữ trạng thái cần thiết để tiếp tục sinh nháp, đồng thời duy trì chi phí đồng bộ và phần bộ nhớ đã dành cho bộ nháp.
+
+\section{Hạn chế của các phương pháp}
+
+Một ước lượng tốt về số token được chấp nhận mới cho biết hệ thống có thể sinh được bao nhiêu token trong một lượt. Để chọn \(K\), bộ điều khiển còn cần biết lượt đó mất bao lâu trên GPU đang dùng. Hồ sơ chi phí đo trước cung cấp căn cứ để so sánh các giá trị \(K\) theo kích thước batch. Trong thực tế, thời gian mỗi bước còn thay đổi theo ngữ cảnh và trạng thái phục vụ, nên bộ điều khiển dùng số đo khi chạy để hiệu chỉnh ước lượng ban đầu.
+
+Lập lịch bất đồng bộ đặt thêm một ràng buộc. Khi phản hồi xác thực về, bộ lập lịch có thể đã chọn ngân sách cho bước tiếp theo. Hệ thống phải gắn phản hồi với đúng lượt đã sinh nháp trước khi dùng nó để cập nhật tỉ lệ chấp nhận. Khi hệ thống duy trì \(K=0\), bộ điều khiển thiếu quan sát mới về khả năng chấp nhận nháp. Việc thử lại một ngân sách dương khi điều kiện cho phép giúp cập nhật ước lượng, còn chi phí duy trì bộ nháp trong thời gian này vẫn phải được tính đến khi đánh giá hiệu năng ở tải cao.
+
+\section{Câu hỏi nghiên cứu và mục tiêu đồ án}
+\label{sec:cau-hoi-nghien-cuu-flexsds}
+
+RQ1. Trên các GPU, tác vụ và mức đồng thời được khảo sát, EAGLE với \(K=3\) cải thiện hoặc làm suy giảm TPOT và thông lượng trong những cấu hình nào so với giải mã thường?
+
+RQ2. Cơ chế chọn \(K\) theo chi phí đo trên GPU và phản hồi xác thực thay đổi TPOT và thông lượng bao nhiêu so với \(K=3\) và giải mã thường trên cùng các cấu hình đo?
+
+Để trả lời hai câu hỏi trên, nhóm xây dựng quy trình đo hồ sơ chi phí theo ngân sách nháp và kích thước batch, sau đó tích hợp bộ điều khiển vào bộ lập lịch vLLM. Công cụ dòng lệnh của FlexSDS cung cấp các thao tác kiểm tra cấu hình, hiệu chuẩn GPU, khởi chạy và xác nhận endpoint có thể thực hiện suy luận. Các phép đo đối chứng sử dụng cùng mô hình đích, GPU và tải đầu vào cho mỗi lần so sánh. Kết quả được phân tích theo TPOT và thông lượng để xác định mức cải thiện ở các cấu hình mà \(K=3\) gây chậm, cũng như chênh lệch ở các cấu hình mà \(K=3\) đã có lợi.
+
+Phạm vi thực nghiệm gồm một GPU cho mỗi cấu hình đo, với Qwen2.5-7B-Instruct-AWQ làm mô hình đích và EAGLE-3.1 làm bộ nháp cho hai chế độ suy đoán. Nhóm khảo sát T4, A10 và A100 ở các mức đồng thời 1, 8 và 32 yêu cầu trên ba tác vụ trích xuất JSON, sinh truy vấn SQL và sinh báo cáo. Ngân sách thích ứng được xét từ \(0\) đến \(4\). Kết quả được diễn giải trong phạm vi các cấu hình này.
+
+\section{Kết luận chương}
+
+Một ngân sách nháp được chọn trước có thể cho kết quả khác nhau khi thay đổi GPU, mức tải hoặc tác vụ. Đồ án giải quyết bài toán này bằng cách đo chi phí thực thi trên GPU và dùng phản hồi xác thực để chọn ngân sách nháp ở từng bước lập lịch. Hai câu hỏi nghiên cứu xác định các điều kiện mà ngân sách cố định có lợi và mức hiệu quả của cơ chế thích ứng trong cùng điều kiện phục vụ. Chương tiếp theo trình bày cơ sở lý thuyết về suy luận LLM, giải mã suy đoán và các chỉ số dùng để đánh giá hệ thống.
