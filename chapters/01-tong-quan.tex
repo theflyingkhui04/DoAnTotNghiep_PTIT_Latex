@@ -550,7 +550,11 @@ PEARL~\cite{liu2025pearl} tiếp cận vấn đề từ thời gian chờ giữa
 
 Ở cấp phục vụ nhiều yêu cầu, D-cut~\cite{liu2026dcut} phân bổ ngân sách xác thực trên toàn batch dựa trên độ tin cậy của các token nháp. Phương pháp sử dụng bảng chi phí đo khi khởi động máy chủ, biểu diễn thời gian thực hiện một bước giải mã suy đoán theo kích thước batch và tỉ lệ giữ lại các vị trí xác thực. Dựa trên bảng này, D-cut điều chỉnh ngân sách xác thực theo môi trường thực thi và loại bỏ phần nháp ít có khả năng được chấp nhận.
 
-Khác với TALON điều chỉnh cấu trúc cây và PEARL điều chỉnh lịch thực thi, D-cut xem xét trực tiếp chi phí khi phân bổ ngân sách xác thực giữa các yêu cầu. Trong phạm vi tích hợp với vLLM 0.30.0~\cite{vllm-repo}, FlexSDS điều chỉnh ngân sách nháp vô hướng $K$ chung cho batch dựa trên xác suất chấp nhận ước lượng, kích thước batch và hồ sơ chi phí phần cứng, đồng thời áp dụng các giới hạn an toàn về bộ nhớ. Bảng~\ref{tab:so-sanh-thich-ung} so sánh đối tượng điều chỉnh và cơ sở ra quyết định của các phương pháp.
+TurboSpec~\cite{liu2025turbospec} hiệu chuẩn môi trường thực thi trước khi phục vụ và dùng phản hồi trong lúc chạy để chọn lượng suy đoán theo số token đầu ra kỳ vọng trên một đơn vị thời gian.
+
+Nightjar~\cite{li2025nightjar} dùng phương pháp bandit để thử các độ dài nháp và cập nhật độ trễ trên mỗi token quan sát được theo kích thước batch. Phương pháp giữ lựa chọn trong một nhóm bước có cùng kích thước batch để giảm chi phí chuyển trạng thái. FlexSDS tra hồ sơ thời gian đã đo trên GPU theo ngân sách nháp và kích thước batch, rồi kết hợp chi phí này với tỉ lệ chấp nhận ước lượng riêng cho mỗi yêu cầu để xem xét lại ngân sách ở từng bước.
+
+Trong phạm vi tích hợp với vLLM 0.30.0~\cite{vllm-repo}, FlexSDS điều chỉnh ngân sách nháp vô hướng $K$ chung cho batch dựa trên xác suất chấp nhận ước lượng, kích thước batch và hồ sơ chi phí phần cứng, đồng thời áp dụng các giới hạn an toàn về bộ nhớ. Bảng~\ref{tab:so-sanh-thich-ung} so sánh đối tượng điều chỉnh và cơ sở ra quyết định của các phương pháp.
 
 \begin{table}[H]
 \centering
@@ -589,6 +593,16 @@ Ngân sách xác thực trên toàn batch &
 Độ tin cậy và mô hình chi phí &
 Có \\
 
+TurboSpec &
+Lượng suy đoán &
+Hiệu chuẩn thực thi và phản hồi trong lúc phục vụ &
+Có \\
+
+Nightjar &
+Độ dài nháp theo kích thước batch &
+Độ trễ trên mỗi token và chi phí chuyển trạng thái &
+Có \\
+
 FlexSDS &
 Ngân sách token nháp chung cho batch &
 Xác suất chấp nhận, kích thước batch, chi phí và bộ nhớ &
@@ -602,7 +616,7 @@ Bảng so sánh nguyên lý thiết kế, không so sánh kết quả thực ngh
 \par}
 \end{table}
 
-Khi việc sinh nháp được dự đoán không còn có lợi, FlexSDS có thể lựa chọn $K=0$ để ngừng sinh token nháp. Đầu nháp EAGLE vẫn cần duy trì đồng bộ KV cache trong đường thực thi hiện tại, nên chi phí tại $K=0$ không nhất thiết bằng chi phí giải mã thông thường không sử dụng bộ nháp. Cơ chế lựa chọn ngân sách và tích hợp vào bộ lập lịch của vLLM được trình bày tại Chương~\ref{chap:thiet-ke}.
+Khi việc sinh nháp được dự đoán không còn có lợi, FlexSDS có thể lựa chọn $K=0$ để ngừng sinh token nháp. Khi suy đoán đã dừng và GPU thiếu chỗ cho KV cache, Nightjar có thể chuyển trọng số bộ nháp sang bộ nhớ CPU. Chi phí khôi phục KV cache khi bật lại được tính trong quyết định của Nightjar~\cite{li2025nightjar}. Trong FlexSDS, đầu nháp EAGLE vẫn được giữ trên GPU và duy trì đồng bộ KV cache khi $K=0$. Bước giải mã vẫn có chi phí đồng bộ và phần bộ nhớ dành cho đầu nháp. Cơ chế lựa chọn ngân sách và tích hợp vào bộ lập lịch của vLLM được trình bày tại Chương~\ref{chap:thiet-ke}.
 
 %=====================================================================
 \section{Các hướng tăng tốc khác đã được cân nhắc}
