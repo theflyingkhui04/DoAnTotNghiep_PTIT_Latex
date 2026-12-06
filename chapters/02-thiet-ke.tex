@@ -1,7 +1,7 @@
 \chapter{Phân tích và thiết kế hệ thống}
 \label{chap:thiet-ke}
 
-Chương này trình bày phân tích bài toán và thiết kế hệ thống FlexSDS. Mục~\ref{sec:phan-tich} phát biểu bài toán chọn ngân sách nháp dưới dạng một bài toán tối ưu có ràng buộc. Mục~\ref{sec:yeu-cau} xác định các yêu cầu chức năng và phi chức năng. Mục~\ref{sec:kien-truc} mô tả kiến trúc tổng thể. Các mục tiếp theo trình bày thiết kế chi tiết của ba thành phần cốt lõi: hồ sơ chi phí phần cứng (Mục~\ref{sec:ho-so}), bộ điều khiển ngân sách nháp (Mục~\ref{sec:bo-dieu-khien}) và cơ chế tích hợp vào bộ lập lịch của vLLM (Mục~\ref{sec:tich-hop}). Mục~\ref{sec:lan-doi-chung} và Mục~\ref{sec:ung-dung-do} mô tả các làn đối chứng và ứng dụng dùng để đo. Mục~\ref{sec:quyet-dinh} tổng hợp các quyết định thiết kế quan trọng.
+Chương này trình bày phân tích bài toán và thiết kế hệ thống FlexSDS. Mục~\ref{sec:phan-tich} phát biểu bài toán chọn ngân sách nháp dưới dạng một bài toán tối ưu có ràng buộc. Mục~\ref{sec:yeu-cau} xác định các yêu cầu chức năng và phi chức năng. Mục~\ref{sec:kien-truc} mô tả kiến trúc tổng thể. Các mục tiếp theo trình bày thiết kế chi tiết của ba thành phần cốt lõi: hồ sơ chi phí phần cứng (Mục~\ref{sec:ho-so}), bộ điều khiển ngân sách nháp (Mục~\ref{sec:bo-dieu-khien}) và cơ chế tích hợp vào bộ lập lịch của vLLM (Mục~\ref{sec:tich-hop}). Mục~\ref{sec:lan-doi-chung} và Mục~\ref{sec:ung-dung-do} mô tả các làn đối chứng và nguyên tắc thiết kế bộ đo. Mục~\ref{sec:quyet-dinh} tổng hợp các quyết định thiết kế quan trọng.
 
 %=====================================================================
 \section{Phân tích bài toán}
@@ -11,7 +11,36 @@ Chương này trình bày phân tích bài toán và thiết kế hệ thống F
 
 Hệ thống hướng tới tình huống một tổ chức hoặc cá nhân tự triển khai một mô hình ngôn ngữ mã nguồn mở trên một GPU trên hai nền tảng Modal.com hoặc Google Colab để phục vụ các quy trình tự động hoá. Các quy trình này gọi mô hình qua nhiều bước nối tiếp nhau qua API tương thích OpenAI, kết quả của bước trước là đầu vào của bước sau, nên độ trễ của từng lời gọi tích tụ vào độ trễ của cả quy trình. 
 
-Có ba nhóm tác nhân trong hệ thống bao gồm: (1) \textit{người vận hành} chọn mô hình đích, bộ nháp và GPU, đo hồ sơ phần cứng và khởi chạy máy chủ; (2) \textit{ứng dụng client} gửi request có dạng \texttt{/v1/chat/completions} và (3) \textit{người nghiên cứu} chạy các phép đo đối chứng giữa các cấu hình phục vụ và thu thập telemetry.
+\subsection{Các tác nhân của hệ thống}
+
+FlexSDS cung cấp công cụ dòng lệnh để triển khai, sử dụng và đánh giá dịch vụ suy luận. Ứng dụng tích hợp gửi yêu cầu trực tiếp tới máy chủ đang phục vụ. Một người có thể đảm nhiệm nhiều vai trò trong Bảng~\ref{tab:tac-nhan-flexsds}, chẳng hạn vừa khởi chạy máy chủ vừa gửi yêu cầu thử bằng dòng lệnh.
+
+\begin{table}[htbp]
+\centering
+\caption{Các tác nhân và cách tương tác với FlexSDS}
+\label{tab:tac-nhan-flexsds}
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\linewidth}{@{}p{27mm}p{32mm}X@{}}
+\toprule
+Tác nhân & Mục đích & Thao tác và kết quả \\
+\midrule
+Người vận hành & Chuẩn bị và vận hành máy chủ suy luận. &
+Chọn GPU, mô hình đích và bộ nháp. Dùng \texttt{detect} để nhận diện GPU cục bộ, \texttt{inspect} để nhận diện phương pháp của checkpoint và \texttt{profile} để tra cứu hoặc đo hồ sơ chi phí. Dùng \texttt{serve} để kiểm tra cấu hình và khởi chạy máy chủ. Khi máy chủ sẵn sàng, công cụ trả về địa chỉ endpoint. Người vận hành có thể dùng \texttt{monitor} để theo dõi từ tệp nhật ký và dùng \texttt{stop} để dừng máy chủ cục bộ. \\
+\addlinespace
+Người dùng dòng lệnh & Gửi yêu cầu bằng terminal tới một máy chủ đang chạy. &
+Nhập địa chỉ endpoint tương thích OpenAI và có thể chỉ định mô hình khi chạy \texttt{chat}. CLI gửi nội dung trò chuyện tới endpoint và hiển thị phần trả lời khi máy chủ gửi về. \\
+\addlinespace
+Ứng dụng gửi yêu cầu & Dùng dịch vụ suy luận trong một chương trình khác. &
+Gửi yêu cầu tới API của máy chủ, chẳng hạn \texttt{/v1/chat/completions}, và nhận nội dung mô hình sinh ra. Chế độ giải mã được chọn phía máy chủ khi triển khai. \\
+\addlinespace
+Người thực hiện phép đo & Đối chiếu hiệu năng giữa các chế độ giải mã. &
+Dùng \texttt{benchmark} để chọn GPU, tải đo và mức đồng thời, sau đó lập kế hoạch, chạy, theo dõi và kiểm tra đợt đo. Kết quả tổng hợp được dùng để so sánh thời gian sinh token và thông lượng giữa các chế độ. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\CanBoSung{Bảng use case dựa trên các tác nhân đã xác định. Với mỗi use case chính, nêu tác nhân, mục tiêu, điều kiện bắt đầu, kết quả và tình huống lỗi cần xử lý.}
 
 \subsection{Phát biểu bài toán}
 \label{subsec:bai-toan}
@@ -36,13 +65,13 @@ trong đó $s_{\min} \ge 1$ là biên lợi ích tối thiểu để bật suy �
 
 \subsection{Câu hỏi nghiên cứu}
 
-Thiết kế của hệ thống được định hướng bởi ba câu hỏi nghiên cứu đã nêu trong phần Mở đầu. RQ1 hỏi có thể phục vụ mô hình kèm giải mã suy đoán trên GPU serverless với chi phí và thời gian khởi động chấp nhận được hay không, nên hệ thống phải tự triển khai được lên GPU đám mây, kiểm tra trước bộ nhớ và giải phóng GPU khi không có tải. RQ2 hỏi giải mã suy đoán giảm thời gian sinh của từng bước trong quy trình nhiều bước đến mức nào tuỳ theo entropy, nên hệ thống cần một quy trình đo có các bước với mức entropy khác nhau. RQ3 hỏi việc chọn ngân sách nháp theo chi phí đo trên từng GPU có tốt hơn ngân sách cố định hay không, nên hệ thống cần hồ sơ chi phí cho từng GPU và các làn đối chứng chạy trong cùng điều kiện. Các câu hỏi này đặt ra yêu cầu về khả năng triển khai, đo và so sánh, không chỉ về khả năng phục vụ.
+Hai câu hỏi ở Mục~\ref{sec:cau-hoi-nghien-cuu-flexsds} đặt ra hai yêu cầu cho thiết kế. Để trả lời RQ1, hệ thống cần chạy được giải mã thường và giải mã suy đoán với ngân sách cố định trên cùng GPU và cùng tải đầu vào. Để trả lời RQ2, hệ thống cần thêm chế độ thích ứng, hồ sơ chi phí phù hợp với cấu hình phục vụ và cơ chế thu nhận phản hồi từ các lượt xác thực. Bộ đo dùng cùng cách ghi TPOT và thông lượng cho cả ba chế độ để kết quả có thể đối chiếu.
 
 %=====================================================================
 \section{Yêu cầu hệ thống}
 \label{sec:yeu-cau}
 
-Từ bối cảnh sử dụng, phát biểu bài toán và ba câu hỏi nghiên cứu ở Mục~\ref{sec:phan-tich}, các yêu cầu của hệ thống FlexSDS được chia thành nhóm yêu cầu chức năng và nhóm yêu cầu phi chức năng.
+Từ bối cảnh sử dụng, phát biểu bài toán và hai câu hỏi nghiên cứu ở Mục~\ref{sec:phan-tich}, các yêu cầu của hệ thống FlexSDS được chia thành nhóm yêu cầu chức năng và nhóm yêu cầu phi chức năng.
 
 \subsection{Yêu cầu chức năng}
 
@@ -95,6 +124,27 @@ NFR-05 & Toàn vẹn tích hợp engine & Do bộ lập lịch tuỳ biến và 
 \section{Kiến trúc tổng thể}
 \label{sec:kien-truc}
 
+\CanBoSung{Sơ đồ thành phần của CLI. Cần thể hiện điểm nhận lệnh, khối kiểm tra mô hình và GPU, hồ sơ chi phí, khối khởi chạy máy chủ, các lệnh kết nối endpoint và theo dõi, cùng bộ điều phối phép đo.}
+
+\CanBoSung{Bổ sung biểu đồ tuần tự cho các luồng CLI dưới đây.}
+{\color{red}
+\begin{enumerate}
+  \setlength{\itemsep}{1pt}
+  \setlength{\parskip}{0pt}
+  \item Nhận diện phần cứng và kiểm tra checkpoint (\texttt{detect}, \texttt{inspect}).
+  \item Tra cứu và nhập hồ sơ chi phí GPU (\texttt{profile}, menu nhập hồ sơ).
+  \item Đo và lưu hồ sơ chi phí GPU (\texttt{profile -{}-measure}).
+  \item Quản lý thông tin xác thực dịch vụ (\texttt{auth}, \texttt{clear}).
+  \item Xem trước cấu hình, khởi chạy và xác nhận máy chủ sẵn sàng (\texttt{serve}).
+  \item Tra cứu và dừng bản triển khai từ menu endpoint đang chạy.
+  \item Kết nối endpoint, gửi yêu cầu và nhận phản hồi trực tuyến (\texttt{chat}).
+  \item Theo dõi hoạt động suy luận qua tệp nhật ký (\texttt{monitor}).
+  \item Dừng máy chủ cục bộ (\texttt{stop}).
+  \item Lập kế hoạch và khởi chạy đợt đo (\texttt{benchmark plan}, \texttt{benchmark run}).
+  \item Theo dõi, kiểm định, tổng hợp và dừng đợt đo (\texttt{benchmark status}, \texttt{validate}, \texttt{aggregate}, \texttt{stop}).
+\end{enumerate}
+}
+
 \subsection{Kiến trúc phân tầng của hệ thống}
 
 Hệ thống FlexSDS được tổ chức theo kiến trúc phân tầng gồm bốn tầng chức năng nhằm tách biệt giao diện người dùng, logic điều khiển thích ứng, thành phần tích hợp vào vLLM và hạ tầng thực thi trên GPU, như minh hoạ trong Hình~\ref{fig:kien-truc}.
@@ -109,12 +159,11 @@ Hệ thống FlexSDS được tổ chức theo kiến trúc phân tầng gồm b
 ]
   % Tang giao dien
   \node[blk, minimum width=33mm] (cli) {CLI \texttt{flexsds}\\serve · profile · benchmark};
-  \node[blk, minimum width=33mm, right=6mm of cli] (app) {Ứng dụng đo và web\\(quy trình hoá đơn)};
-  \node[blk, minimum width=33mm, right=6mm of app] (bench) {Client OpenAI\\và bộ benchmark};
   % Tang dieu khien
   \node[blk, minimum width=33mm, below=14mm of cli] (prof) {Hồ sơ chi phí\\$C(k,B)$ đã đo};
   \node[blk, minimum width=33mm, right=6mm of prof] (ctl) {AdaptiveDraftController\\(một bộ cho mỗi yêu cầu)};
   \node[blk, minimum width=33mm, right=6mm of ctl] (cost) {Mô hình chi phí\\$\hat S(k)$, $\alpha^\ast$};
+  \node[blk, minimum width=33mm] (bench) at (cli -| cost) {Ứng dụng gọi API\\và bộ đo};
   % Tang tich hop
   \node[blk, minimum width=33mm, below=14mm of prof] (sch) {AdaptiveAsyncScheduler};
   \node[blk, minimum width=33mm, right=6mm of sch] (pl) {AdaptiveBudgetPlanner\\chọn $K$ theo batch};
@@ -122,7 +171,7 @@ Hệ thống FlexSDS được tổ chức theo kiến trúc phân tầng gồm b
   % Tang thuc thi
   \node[blk, minimum width=33mm, below=14mm of sch] (tgt) {Mô hình đích\\Qwen2.5-7B AWQ};
   \node[blk, minimum width=33mm, right=6mm of tgt] (drf) {Đầu nháp EAGLE\\(EAGLE-3.1)};
-  \node[blk, minimum width=33mm, right=6mm of drf] (gpu) {GPU serverless (Modal)\\hoặc Colab, cục bộ};
+  \node[blk, minimum width=33mm, right=6mm of drf] (gpu) {Máy chủ vLLM\\trên GPU};
   % Khung tang
   \begin{scope}[on background layer]
     \node[lay, fill=gray!8, fit=(cli)(bench), label={[font=\footnotesize\bfseries]left:Giao diện}] {};
@@ -132,7 +181,6 @@ Hệ thống FlexSDS được tổ chức theo kiến trúc phân tầng gồm b
   \end{scope}
   % Mui ten
   \draw[arr] (bench.east) -- ++(6mm,0) |- node[pos=0.25, right, font=\scriptsize, align=left] {yêu cầu\\HTTP\\OpenAI} (gpu.east);
-  \draw[arr] (app.east) -- (bench.west);
   \draw[arr] (cli) -- node[left, font=\scriptsize] {đo hồ sơ} (prof);
   \draw[arr] (prof) -- (ctl);
   \draw[arr] (cost) -- (ctl);
@@ -151,7 +199,7 @@ Chức năng cụ thể của từng tầng được phân định như sau:
   \setlength{\itemsep}{2pt}
   \setlength{\parsep}{0pt}
   \setlength{\parskip}{0pt}
-  \item Tầng giao diện: gồm công cụ dòng lệnh \texttt{flexsds} dành cho người vận hành (hỗ trợ kiểm tra tương thích, đo hồ sơ chi phí, khởi chạy máy chủ và chạy benchmark), cùng các ứng dụng client, quy trình hoá đơn và web console giao tiếp qua API tương thích OpenAI.
+  \item Tầng giao diện: gồm công cụ dòng lệnh \texttt{flexsds} dành cho người vận hành (hỗ trợ kiểm tra tương thích, đo hồ sơ chi phí, khởi chạy máy chủ và chạy benchmark), cùng ứng dụng gửi yêu cầu và bộ đo giao tiếp với máy chủ qua API tương thích OpenAI.
   \item Tầng điều khiển thích ứng: gồm hồ sơ chi phí phần cứng $C(k, B)$, mô hình chi phí và bộ điều khiển \texttt{AdaptiveDraftController} được khởi tạo riêng cho từng yêu cầu; tầng này hoàn toàn độc lập với vLLM.
   \item Tầng tích hợp engine: gồm bộ lập lịch \texttt{AdaptiveAsyncScheduler} kế thừa bộ lập lịch bất đồng bộ của vLLM, bộ lập kế hoạch \texttt{AdaptiveBudgetPlanner} tổng hợp ngân sách cấp batch, và bộ thực thi \texttt{LineageUniProcExecutor} truy nguồn phản hồi xác thực về đúng quyết định đã sinh ra chuỗi nháp.
   \item Tầng thực thi: là máy chủ vLLM nạp mô hình đích cùng đầu nháp EAGLE trên GPU, có thể triển khai trên nền tảng serverless Modal, Google Colab hoặc GPU cục bộ.
@@ -375,22 +423,8 @@ Trong cấu hình mặc định của vLLM, làn \texttt{vanilla} và \texttt{st
 
 %=====================================================================
 %=====================================================================
-\section{Thiết kế ứng dụng đo}
+\section{Thiết kế bộ đo}
 \label{sec:ung-dung-do}
-
-Trong phạm vi đồ án, quy trình xử lý hoá đơn tiếng Việt được xây dựng với vai trò là công cụ đo nhằm tạo ra các mẫu tải thực tế có độ khó đoán khác nhau. Engine FlexSDS không chứa bất kỳ logic xử lý hoá đơn nào và chỉ tiếp nhận các request chuẩn qua interface OpenAI API \texttt{/v1/chat/completions}.
-
-Quy trình gồm ba nút nối tiếp trên tập dữ liệu hoá đơn MC-OCR~\cite{vu2021mcocr}:
-\begin{itemize}
-  \setlength{\itemsep}{2pt}
-  \setlength{\parsep}{0pt}
-  \setlength{\parskip}{0pt}
-  \item Nút 1 - Extractor: nhận văn bản hoá đơn sau nhận dạng OCR và trích xuất thành JSON; output có cấu trúc lặp lại cao, entropy thấp.
-  \item Nút 2 - Text-to-SQL: nhận câu hỏi tiếng Việt và sinh câu truy vấn SQL chỉ đọc trên cơ sở dữ liệu hoá đơn; output bị ràng buộc bởi cú pháp SQL, entropy trung bình.
-  \item Nút 3 - Report: tổng hợp báo cáo phân tích bằng văn xuôi tiếng Việt từ kết quả truy vấn; output tự do, entropy cao.
-\end{itemize}
-
-Ba nút trên cung cấp ba chế độ entropy khác nhau cho bộ đo hiệu năng đa GPU. Khi nối cả ba nút lại thành quy trình đầy đủ, hệ thống cho phép kiểm tra hoạt động end-to-end, đánh giá chất lượng nghiệp vụ và quan sát độ trễ tích luỹ qua nhiều bước gọi mô hình.
 
 Bộ đo được thiết kế xoay quanh bốn nguyên tắc kiểm soát sai số:
 \begin{itemize}
@@ -422,8 +456,6 @@ Chọn giải mã suy đoán làm hướng tối ưu chính & Bảo toàn phân 
 Đưa chi phí đo trên GPU vào quyết định thay vì chỉ dùng độ tự tin của bộ nháp & Các phương pháp dựa trên độ tự tin như EAGLE-2~\cite{li2024eagle2} chưa phản ánh trực tiếp chênh lệch chi phí theo từng loại GPU và kích thước batch; dùng bảng chi phí đo $C(k, B)$ cho phép tắt suy đoán khi không còn có lợi. \\
 Chọn mô hình đích Qwen2.5-7B-Instruct lượng tử hoá AWQ 4-bit & Giảm dung lượng trọng số để chạy được trên các GPU từ 16~GB trở lên và dành thêm VRAM cho KV cache khi phục vụ nhiều request đồng thời; đồng thời tạo đúng bài toán khó cho giải mã suy đoán do mô hình đích chạy nhanh hơn bản FP16. \\
 Điều khiển ngân sách vô hướng $k \in \{0,\dots,4\}$ thay vì cấu trúc cây & Đường giải mã suy đoán EAGLE động trên vLLM 0.30.0 chỉ thực thi chuỗi nháp tuyến tính với ngân sách vô hướng theo batch; tránh thiết kế cấu trúc cây mà engine không hỗ trợ thực thi. \\
-Huấn luyện riêng đầu nháp EAGLE-3.1 cho mô hình đích & Không có checkpoint EAGLE công bố sẵn cho Qwen2.5-7B-Instruct hoạt động được trên vLLM 0.30.0 theo cấu hình của đồ án; tự huấn luyện đầu nháp bảo đảm tương thích với kiến trúc, các tầng đặc trưng và ánh xạ từ vựng của mô hình đích. \\
-Dùng quy trình hoá đơn làm dụng cụ đo & Tạo ra ba chế độ entropy khác nhau cho bộ đo hiệu năng và một quy trình ba bước nối tiếp để kiểm tra end-to-end \\
 Phục vụ qua giao diện HTTP tương thích OpenAI & Ứng dụng client và bộ đo tích hợp trực tiếp mà không cần sửa mã; chế độ phục vụ được cấu hình phía máy chủ và ẩn hoàn toàn khỏi nội dung request. \\
 Từ chối chế độ thích ứng khi hồ sơ hoặc mã nguồn vLLM không hợp lệ & Không ra quyết định dựa trên chi phí giả định khi thiếu hoặc sai hồ sơ đo, và tránh sai lệch tích hợp khi mã nguồn vLLM không khớp phiên bản 0.30.0 đã kiểm chứng. \\
 \bottomrule
@@ -433,4 +465,4 @@ Từ chối chế độ thích ứng khi hồ sơ hoặc mã nguồn vLLM không
 %=====================================================================
 \section{Kết chương}
 
-Chương này đã phân tích bối cảnh sử dụng, phát biểu bài toán chọn ngân sách nháp dưới dạng bài toán tối ưu có ràng buộc~\eqref{eq:bai-toan} và xác định hệ thống yêu cầu cho FlexSDS. Kiến trúc hệ thống được tách thành bốn tầng, trong đó tầng điều khiển gồm hai lớp bảo vệ bộ nhớ và chọn ngân sách theo hồ sơ chi phí đo $C(k, B)$ cùng ước lượng tỉ lệ chấp nhận $\hat{\alpha}$ theo~\eqref{eq:mle} hoạt động hoàn toàn độc lập với vLLM. Tầng tích hợp kết nối tầng điều khiển với vLLM 0.30.0 bằng cách tổng hợp ước lượng từng yêu cầu để chọn ngân sách chung $K^\ast$ ở cấp batch theo~\eqref{eq:batch-k}, cắt giữ chỗ riêng $k_i = 0$ cho yêu cầu chịu áp lực bộ nhớ và đối khớp phản hồi đúng nguồn trong chế độ lập lịch bất đồng bộ. Cuối cùng, chúng em trình bày thiết kế ba làn đối chứng trên cùng hợp đồng thực thi tương đồng cùng quy trình hoá đơn và bộ đo có kiểm soát làm cơ sở cho phần triển khai ở Chương~\ref{chap:trien-khai}.
+Chương này đã phân tích bối cảnh sử dụng, phát biểu bài toán chọn ngân sách nháp dưới dạng bài toán tối ưu có ràng buộc~\eqref{eq:bai-toan} và xác định hệ thống yêu cầu cho FlexSDS. Kiến trúc hệ thống được tách thành bốn tầng, trong đó tầng điều khiển gồm hai lớp bảo vệ bộ nhớ và chọn ngân sách theo hồ sơ chi phí đo $C(k, B)$ cùng ước lượng tỉ lệ chấp nhận $\hat{\alpha}$ theo~\eqref{eq:mle} hoạt động hoàn toàn độc lập với vLLM. Tầng tích hợp kết nối tầng điều khiển với vLLM 0.30.0 bằng cách tổng hợp ước lượng từng yêu cầu để chọn ngân sách chung $K^\ast$ ở cấp batch theo~\eqref{eq:batch-k}, cắt giữ chỗ riêng $k_i = 0$ cho yêu cầu chịu áp lực bộ nhớ và đối khớp phản hồi đúng nguồn trong chế độ lập lịch bất đồng bộ. Cuối cùng, chúng em trình bày thiết kế ba làn đối chứng trên cùng hợp đồng thực thi tương đồng cùng bộ đo có kiểm soát làm cơ sở cho phần triển khai ở Chương~\ref{chap:trien-khai}.
