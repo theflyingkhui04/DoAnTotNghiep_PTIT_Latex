@@ -9,22 +9,26 @@ Chương này trình bày phân tích bài toán và thiết kế hệ thống F
 
 \subsection{Bối cảnh sử dụng}
 
-Hệ thống hướng tới tình huống một tổ chức hoặc cá nhân tự triển khai một mô hình ngôn ngữ mã nguồn mở trên một GPU trên hai nền tảng Modal.com hoặc Google Colab để phục vụ các quy trình tự động hoá. Các quy trình này gọi mô hình qua nhiều bước nối tiếp nhau qua API tương thích OpenAI, kết quả của bước trước là đầu vào của bước sau, nên độ trễ của từng lời gọi tích tụ vào độ trễ của cả quy trình. 
+Hệ thống hướng tới tổ chức hoặc cá nhân tự triển khai mô hình ngôn ngữ trên GPU cục bộ hoặc GPU thuê để phục vụ các quy trình tự động hoá. Các quy trình này gọi mô hình qua nhiều bước nối tiếp nhau qua API tương thích OpenAI, kết quả của bước trước là đầu vào của bước sau, nên độ trễ của từng lời gọi tích tụ vào độ trễ của cả quy trình.
 
 \subsection{Các tác nhân của hệ thống}
 
 FlexSDS cung cấp công cụ dòng lệnh để triển khai, sử dụng và đánh giá dịch vụ suy luận. Ứng dụng tích hợp gửi yêu cầu trực tiếp tới máy chủ đang phục vụ. Một người có thể đảm nhiệm nhiều vai trò trong Bảng~\ref{tab:tac-nhan-flexsds}, chẳng hạn vừa khởi chạy máy chủ vừa gửi yêu cầu thử bằng dòng lệnh.
 
-\begin{table}[htbp]
-\centering
-\caption{Các tác nhân và cách tương tác với FlexSDS}
-\label{tab:tac-nhan-flexsds}
-\small
+{\small
 \renewcommand{\arraystretch}{1.15}
-\begin{tabularx}{\linewidth}{@{}p{27mm}p{32mm}X@{}}
+\begin{longtable}{@{}p{27mm}p{32mm}p{\dimexpr\linewidth-59mm-4\tabcolsep\relax}@{}}
+\caption{Các tác nhân và cách tương tác với FlexSDS}\label{tab:tac-nhan-flexsds} \\
 \toprule
 Tác nhân & Mục đích & Thao tác và kết quả \\
 \midrule
+\endfirsthead
+\toprule
+Tác nhân & Mục đích & Thao tác và kết quả \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
 Người vận hành & Chuẩn bị và vận hành máy chủ suy luận. &
 Chọn GPU, mô hình đích và bộ nháp. Dùng \texttt{detect} để nhận diện GPU cục bộ, \texttt{inspect} để nhận diện phương pháp của checkpoint và \texttt{profile} để tra cứu hoặc đo hồ sơ chi phí. Dùng \texttt{serve} để kiểm tra cấu hình và khởi chạy máy chủ. Khi máy chủ sẵn sàng, công cụ trả về địa chỉ endpoint. Người vận hành có thể dùng \texttt{monitor} để theo dõi từ tệp nhật ký và dùng \texttt{stop} để dừng máy chủ cục bộ. \\
 \addlinespace
@@ -36,9 +40,8 @@ Gửi yêu cầu tới API của máy chủ, chẳng hạn \texttt{/v1/chat/comp
 \addlinespace
 Người thực hiện phép đo & Đối chiếu hiệu năng giữa các chế độ giải mã. &
 Dùng \texttt{benchmark} để chọn GPU, tải đo và mức đồng thời, sau đó lập kế hoạch, chạy, theo dõi và kiểm tra đợt đo. Kết quả tổng hợp được dùng để so sánh thời gian sinh token và thông lượng giữa các chế độ. \\
-\bottomrule
-\end{tabularx}
-\end{table}
+\end{longtable}
+}
 
 \CanBoSung{Bảng use case dựa trên các tác nhân đã xác định. Với mỗi use case chính, nêu tác nhân, mục tiêu, điều kiện bắt đầu, kết quả và tình huống lỗi cần xử lý.}
 
@@ -75,50 +78,97 @@ Từ bối cảnh sử dụng, phát biểu bài toán và hai câu hỏi nghiê
 
 \subsection{Yêu cầu chức năng}
 
-Các yêu cầu chức năng đặc tả những khả năng mà hệ thống phải cung cấp cho người vận hành, ứng dụng client và người nghiên cứu, được tổng hợp trong Bảng~\ref{tab:yeu-cau-chuc-nang}.
+Bảng~\ref{tab:yeu-cau-chuc-nang} nêu các chức năng cần có từ bước chuẩn bị máy chủ, gửi yêu cầu suy luận đến chạy phép đo đối chứng. Các chức năng tương ứng với những tác nhân đã xác định ở Bảng~\ref{tab:tac-nhan-flexsds}.
 
-\begin{table}[H]
-\centering
-\caption{Danh mục yêu cầu chức năng của hệ thống FlexSDS}
-\label{tab:yeu-cau-chuc-nang}
-\small
-\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}p{32mm}>{\raggedright\arraybackslash}X@{}}
+{\small
+\renewcommand{\arraystretch}{1.15}
+\begin{longtable}{@{}p{14mm}p{36mm}p{\dimexpr\linewidth-50mm-4\tabcolsep\relax}@{}}
+\caption{Danh mục yêu cầu chức năng của hệ thống FlexSDS}\label{tab:yeu-cau-chuc-nang} \\
 \toprule
-\textbf{Mã} & \textbf{Nhóm chức năng} & \textbf{Mô tả chi tiết} \\
+Mã & Nhóm chức năng & Mô tả chi tiết \\
 \midrule
-FR-01 & Phục vụ suy luận tương thích OpenAI & Hệ thống phải phục vụ mô hình đích qua giao diện HTTP tương thích OpenAI (\texttt{/health}, \texttt{/v1/models}, \texttt{/v1/completions}, \texttt{/v1/chat/completions}) để các ứng dụng client tích hợp trực tiếp mà không cần sửa đổi. \\
-FR-02 & Hỗ trợ đầu nháp EAGLE và kiểm tra tương thích & Hệ thống phải hỗ trợ họ đầu nháp EAGLE; tự động nhận diện loại bộ nháp từ cấu hình, từ chối các phương thức chưa hỗ trợ, kiểm tra tính tương thích giữa mô hình đích và đầu nháp cũng như ước lượng bộ nhớ VRAM trước khi khởi chạy. \\
-FR-03 & Đo và quản lý hồ sơ chi phí phần cứng & Hệ thống phải cho phép đo hồ sơ chi phí thực nghiệm $C(k, B)$ trên GPU cục bộ hoặc GPU đám mây, lưu trữ thành tệp kèm metadata của phần cứng, phiên bản mô hình và bằng chứng đo để kiểm tra tính hợp lệ trước khi sử dụng. \\
-FR-04 & Điều khiển ngân sách nháp thích ứng & Hệ thống phải chọn ngân sách nháp động ở từng bước lập lịch của scheduler vLLM dựa trên hồ sơ chi phí và tỉ lệ chấp nhận ước lượng, đồng thời hỗ trợ tắt giải mã suy đoán khi không mang lại lợi ích. \\
-FR-05 & Bảo vệ bộ nhớ trong lúc phục vụ & Hệ thống phải giám sát tỉ lệ sử dụng KV cache và dung lượng VRAM trống, tự động ép $k=0$ khi chạm ngưỡng nguy hiểm và duy trì độ trễ phục hồi nhằm tránh OOM và tránh dao động trạng thái. \\
-FR-06 & Ghi nhận dữ liệu giám sát & Hệ thống phải ghi lại nhật ký chi tiết theo từng bước lập lịch và từng yêu cầu, gồm ngân sách $k$ được chọn, lý do quyết định, tỉ lệ chấp nhận $\hat{\alpha}$ ước lượng, chi phí tra cứu, số token nháp và số token được chấp nhận. \\
-FR-07 & Chế độ đối chứng và đo hiệu năng & Hệ thống phải cung cấp các cấu hình phục vụ đối chứng chạy trên cùng hợp đồng thực thi, gồm giải mã thường (\texttt{vanilla}), giải mã suy đoán với $K$ cố định (\texttt{static}) và giải mã thích ứng (\texttt{adaptive}), cùng quy trình benchmark có kiểm soát. \\
-FR-08 & Triển khai đa nền tảng và xác minh sẵn sàng & Hệ thống phải hỗ trợ khởi chạy trên GPU đám mây serverless (Modal), Google Colab hoặc GPU cục bộ, tự động giải phóng GPU khi không có tải, và chỉ báo trạng thái sẵn sàng sau khi xác minh thành công qua một lượt sinh văn bản thực tế. \\
+\endfirsthead
+\toprule
+Mã & Nhóm chức năng & Mô tả chi tiết \\
+\midrule
+\endhead
 \bottomrule
-\end{tabularx}
-\end{table}
+\endlastfoot
+FR-01 & Phục vụ suy luận qua API &
+Máy chủ phải cung cấp các điểm truy cập tương thích OpenAI để ứng dụng lấy danh sách mô hình và gửi yêu cầu sinh văn bản. \\
+\addlinespace
+FR-02 & Nhận diện phần cứng và kiểm tra mô hình &
+CLI phải cho phép nhận diện GPU cục bộ bằng \texttt{detect} và nhận diện checkpoint bằng \texttt{inspect}. Trước khi khởi chạy với bộ nháp, hệ thống phải kiểm tra khả năng tương thích của cặp mô hình và ước lượng bộ nhớ GPU cần dùng. \\
+\addlinespace
+FR-03 & Quản lý hồ sơ chi phí &
+CLI phải hỗ trợ tra cứu hồ sơ, đo chi phí trên GPU cục bộ hoặc GPU đám mây và lưu kết quả đo. Menu tương tác phải cho phép nhập hồ sơ từ nguồn có sẵn và kiểm tra hồ sơ trước khi sử dụng. \\
+\addlinespace
+FR-04 & Chọn ngân sách nháp thích ứng &
+Khi chạy chế độ thích ứng, bộ lập lịch phải dùng hồ sơ chi phí và phản hồi xác thực được đối khớp để chọn ngân sách nháp ở mỗi bước. Hệ thống phải có thể đặt \(K=0\) để dừng sinh nháp khi lợi ích dự kiến không đủ. \\
+\addlinespace
+FR-05 & Bảo vệ bộ nhớ &
+Hệ thống phải theo dõi mức sử dụng KV cache và dùng tín hiệu VRAM trống khi phép theo dõi này được bật. Khi vượt ngưỡng áp lực bộ nhớ, bộ điều khiển phải tạm dừng sinh nháp và chỉ cho phép tiếp tục sau khi thoả điều kiện phục hồi. \\
+\addlinespace
+FR-06 & Ghi và theo dõi nhật ký suy luận &
+Chế độ thích ứng phải cung cấp dữ liệu về ngân sách nháp và kết quả xác thực theo cấu hình ghi nhật ký. Người vận hành có thể bật hoặc tắt nhật ký theo bước và dùng \texttt{monitor} để đọc nhật ký từ tệp. \\
+\addlinespace
+FR-07 & Đo hiệu năng đối chứng &
+Lệnh \texttt{benchmark} phải hỗ trợ lập kế hoạch, khởi chạy, theo dõi, kiểm định, tổng hợp và dừng đợt đo. Các phép đối chứng dùng ba chế độ giải mã thường, ngân sách cố định và ngân sách thích ứng trong cùng điều kiện so sánh. \\
+\addlinespace
+FR-08 & Khởi chạy và kiểm tra máy chủ &
+Lệnh \texttt{serve} phải hỗ trợ xem trước cấu hình và khởi chạy máy chủ trên GPU cục bộ hoặc GPU đám mây. CLI chỉ báo máy chủ sẵn sàng sau khi một yêu cầu suy luận thử thành công. Với Google Colab, CLI cung cấp hướng dẫn cấu hình notebook. \\
+\addlinespace
+FR-09 & Gửi yêu cầu từ dòng lệnh &
+Lệnh \texttt{chat} phải nhận địa chỉ endpoint tương thích OpenAI để gửi yêu cầu đến một máy chủ đang chạy và hiển thị dần nội dung khi nhận được phản hồi. \\
+\addlinespace
+FR-10 & Quản lý máy chủ đang chạy &
+Người vận hành phải có thể dừng máy chủ cục bộ bằng \texttt{stop}. Menu endpoint phải cho phép xem thông tin endpoint đã triển khai và dừng bản triển khai tương ứng. \\
+\addlinespace
+FR-11 & Quản lý thông tin xác thực &
+CLI phải hỗ trợ lưu, xem trạng thái và xoá thông tin xác thực dịch vụ. Người vận hành có thể ngắt kết nối cấu hình Modal cục bộ qua lệnh \texttt{clear}. \\
+\end{longtable}
+}
 
 \subsection{Yêu cầu phi chức năng}
 
 Bên cạnh các chức năng cốt lõi, hệ thống phải thoả mãn các ràng buộc về tính đúng đắn, độ an toàn, hiệu năng điều khiển và khả năng tái lập thực nghiệm như trình bày trong Bảng~\ref{tab:yeu-cau-phi-chuc-nang}.
 
-\begin{table}[H]
-\centering
-\caption{Danh mục yêu cầu phi chức năng của hệ thống FlexSDS}
-\label{tab:yeu-cau-phi-chuc-nang}
-\small
-\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}p{32mm}>{\raggedright\arraybackslash}X@{}}
+{\small
+\renewcommand{\arraystretch}{1.15}
+\begin{longtable}{@{}p{14mm}p{36mm}p{\dimexpr\linewidth-50mm-4\tabcolsep\relax}@{}}
+\caption{Danh mục yêu cầu phi chức năng của hệ thống FlexSDS}\label{tab:yeu-cau-phi-chuc-nang} \\
 \toprule
-\textbf{Mã} & \textbf{Thuộc tính} & \textbf{Mô tả chi tiết} \\
+Mã & Thuộc tính & Mô tả chi tiết \\
 \midrule
-NFR-01 & Tính đúng đắn & Hệ thống không được thay đổi tiêu chí chấp nhận hay bộ lấy mẫu của engine suy luận, nhằm bảo toàn phân phối đầu ra về lý thuyết của giải mã suy đoán. \\
-NFR-02 & An toàn khi thiếu dữ liệu & Chế độ thích ứng chỉ được phép hoạt động khi có hồ sơ chi phí đo thực nghiệm hợp lệ và khớp với GPU, mô hình đích và bộ nháp đang dùng, khi thiếu hoặc không khớp, hệ thống phải từ chối khởi chạy chế độ thích ứng thay vì dùng tham số giả định. \\
-NFR-03 & Chi phí điều khiển thấp & Quyết định ngân sách ở mỗi bước lập lịch chỉ được thực hiện bằng tra bảng hồ sơ và các phép toán số học nhẹ trên CPU, không bổ sung lượt truyền xuôi mô hình hay tác vụ tính toán mới trên GPU. \\
-NFR-04 & Khả năng kiểm thử và tách tầng & Toàn bộ logic điều khiển ngân sách nháp phải tách biệt khỏi vLLM để có thể chạy và kiểm thử đơn vị tự động hoàn toàn trên CPU mà không cần GPU hay engine suy luận. \\
-NFR-05 & Toàn vẹn tích hợp engine & Do bộ lập lịch tuỳ biến và cơ chế quy phản hồi phụ thuộc vào cấu trúc nội bộ của vLLM 0.30.0, hệ thống phải kiểm tra mã băm SHA-256 của các tệp nguồn vLLM liên quan trước khi kích hoạt, tránh chạy sai lệch khi khác phiên bản. \\
+\endfirsthead
+\toprule
+Mã & Thuộc tính & Mô tả chi tiết \\
+\midrule
+\endhead
 \bottomrule
-\end{tabularx}
-\end{table}
+\endlastfoot
+NFR-01 & Tính đúng đắn của giải mã &
+Bộ điều khiển chỉ thay đổi số token nháp, giữ nguyên tiêu chí xác thực và cơ chế lấy mẫu của máy chủ. Tính bảo toàn phân phối được xét theo các giả thiết của thuật toán giải mã suy đoán. \\
+\addlinespace
+NFR-02 & Tính hợp lệ của hồ sơ chi phí &
+CLI phải kiểm tra hồ sơ chi phí trước khi khởi chạy. Chế độ thích ứng yêu cầu hồ sơ đo hợp lệ và phù hợp với GPU, mô hình đích và bộ nháp, đồng thời từ chối khởi chạy khi thiếu hồ sơ phù hợp. \\
+\addlinespace
+NFR-03 & Chi phí ra quyết định &
+Bộ điều khiển phải chọn ngân sách trên CPU dựa trên hồ sơ chi phí và các tín hiệu sẵn có. Việc chọn ngân sách không đòi hỏi thêm lượt truyền xuôi của mô hình. \\
+\addlinespace
+NFR-04 & Khả năng kiểm thử &
+Logic ước lượng và chọn ngân sách phải có thể kiểm thử trên CPU. Bộ lập lịch và bộ thực thi tuỳ biến được kiểm tra riêng tại tầng tích hợp vLLM. \\
+\addlinespace
+NFR-05 & Tính tương thích với vLLM &
+Trước khi kích hoạt chế độ thích ứng, hệ thống phải kiểm tra phiên bản vLLM và đối chiếu mã băm SHA-256 của các tệp nguồn mà cơ chế tích hợp phụ thuộc. \\
+\addlinespace
+NFR-06 & Khả năng tái lập phép đo &
+Mỗi đợt đo phải ghi lại phiên bản mã nguồn, cấu hình thực thi, GPU và dấu kiểm tra của tải đo để có thể truy vết và đối chiếu kết quả giữa các chế độ. \\
+\addlinespace
+NFR-07 & Bảo vệ dữ liệu xác thực &
+Thông tin xác thực do CLI lưu phải nằm ngoài kho mã nguồn. Tệp lưu trên hệ POSIX phải giới hạn quyền đọc, ghi cho chủ sở hữu, và lệnh xem trạng thái chỉ hiển thị giá trị đã che. \\
+\end{longtable}
+}
 
 %=====================================================================
 \section{Kiến trúc tổng thể}
@@ -202,7 +252,7 @@ Chức năng cụ thể của từng tầng được phân định như sau:
   \item Tầng giao diện: gồm công cụ dòng lệnh \texttt{flexsds} dành cho người vận hành (hỗ trợ kiểm tra tương thích, đo hồ sơ chi phí, khởi chạy máy chủ và chạy benchmark), cùng ứng dụng gửi yêu cầu và bộ đo giao tiếp với máy chủ qua API tương thích OpenAI.
   \item Tầng điều khiển thích ứng: gồm hồ sơ chi phí phần cứng $C(k, B)$, mô hình chi phí và bộ điều khiển \texttt{AdaptiveDraftController} được khởi tạo riêng cho từng yêu cầu; tầng này hoàn toàn độc lập với vLLM.
   \item Tầng tích hợp engine: gồm bộ lập lịch \texttt{AdaptiveAsyncScheduler} kế thừa bộ lập lịch bất đồng bộ của vLLM, bộ lập kế hoạch \texttt{AdaptiveBudgetPlanner} tổng hợp ngân sách cấp batch, và bộ thực thi \texttt{LineageUniProcExecutor} truy nguồn phản hồi xác thực về đúng quyết định đã sinh ra chuỗi nháp.
-  \item Tầng thực thi: là máy chủ vLLM nạp mô hình đích cùng đầu nháp EAGLE trên GPU, có thể triển khai trên nền tảng serverless Modal, Google Colab hoặc GPU cục bộ.
+  \item Tầng thực thi: là máy chủ vLLM nạp mô hình đích cùng đầu nháp EAGLE trên GPU, được CLI khởi chạy trên GPU cục bộ hoặc qua nền tảng GPU đám mây.
 \end{itemize}
 
 Ranh giới giữa các tầng được thiết kế để các thành phần có thể phát triển và kiểm thử độc lập. Tầng điều khiển không nhập bất kỳ mô-đun nào của vLLM, cho phép kiểm thử đơn vị toàn bộ quy tắc quyết định trên CPU. Tầng tích hợp chỉ làm cầu nối truyền tín hiệu trạng thái từ vLLM lên tầng điều khiển và áp ngân sách nháp xuống engine, giúp cô lập ảnh hưởng khi nâng cấp phiên bản vLLM. Giao diện giữa hệ thống và ứng dụng là HTTP tương thích OpenAI, nên chế độ phục vụ được cấu hình lúc khởi chạy máy chủ và ẩn hoàn toàn khỏi nội dung yêu cầu, giúp cùng một ứng dụng client chạy được trên mọi chế độ mà không cần sửa mã.
@@ -211,7 +261,7 @@ Ranh giới giữa các tầng được thiết kế để các thành phần c�
 
 Để đáp ứng mục tiêu phục vụ mô hình mà người dùng không cần sở hữu phần cứng, tầng thực thi được thiết kế hướng tới nền tảng GPU serverless Modal. Người vận hành lựa chọn GPU từ danh mục cấu hình sẵn tên thiết bị, dung lượng VRAM, kiến trúc tính toán, rồi công cụ tự động ước lượng VRAM cần thiết và từ chối khởi chạy nếu có nguy cơ tràn bộ nhớ trước khi cấp phát GPU.
 
-Máy chủ phục vụ được đóng gói thành một container, trong đó trọng số mô hình và đầu nháp được lưu trên ổ đĩa của platform để tránh tải lại ở các lần khởi chạy sau. Container tự động giải phóng GPU sau một khoảng thời gian không có yêu cầu và được cấp phát lại khi có yêu cầu mới, nhờ đó chi phí chỉ phát sinh trong thời gian phục vụ thực tế. Đổi lại, yêu cầu đầu tiên sau khi container tắt phải chịu độ trễ khởi động nguội để cấp GPU, nạp mô hình và khởi tạo engine, đòi hỏi hệ thống và ứng dụng phía trên phân biệt rõ trạng thái đang khởi động với trạng thái đã dừng. Ngoài Modal, cùng cấu hình máy chủ có thể chạy trên Google Colab hoặc GPU cục bộ.
+Máy chủ phục vụ được đóng gói thành một container, trong đó trọng số mô hình và đầu nháp được lưu trên ổ đĩa của platform để tránh tải lại ở các lần khởi chạy sau. Container tự động giải phóng GPU sau một khoảng thời gian không có yêu cầu và được cấp phát lại khi có yêu cầu mới, nhờ đó chi phí chỉ phát sinh trong thời gian phục vụ thực tế. Đổi lại, yêu cầu đầu tiên sau khi container tắt phải chịu độ trễ khởi động nguội để cấp GPU, nạp mô hình và khởi tạo engine, đòi hỏi hệ thống và ứng dụng phía trên phân biệt rõ trạng thái đang khởi động với trạng thái đã dừng. FlexSDS cũng có thể khởi chạy máy chủ trên GPU cục bộ. Với Google Colab, CLI hướng dẫn người vận hành cấu hình và chạy máy chủ trong notebook.
 
 %=====================================================================
 \section{Thiết kế hồ sơ chi phí phần cứng}
