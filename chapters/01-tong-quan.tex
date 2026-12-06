@@ -428,115 +428,32 @@ Với $K>0$ cố định, ngưỡng hoà vốn $\alpha_{\mathrm{cond}}^\ast(K)$ 
 Mô hình trên chưa phản ánh toàn bộ chi phí của hệ thống phục vụ thực tế, đặc biệt khi tải thay đổi. Bên cạnh việc lựa chọn ngân sách nháp phù hợp, khả năng tăng tốc còn phụ thuộc vào kiến trúc bộ nháp, vốn quyết định chi phí sinh nháp và khả năng dự đoán token của mô hình đích.
 
 %=====================================================================
-\section{Các kiến trúc bộ nháp}
+\section{Quá trình phát triển và kiến trúc EAGLE}
 \label{sec:kien-truc-nhap}
 
-Các kiến trúc sinh nháp được đề xuất theo nhiều hướng nhằm cân bằng khả năng dự đoán và chi phí thực thi~\cite{xia2024survey}, từ sử dụng mô hình nháp độc lập, tận dụng thông tin bên trong mô hình đích đến các phương pháp không cần huấn luyện thêm. Sự khác biệt giữa các hướng tiếp cận còn nằm ở nhu cầu bộ nhớ và mức độ tương thích với mô hình đích.
+Họ EAGLE sinh token nháp từ trạng thái ẩn của mô hình đích. Trạng thái ẩn là biểu diễn của token tại một tầng trong mô hình và được tạo ra trong quá trình suy luận. Qua các phiên bản, EAGLE thay đổi cách bộ nháp sử dụng các biểu diễn này và cách tổ chức các ứng viên trước khi chuyển cho mô hình đích xác thực.
 
-\subsection{Mô hình nháp độc lập}
+\subsection{EAGLE-1}
 
-Hướng tiếp cận ban đầu sử dụng một mô hình nhỏ hơn để dự đoán các token tiếp theo~\cite{leviathan2023speculative,chen2023speculative}. Nếu đã có mô hình nháp phù hợp, hệ thống không cần huấn luyện thêm, nhưng việc lưu trữ trọng số và KV cache của mô hình nháp làm tăng nhu cầu VRAM. Hai mô hình cũng cần có cơ chế biểu diễn token tương thích để thực hiện xác thực. Trong các mốc thực nghiệm đầu, nhóm sử dụng Qwen2.5-0.5B-Instruct làm mô hình nháp cho Qwen2.5-7B-Instruct-AWQ~\cite{qwen2024qwen25}.
+Phiên bản đầu tiên, EAGLE, dự đoán đặc trưng tại tầng áp chót của mô hình đích. Bộ nháp nhận các đặc trưng đã có cùng với biểu diễn của token vừa được chọn. Một lớp tuyến tính kết hợp hai nguồn thông tin, sau đó một tầng giải mã nhẹ dự đoán đặc trưng ở vị trí tiếp theo. Đầu dự đoán token của mô hình đích dùng đặc trưng này để tính phân phối xác suất, từ đó bộ nháp lấy mẫu token tiếp theo. Token vừa lấy mẫu và đặc trưng dự đoán được đưa vào bước nháp kế tiếp. Trong công trình gốc, các ứng viên được tổ chức theo cấu trúc cây đặt trước~\cite{li2024eagle}.
 
-\subsection{Nhiều đầu giải mã và cây nháp}
+\subsection{EAGLE-2}
 
-Trong nháp tuyến tính, bộ nháp chỉ dự đoán một chuỗi token liên tiếp. Cây nháp mở rộng phạm vi dự đoán bằng cách tổ chức nhiều token ứng viên thành các nhánh khác nhau, trong đó mỗi đường đi trên cây tương ứng với một chuỗi nháp.
+EAGLE-2 kế thừa bộ nháp dự đoán đặc trưng của EAGLE và thay đổi cách tổ chức các ứng viên. Các token được sắp thành cây, trong đó mỗi đường đi từ gốc tương ứng với một chuỗi nháp. Khi mở rộng cây, EAGLE-2 dùng độ tin cậy do bộ nháp cung cấp để ưu tiên các nhánh có khả năng được chấp nhận cao hơn. Cấu trúc cây vì vậy thay đổi theo ngữ cảnh. Phần thay đổi nằm ở cách chọn các ứng viên đưa vào lượt xác thực, còn bộ nháp có thể được dùng lại từ EAGLE~\cite{li2024eagle2}.
 
-Medusa~\cite{cai2024medusa} bổ sung nhiều đầu giải mã vào mô hình đích để dự đoán song song các token ở những vị trí tiếp theo. Phương pháp không cần một mô hình nháp độc lập nhưng cần huấn luyện các đầu giải mã bổ sung. SpecInfer~\cite{miao2024specinfer} tổ chức các chuỗi dự đoán thành cây nháp và cho phép mô hình đích xác thực song song nhiều ứng viên. So với nháp tuyến tính, cây nháp mở rộng phạm vi tìm kiếm nhưng cần cơ chế xác thực phù hợp với quan hệ giữa các nút trên cây.
+\subsection{EAGLE-3}
 
-\subsection{Họ EAGLE}
+EAGLE-3 chuyển từ dự đoán đặc trưng của mô hình đích sang dự đoán trực tiếp token nháp. Bộ nháp nhận và kết hợp các trạng thái ẩn từ nhiều tầng của mô hình đích, thay cho việc chỉ lấy đặc trưng từ một tầng. Biểu diễn kết hợp được dùng cùng thông tin token đã sinh để dự đoán token tiếp theo. Khi sinh liên tiếp nhiều token, bộ nháp tiếp tục dùng trạng thái do chính nó tạo ra ở bước trước để đi tiếp trên chuỗi đang dự đoán~\cite{li2025eagle3}.
 
-Thay vì sử dụng một mô hình ngôn ngữ nhỏ hoàn toàn độc lập, họ EAGLE tận dụng các trạng thái ẩn của mô hình đích để sinh nháp. Trạng thái ẩn là vector biểu diễn thông tin của token tại một tầng trong mô hình Transformer.
+\subsection{EAGLE-3.1}
 
-EAGLE~\cite{li2024eagle} sử dụng một bộ nháp nhẹ để dự đoán đặc trưng bên trong mô hình đích, kết hợp thông tin token nhằm giảm sự bất định của dự đoán. Các đặc trưng dự đoán được dùng để tính phân phối xác suất của token tiếp theo. EAGLE-2~\cite{li2024eagle2} cải tiến cách tổ chức ứng viên bằng việc xây dựng cây nháp động dựa trên độ tin cậy của dự đoán mà không cần huấn luyện lại bộ nháp.
+Khi chuỗi nháp dài hơn, trạng thái đưa vào bộ nháp có thể ngày càng chịu ảnh hưởng của các token do chính bộ nháp sinh. Các tác giả nhận thấy độ lớn của trạng thái ẩn giữa các tầng mô hình đích có thể mất cân đối, đồng thời độ lớn của trạng thái do bộ nháp tạo ra có thể tăng qua các bước. EAGLE-3.1 chuẩn hoá từng trạng thái ẩn lấy từ mô hình đích trước khi kết hợp và đưa trạng thái đã chuẩn hoá của bộ nháp vào bước sinh tiếp theo. Hai thay đổi này nhằm duy trì độ ổn định khi sinh chuỗi nháp dài hoặc khi ngữ cảnh đầu vào thay đổi~\cite{eagle31,eldenk2026attentiondrift}.
 
-EAGLE-3~\cite{li2025eagle3} chuyển sang dự đoán token trực tiếp và kết hợp đặc trưng từ nhiều tầng của mô hình đích. Trong quá trình huấn luyện, bộ nháp được tiếp xúc với các dự đoán do chính nó tạo ra ở những bước trước, giúp giảm sự khác biệt giữa điều kiện huấn luyện và suy luận khi dự đoán nhiều token liên tiếp.
+\subsection{Phạm vi hỗ trợ trong FlexSDS}
 
-EAGLE-3.1~\cite{eagle31,eldenk2026attentiondrift} tiếp tục cải tiến EAGLE-3 nhằm hạn chế hiện tượng bộ nháp dần chuyển sự chú ý từ ngữ cảnh đầu vào sang các token do chính nó sinh ra khi độ dài nháp tăng. Phương pháp chuẩn hoá từng trạng thái ẩn lấy từ mô hình đích trước khi kết hợp và sử dụng trạng thái ẩn của bộ nháp sau chuẩn hoá cho bước sinh nháp tiếp theo.
+Khi khởi chạy máy chủ bằng \texttt{flexsds serve}, người vận hành cung cấp mô hình đích và checkpoint bộ nháp. FlexSDS kiểm tra định dạng checkpoint và khả năng tương thích của cặp mô hình trước khi chọn cách nạp trong vLLM. EAGLE-1 và EAGLE-2 dùng chung đường nạp \texttt{eagle}, còn EAGLE-3 và EAGLE-3.1 dùng đường nạp \texttt{eagle3}. Với checkpoint EAGLE-1 hoặc EAGLE-2 có định dạng chung, người vận hành xác định phiên bản khi cấu hình. Đường thực thi EAGLE-1 và EAGLE-2 của FlexSDS sinh nháp theo chuỗi. Cây nháp động mô tả ở trên là cơ chế của EAGLE-2 trong công trình gốc.
 
-Nhóm lựa chọn EAGLE-3.1 làm kiến trúc bộ nháp chính của FlexSDS do khả năng tận dụng đặc trưng của mô hình đích và cải thiện tính ổn định khi dự đoán nhiều token. Đầu nháp được huấn luyện riêng cho Qwen2.5-7B-Instruct và tích hợp vào vLLM thông qua đường thực thi EAGLE-3.
-
-\subsection{Phương pháp không cần huấn luyện}
-
-Lookahead Decoding~\cite{fu2024lookahead} sử dụng phép lặp Jacobi để tạo và xác thực các chuỗi ứng viên mà không cần một mô hình nháp riêng. Một hướng khác là tra cứu $n$-gram, tức tìm các chuỗi gồm $n$ token liên tiếp đã xuất hiện trong đầu vào hoặc văn bản được sinh trước đó.
-
-Hai phương pháp không cần huấn luyện thêm bộ nháp, nhưng Lookahead Decoding phát sinh chi phí tính toán bổ sung, còn tra cứu $n$-gram phụ thuộc vào mức độ lặp lại của nội dung. Bảng~\ref{tab:so-sanh-nhap} tổng hợp nguyên lý, yêu cầu huấn luyện và hạn chế của các phương pháp đã khảo sát.
-
-\begin{table}[H]
-\centering
-\caption{So sánh các kiến trúc và phương pháp sinh nháp}
-\label{tab:so-sanh-nhap}
-\small
-\setlength{\tabcolsep}{4pt}
-\renewcommand{\arraystretch}{1.15}
-\begin{tabularx}{\linewidth}{
-  @{}
-  >{\raggedright\arraybackslash}p{26mm}
-  >{\raggedright\arraybackslash}X
-  >{\raggedright\arraybackslash}X
-  >{\raggedright\arraybackslash}X
-  @{}
-}
-\toprule
-\textbf{Phương pháp} &
-\textbf{Nguyên lý} &
-\textbf{Huấn luyện} &
-\textbf{Hạn chế chính} \\
-\midrule
-
-Mô hình nháp độc lập &
-Sử dụng mô hình nhỏ hơn &
-Không cần nếu có mô hình phù hợp &
-Tốn thêm bộ nhớ, cần tương thích token \\
-
-Medusa &
-Nhiều đầu giải mã &
-Huấn luyện đầu giải mã &
-Phụ thuộc chất lượng dự đoán \\
-
-SpecInfer &
-Xác thực song song trên cây nháp &
-Không bắt buộc nếu có mô hình nháp phù hợp &
-Cần cơ chế xác thực cây \\
-
-EAGLE &
-Dự đoán đặc trưng &
-Huấn luyện bộ nháp &
-Phụ thuộc mô hình đích \\
-
-EAGLE-2 &
-Cây nháp động &
-Tái sử dụng bộ nháp EAGLE &
-Phụ thuộc độ tin cậy dự đoán \\
-
-EAGLE-3 &
-Kết hợp đặc trưng nhiều tầng &
-Huấn luyện bộ nháp &
-Cần tương thích mô hình đích \\
-
-EAGLE-3.1 &
-Chuẩn hoá trạng thái ẩn của mô hình đích và bộ nháp &
-Huấn luyện bộ nháp phù hợp &
-Cần tương thích môi trường thực thi \\
-
-Lookahead Decoding &
-Sinh ứng viên bằng phép lặp Jacobi &
-Không cần huấn luyện thêm &
-Phát sinh tính toán bổ sung \\
-
-Tra cứu $n$-gram &
-Tận dụng chuỗi đã xuất hiện &
-Không cần huấn luyện thêm &
-Phụ thuộc mức độ lặp lại \\
-
-\bottomrule
-\end{tabularx}
-\vspace{2pt}
-{\footnotesize
-Khi đã có trọng số bộ nháp phù hợp, không nhất thiết phải huấn luyện lại.
-\par}
-\end{table}
-
-Ngay cả khi sử dụng cùng một kiến trúc bộ nháp, khả năng chấp nhận token có thể thay đổi theo nội dung đang sinh, còn chi phí xác thực thay đổi theo tải và phần cứng. Việc lựa chọn bộ nháp phù hợp vì thế chưa bảo đảm một ngân sách nháp cố định sẽ có lợi trong mọi điều kiện.
+Khi đã có máy chủ EAGLE đang phục vụ qua API tương thích OpenAI, người dùng có thể nhập địa chỉ endpoint vào \texttt{flexsds chat} để gửi yêu cầu từ dòng lệnh. Máy chủ tiếp tục thực hiện giải mã theo cấu hình của nó. Khi đánh giá cơ chế chọn ngân sách của FlexSDS, nhóm dùng một cặp mô hình đích và bộ nháp EAGLE-3.1 cố định để so sánh các cách chọn ngân sách trong cùng điều kiện.
 
 %=====================================================================
 \section{Điều chỉnh động ngân sách nháp}
