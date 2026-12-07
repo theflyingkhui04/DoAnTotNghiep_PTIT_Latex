@@ -195,7 +195,7 @@ Dùng một giá trị thử để kiểm tra nơi lưu và nội dung hiển th
 \subsection{Biểu đồ tuần tự}
 \label{subsec:tuan-tu-flexsds}
 
-Hình~\ref{fig:tuan-tu-flexsds} minh họa cách triển khai và vận hành máy chủ suy luận bằng FlexSDS trên Modal. CLI xác minh token khi người vận hành cấu hình thông tin xác thực và kiểm tra cấu hình, hồ sơ chi phí trước khi khởi chạy. Các luồng giám sát nhật ký và dừng bản triển khai được trình bày theo từng hàng.
+Hình~\ref{fig:tuan-tu-flexsds} minh họa cách triển khai và vận hành máy chủ suy luận bằng FlexSDS trên Modal. CLI xác minh token khi người vận hành cấu hình thông tin xác thực và kiểm tra cấu hình, hồ sơ chi phí trước khi khởi chạy. Các giai đoạn dùng chung năm đường sống từ đầu đến cuối biểu đồ.
 
 \definecolor{FlexDiagramBlue}{HTML}{7ACFF5}
 \newcommand{\FlexSeqParticipant}[4]{%
@@ -237,17 +237,13 @@ Hình~\ref{fig:tuan-tu-flexsds} minh họa cách triển khai và vận hành m�
   % Tọa độ x là tâm cột, tọa độ y giảm theo thứ tự thông điệp.
   \newcommand{\FlexSeqMainParticipant}[2]{%
     \FlexSeqParticipant{#1}{164}{28}{#2}%
-    \multiput(#1,70)(0,2.4){37}{\color{black!45}\line(0,1){1.2}}%
-  }
-  \newcommand{\FlexSeqOperationParticipant}[4]{%
-    \FlexSeqParticipant{#1}{#2}{28}{#4}%
-    \multiput(#1,#3)(0,2.4){10}{\color{black!45}\line(0,1){1.2}}%
+    \multiput(#1,4)(0,2.4){65}{\color{black!45}\line(0,1){1.2}}%
   }
   \newcommand{\FlexSeqPhase}[4]{%
     \put(#1,#2){\makebox(0,0)[lb]{\colorbox{FlexDiagramBlue}{%
       \parbox[c][5mm][c]{#3mm}{\hspace{1.2mm}\bfseries #4}}}}%
   }
-  \begin{picture}(154,188)(-1,-18)
+  \begin{picture}(154,170)(-1,0)
     \FlexSeqMainParticipant{14}{Người vận hành}
     \FlexSeqMainParticipant{44}{FlexSDS}
     \FlexSeqMainParticipant{75}{Nền tảng Modal}
@@ -272,23 +268,17 @@ Hình~\ref{fig:tuan-tu-flexsds} minh họa cách triển khai và vận hành m�
     \FlexSeqCall{137}{106}{80}{Gửi yêu cầu suy luận}
     \FlexSeqReply{106}{137}{74}{Trả token đầu ra}
 
-    \FlexSeqPhase{0}{64}{152}{Giám sát nhật ký suy luận}
-    \FlexSeqOperationParticipant{20}{57}{28}{Người vận hành}
-    \FlexSeqOperationParticipant{76}{57}{28}{FlexSDS}
-    \FlexSeqOperationParticipant{132}{57}{28}{Nền tảng Modal}
-    \FlexSeqCall{20}{76}{48}{Yêu cầu theo dõi nhật ký}
-    \FlexSeqCall{76}{132}{42.5}{Mở luồng nhật ký của phiên}
-    \FlexSeqReply{132}{76}{37}{Trả bản ghi mới}
-    \FlexSeqReply{76}{20}{31.5}{Hiển thị nhật ký}
+    \FlexSeqPhase{0}{65}{152}{Giám sát nhật ký suy luận}
+    \FlexSeqCall{14}{44}{60}{Yêu cầu xem nhật ký}
+    \FlexSeqCall{44}{75}{54}{Mở luồng nhật ký}
+    \FlexSeqReply{75}{44}{48}{Trả bản ghi mới}
+    \FlexSeqReply{44}{14}{42}{Hiển thị nhật ký}
 
-    \FlexSeqPhase{0}{21}{152}{Dừng bản triển khai API}
-    \FlexSeqOperationParticipant{20}{14}{-15}{Người vận hành}
-    \FlexSeqOperationParticipant{76}{14}{-15}{FlexSDS}
-    \FlexSeqOperationParticipant{132}{14}{-15}{Nền tảng Modal}
-    \FlexSeqCall{20}{76}{5}{Chọn bản triển khai và xác nhận}
-    \FlexSeqCall{76}{132}{-.5}{Gửi lệnh dừng theo mã ứng dụng}
-    \FlexSeqReply{132}{76}{-6}{Trả trạng thái dừng}
-    \FlexSeqReply{76}{20}{-11.5}{Thông báo kết quả}
+    \FlexSeqPhase{0}{33}{152}{Dừng bản triển khai API}
+    \FlexSeqCall{14}{44}{28}{Chọn và xác nhận}
+    \FlexSeqCall{44}{75}{22}{Dừng theo App ID}
+    \FlexSeqReply{75}{44}{16}{Trả trạng thái dừng}
+    \FlexSeqReply{44}{14}{10}{Thông báo kết quả}
   \end{picture}
   \par
   \endgroup
@@ -414,7 +404,7 @@ Các ca sử dụng dưới đây cụ thể hóa sáu nhóm chức năng trong 
 
 UC1 bắt đầu khi người vận hành chọn nền tảng, GPU, mô hình đích, bộ nháp và giới hạn phục vụ. CLI lấy dung lượng VRAM trống đã nhận diện trên máy cục bộ hoặc tra ngân sách VRAM ước lượng của loại GPU đã chọn trên Modal hoặc Colab.
 
-Bộ kiểm tra đọc siêu dữ liệu từ checkpoint cục bộ hoặc trên Hugging Face để xác định phương pháp suy đoán, đối chiếu cặp mô hình và kiểm tra bộ từ vựng, tokenizer. Từ kích thước trọng số, số yêu cầu đồng thời và độ dài ngữ cảnh tối đa, hệ thống tính tổng VRAM ước lượng cho trọng số, KV cache và phần bộ nhớ dự phòng. CLI hiển thị kết quả tương thích, ngân sách VRAM và các lỗi hoặc cảnh báo. Hình~\ref{fig:tuan-tu-uc1} trình bày thứ tự kiểm tra và các nhánh kết quả.
+CLI gọi mô-đun \texttt{flexsds.core.compatibility} trong cùng tiến trình. Mô-đun đọc siêu dữ liệu từ checkpoint cục bộ hoặc trên Hugging Face để xác định phương pháp suy đoán, đối chiếu cặp mô hình và kiểm tra bộ từ vựng, tokenizer. Từ kích thước trọng số, số yêu cầu đồng thời và độ dài ngữ cảnh tối đa, hệ thống tính tổng VRAM ước lượng cho trọng số, KV cache và phần bộ nhớ dự phòng. CLI hiển thị kết quả tương thích, ngân sách VRAM và các lỗi hoặc cảnh báo. Hình~\ref{fig:tuan-tu-uc1} trình bày thứ tự kiểm tra và các nhánh kết quả.
 
 \begin{figure}[H]
   \centering
@@ -432,7 +422,7 @@ Bộ kiểm tra đọc siêu dữ liệu từ checkpoint cục bộ hoặc trên
     \FlexUCParticipant{14}{Người vận hành}
     \FlexUCParticipant{44}{FlexSDS CLI}
     \FlexUCParticipant{75}{Thông tin GPU}
-    \FlexUCParticipant{106}{Kiểm tra\\tương thích}
+    \FlexUCParticipant{106}{Mô-đun\\\texttt{compatibility}}
     \FlexUCParticipant{137}{Tệp mô hình}
 
     \FlexSeqCall{14}{44}{122}{Nhập cấu hình}
