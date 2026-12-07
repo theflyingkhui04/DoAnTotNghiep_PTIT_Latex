@@ -195,7 +195,7 @@ Dùng một giá trị thử để kiểm tra nơi lưu và nội dung hiển th
 \subsection{Biểu đồ tuần tự}
 \label{subsec:tuan-tu-flexsds}
 
-Hình~\ref{fig:tuan-tu-flexsds} minh họa quá trình triển khai và phục vụ suy luận trên Modal. Bước xác minh token diễn ra khi người vận hành cấu hình thông tin xác thực. Nếu thiếu hồ sơ chi phí phù hợp, người vận hành có thể chạy hiệu chuẩn trước khi khởi chạy. Hai luồng bên dưới mô tả cách theo dõi nhật ký và cách dừng bản triển khai theo mã ứng dụng sau khi xác nhận.
+Hình~\ref{fig:tuan-tu-flexsds} minh họa cách triển khai và vận hành máy chủ suy luận bằng FlexSDS trên Modal. CLI xác minh token khi người vận hành cấu hình thông tin xác thực và kiểm tra cấu hình, hồ sơ chi phí trước khi khởi chạy. Các luồng giám sát nhật ký và dừng bản triển khai được trình bày theo từng hàng.
 
 \definecolor{FlexDiagramBlue}{HTML}{7ACFF5}
 \begin{figure}[H]
@@ -215,9 +215,9 @@ Hình~\ref{fig:tuan-tu-flexsds} minh họa quá trình triển khai và phục v
     \FlexSeqParticipant{#1}{164}{28}{#2}%
     \multiput(#1,70)(0,2.4){37}{\color{black!45}\line(0,1){1.2}}%
   }
-  \newcommand{\FlexSeqOperationParticipant}[2]{%
-    \FlexSeqParticipant{#1}{54}{22}{#2}%
-    \multiput(#1,22)(0,2.4){11}{\color{black!45}\line(0,1){1.2}}%
+  \newcommand{\FlexSeqOperationParticipant}[4]{%
+    \FlexSeqParticipant{#1}{#2}{28}{#4}%
+    \multiput(#1,#3)(0,2.4){10}{\color{black!45}\line(0,1){1.2}}%
   }
   \newcommand{\FlexSeqPhase}[4]{%
     \put(#1,#2){\makebox(0,0)[lb]{\colorbox{FlexDiagramBlue}{%
@@ -246,9 +246,9 @@ Hình~\ref{fig:tuan-tu-flexsds} minh họa quá trình triển khai và phục v
     \fi
     \FlexSeqLabel{#1}{#2}{#3}{#4}%
   }
-  \begin{picture}(154,153)(-1,17)
+  \begin{picture}(154,188)(-1,-18)
     \FlexSeqMainParticipant{14}{Người vận hành}
-    \FlexSeqMainParticipant{44}{FlexSDS CLI}
+    \FlexSeqMainParticipant{44}{FlexSDS}
     \FlexSeqMainParticipant{75}{Nền tảng Modal}
     \FlexSeqMainParticipant{106}{Máy chủ vLLM}
     \FlexSeqMainParticipant{137}{Ứng dụng\\gọi API}
@@ -271,23 +271,23 @@ Hình~\ref{fig:tuan-tu-flexsds} minh họa quá trình triển khai và phục v
     \FlexSeqCall{137}{106}{80}{Gửi yêu cầu suy luận}
     \FlexSeqReply{106}{137}{74}{Trả token đầu ra}
 
-    \FlexSeqPhase{0}{61}{73}{Giám sát nhật ký suy luận}
-    \FlexSeqOperationParticipant{11}{Người\\vận hành}
-    \FlexSeqOperationParticipant{36}{FlexSDS CLI}
-    \FlexSeqOperationParticipant{61}{Modal}
-    \FlexSeqCall{11}{36}{45}{Xem nhật ký}
-    \FlexSeqCall{36}{61}{39}{Mở luồng log}
-    \FlexSeqReply{61}{36}{33}{Bản ghi mới}
-    \FlexSeqReply{36}{11}{27}{Hiện nhật ký}
+    \FlexSeqPhase{0}{64}{152}{Giám sát nhật ký suy luận}
+    \FlexSeqOperationParticipant{20}{57}{28}{Người vận hành}
+    \FlexSeqOperationParticipant{76}{57}{28}{FlexSDS}
+    \FlexSeqOperationParticipant{132}{57}{28}{Nền tảng Modal}
+    \FlexSeqCall{20}{76}{48}{Yêu cầu theo dõi nhật ký}
+    \FlexSeqCall{76}{132}{42.5}{Mở luồng nhật ký của phiên}
+    \FlexSeqReply{132}{76}{37}{Trả bản ghi mới}
+    \FlexSeqReply{76}{20}{31.5}{Hiển thị nhật ký}
 
-    \FlexSeqPhase{79}{61}{73}{Dừng bản triển khai API}
-    \FlexSeqOperationParticipant{91}{Người\\vận hành}
-    \FlexSeqOperationParticipant{116}{FlexSDS CLI}
-    \FlexSeqOperationParticipant{141}{Modal}
-    \FlexSeqCall{91}{116}{45}{Chọn và xác nhận}
-    \FlexSeqCall{116}{141}{39}{Dừng theo App ID}
-    \FlexSeqReply{141}{116}{33}{Trạng thái dừng}
-    \FlexSeqReply{116}{91}{27}{Báo kết quả}
+    \FlexSeqPhase{0}{21}{152}{Dừng bản triển khai API}
+    \FlexSeqOperationParticipant{20}{14}{-15}{Người vận hành}
+    \FlexSeqOperationParticipant{76}{14}{-15}{FlexSDS}
+    \FlexSeqOperationParticipant{132}{14}{-15}{Nền tảng Modal}
+    \FlexSeqCall{20}{76}{5}{Chọn bản triển khai và xác nhận}
+    \FlexSeqCall{76}{132}{-.5}{Gửi lệnh dừng theo mã ứng dụng}
+    \FlexSeqReply{132}{76}{-6}{Trả trạng thái dừng}
+    \FlexSeqReply{76}{20}{-11.5}{Thông báo kết quả}
   \end{picture}
   \par
   \endgroup
