@@ -23,16 +23,17 @@ FlexSDS phục vụ các tổ chức và cá nhân triển khai mô hình ngôn 
 \label{tab:tac-nhan-flexsds}
 {\small\color{black}
 \renewcommand{\arraystretch}{1.15}
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{30mm}>{\raggedright\arraybackslash}p{34mm}>{\raggedright\arraybackslash}X@{}}
-\toprule
-Tác nhân & Mục đích & Mô tả \\
-\midrule
+\renewcommand{\tabularxcolumn}[1]{m{#1}}
+\begin{tabularx}{\linewidth}{|>{\raggedright\arraybackslash}m{30mm}|>{\raggedright\arraybackslash}m{34mm}|>{\raggedright\arraybackslash}X|}
+\hline
+\multicolumn{1}{|c|}{Tác nhân} & \multicolumn{1}{c|}{Mục đích} & \multicolumn{1}{c|}{Mô tả} \\
+\hline
 Người vận hành & Chuẩn bị và quản lý máy chủ suy luận. &
 Cấu hình hoặc xoá thông tin xác thực, kiểm tra tương thích, đo chi phí GPU, khởi chạy máy chủ, xem nhật ký và dừng dịch vụ. \\
-\addlinespace
+\hline
 Ứng dụng gửi yêu cầu & Sử dụng dịch vụ suy luận. &
 Gửi yêu cầu đến API của máy chủ đã khởi chạy và nhận nội dung do mô hình sinh ra. \\
-\bottomrule
+\hline
 \end{tabularx}
 }
 \end{minipage}\par
@@ -42,41 +43,42 @@ Gửi yêu cầu đến API của máy chủ đã khởi chạy và nhận nội
 
 {\small\color{black}
 \renewcommand{\arraystretch}{1.15}
-\begin{longtable}{@{}>{\raggedright\arraybackslash}p{35mm}>{\raggedright\arraybackslash}p{34mm}>{\raggedright\arraybackslash}p{\dimexpr\linewidth-69mm-4\tabcolsep\relax}@{}}
+\begin{longtable}{|>{\raggedright\arraybackslash}m{35mm}|>{\raggedright\arraybackslash}m{34mm}|>{\raggedright\arraybackslash}m{\dimexpr\linewidth-69mm-6\tabcolsep-4\arrayrulewidth\relax}|}
 \caption{Các chức năng của công cụ dòng lệnh FlexSDS}\label{tab:yeu-cau-chuc-nang} \\
-\toprule
-Chức năng & Điều kiện bắt đầu & Luồng xử lý và kết quả \\
-\midrule
+\hline
+\multicolumn{1}{|c|}{Chức năng} & \multicolumn{1}{c|}{Điều kiện bắt đầu} & \multicolumn{1}{c|}{Luồng xử lý và kết quả} \\
+\hline
 \endfirsthead
-\toprule
-Chức năng & Điều kiện bắt đầu & Luồng xử lý và kết quả \\
-\midrule
+\hline
+\multicolumn{1}{|c|}{Chức năng} & \multicolumn{1}{c|}{Điều kiện bắt đầu} & \multicolumn{1}{c|}{Luồng xử lý và kết quả} \\
+\hline
 \endhead
-\bottomrule
+\endfoot
 \endlastfoot
 Kiểm tra tính tương thích giữa phần cứng và mô hình &
 Người vận hành đã chọn nền tảng và cung cấp cấu hình mô hình. &
 FlexSDS tự nhận diện thông tin phần cứng cần cho bước kiểm tra, đọc cấu hình cặp mô hình và ước lượng VRAM. Công cụ hiển thị kết quả tương thích và báo các điều kiện chưa đạt. \\
-\addlinespace
+\hline
 Đo lường chi phí GPU tự động &
 Đã chọn GPU và cặp mô hình, có quyền sử dụng tài nguyên trên Modal. &
 Sau khi người vận hành xác nhận, FlexSDS tự chạy phép hiệu chuẩn, kiểm tra kết quả và lưu hồ sơ. Nếu phép đo không hoàn tất, công cụ báo lỗi. \\
-\addlinespace
+\hline
 Quản lý thông tin xác thực &
 Cấu hình khi có thông tin xác thực Modal. Xoá khi máy đã lưu thông tin xác thực. &
 Khi cấu hình, FlexSDS lưu và hiển thị trạng thái xác thực. Khi xoá, công cụ gỡ thông tin đã lưu trên máy và yêu cầu đăng nhập lại cho lần sử dụng sau. \\
-\addlinespace
+\hline
 Khởi chạy máy chủ suy luận &
 Cấu hình đã qua kiểm tra và có hồ sơ chi phí phù hợp. &
 Trên Modal, FlexSDS khởi chạy máy chủ và kiểm tra bằng một yêu cầu sinh thử trước khi báo sẵn sàng. Nếu không xác nhận được máy chủ, công cụ báo lỗi. Trên Colab, FlexSDS chuẩn bị notebook để người vận hành chạy trên phiên GPU. \\
-\addlinespace
+\hline
 Dừng dịch vụ suy luận đang chạy &
 Có bản triển khai Modal đang chạy và người vận hành có quyền dừng. &
 Người vận hành chọn bản triển khai và xác nhận. FlexSDS gửi yêu cầu dừng và thông báo kết quả. Trên Colab, người vận hành kết thúc phiên từ giao diện của nền tảng. \\
-\addlinespace
+\hline
 Giám sát nhật ký suy luận &
 Đã có phiên phục vụ trên Modal để theo dõi. &
 FlexSDS hiển thị các bản ghi của phiên phục vụ. Nếu không mở được luồng nhật ký, công cụ hiển thị thông báo lỗi. \\
+\hline
 \end{longtable}
 }
 
@@ -88,49 +90,50 @@ FlexSDS hiển thị các bản ghi của phiên phục vụ. Nếu không mở 
 
 {\small\color{black}
 \renewcommand{\arraystretch}{1.15}
-\begin{longtable}{@{}>{\raggedright\arraybackslash}p{29mm}>{\raggedright\arraybackslash}p{62mm}>{\raggedright\arraybackslash}p{\dimexpr\linewidth-91mm-4\tabcolsep\relax}@{}}
+\begin{longtable}{|>{\raggedright\arraybackslash}m{29mm}|>{\raggedright\arraybackslash}m{62mm}|>{\raggedright\arraybackslash}m{\dimexpr\linewidth-91mm-6\tabcolsep-4\arrayrulewidth\relax}|}
 \caption{Các yêu cầu phi chức năng của FlexSDS}\label{tab:yeu-cau-phi-chuc-nang} \\
-\toprule
-Thuộc tính & Yêu cầu & Cách kiểm tra \\
-\midrule
+\hline
+\multicolumn{1}{|c|}{Thuộc tính} & \multicolumn{1}{c|}{Yêu cầu} & \multicolumn{1}{c|}{Cách kiểm tra} \\
+\hline
 \endfirsthead
-\toprule
-Thuộc tính & Yêu cầu & Cách kiểm tra \\
-\midrule
+\hline
+\multicolumn{1}{|c|}{Thuộc tính} & \multicolumn{1}{c|}{Yêu cầu} & \multicolumn{1}{c|}{Cách kiểm tra} \\
+\hline
 \endhead
-\bottomrule
+\endfoot
 \endlastfoot
 Tính đúng đắn của giải mã &
 Hệ thống quyết định bộ nháp được đề xuất tối đa bao nhiêu token ở mỗi bước. Sau khi nhận chuỗi nháp, vLLM tiếp tục kiểm tra các token và thực hiện quy tắc chọn token đầu ra của mô hình đích. &
 Đối chiếu điểm tích hợp để xác nhận hệ thống truyền số token nháp vào bộ lập lịch. So sánh văn bản sinh ra từ cùng đầu vào để ghi nhận mức trùng khớp trên tập mẫu. \\
-\addlinespace
+\hline
 Đối khớp kết quả xác thực &
 Kết quả xác thực cho biết bộ nháp đã đề xuất bao nhiêu token và mô hình đích đã chấp nhận bao nhiêu. Khi nhận kết quả của bước trước, bộ lập lịch có thể đã lập kế hoạch cho bước tiếp theo. Hệ thống phải cập nhật đúng yêu cầu và quyết định đã sinh chuỗi nháp được kiểm tra. &
 Khi kết quả kiểm tra chuỗi nháp đầu tiên của bước sau được trả về, kiểm tra rằng nó được gắn với quyết định nháp của bước trước. \\
-\addlinespace
+\hline
 Tính phù hợp của hồ sơ chi phí &
 Hồ sơ chi phí lưu thời gian xử lý theo số token nháp và số yêu cầu đang chạy cùng nhau. Trước khi triển khai trên Modal, hệ thống phải tìm được hồ sơ phù hợp với GPU và mô hình đích. Khi dùng bộ nháp, hồ sơ phải khớp cả cặp mô hình. &
 Thử dùng hồ sơ đo trên T4 cho một cấu hình chạy trên A10. Khi đó, FlexSDS phải từ chối hồ sơ và hướng dẫn hiệu chuẩn nếu không tìm được hồ sơ phù hợp. \\
-\addlinespace
+\hline
 Tính tương thích với vLLM &
 FlexSDS tích hợp vào bộ lập lịch của vLLM để đặt số token nháp và nhận kết quả xác thực. Trước khi bật chế độ thích ứng, hệ thống phải kiểm tra phiên bản vLLM và đối chiếu mã băm SHA-256 của những tệp nguồn mà tích hợp này phụ thuộc. &
 Thử khởi tạo tầng tích hợp với bản vLLM được hỗ trợ. Sau đó thay đổi một tệp được kiểm tra trong môi trường thử và xác nhận hệ thống từ chối bật chế độ thích ứng. \\
-\addlinespace
+\hline
 Chi phí ra quyết định &
 Việc chọn số token nháp diễn ra ở mỗi bước lập lịch. Bộ điều khiển phải tính quyết định trên CPU từ hồ sơ chi phí, thông tin bộ nhớ và phản hồi đã có, để GPU tiếp tục dành cho các lượt chạy mô hình phục vụ yêu cầu. &
 Cấp dữ liệu giả lập cho bộ điều khiển và xác nhận CPU trả được ngân sách. Đối chiếu đường gọi trong mã để kiểm tra rằng quyết định dùng dữ liệu sẵn có của bước lập lịch. \\
-\addlinespace
+\hline
 Kiểm soát bộ nhớ &
 Khi vùng nhớ lưu dữ liệu của các token đã xử lý vượt ngưỡng sử dụng, FlexSDS phải dừng đề xuất token nháp cho các yêu cầu chịu ảnh hưởng. Nếu bật theo dõi VRAM, bộ nhớ GPU trống dưới ngưỡng cũng dẫn đến quyết định này. Bộ nháp chỉ được đề xuất token trở lại khi bộ nhớ đã phục hồi đủ. &
 Mô phỏng mức sử dụng bộ nhớ vượt ngưỡng và kiểm tra số token nháp về 0. Sau đó giảm mức sử dụng để kiểm tra khi nào hệ thống cho phép sinh nháp trở lại. \\
-\addlinespace
+\hline
 Bảo vệ thông tin xác thực &
 FlexSDS mặc định lưu thông tin xác thực tài khoản ngoài thư mục dự án và che phần bí mật khi hiển thị trạng thái. Công cụ đặt quyền đọc, ghi cho chủ sở hữu khi hệ thống tệp hỗ trợ quyền POSIX. &
 Dùng một giá trị thử để kiểm tra nơi lưu và nội dung hiển thị trên terminal. Trên môi trường POSIX, kiểm tra quyền đọc, ghi của tệp đã lưu. \\
-\addlinespace
+\hline
 Khả năng tái lập phép đo &
 Để nhóm có thể thực hiện lại phép so sánh, mỗi đợt đo phải lưu phiên bản mã nguồn, GPU thực tế, cấu hình máy chủ và mã băm của tập yêu cầu đã gửi. &
 Đối chiếu hồ sơ các lượt đo để xác nhận những cấu hình đem ra so sánh dùng chung GPU và tập yêu cầu. Thử sửa hoặc bỏ một trường cấu hình để kiểm tra bộ kiểm định có phát hiện sai khác hay không. \\
+\hline
 \end{longtable}
 }
 
@@ -208,6 +211,61 @@ Trên Modal, FlexSDS dùng thông tin của GPU được chọn để ước lư
 \par}
 
 Máy chủ phục vụ được đóng gói thành một container, trong đó trọng số mô hình và đầu nháp được lưu trên ổ đĩa của platform để tránh tải lại ở các lần khởi chạy sau. Container tự động giải phóng GPU sau một khoảng thời gian không có yêu cầu và được cấp phát lại khi có yêu cầu mới, nhờ đó chi phí chỉ phát sinh trong thời gian phục vụ thực tế. Đổi lại, yêu cầu đầu tiên sau khi container tắt phải chịu độ trễ khởi động nguội để cấp GPU, nạp mô hình và khởi tạo engine, đòi hỏi hệ thống và ứng dụng phía trên phân biệt rõ trạng thái đang khởi động với trạng thái đã dừng. \textcolor{red}{Với Colab, FlexSDS chuẩn bị notebook theo cấu hình đã chọn. Người vận hành chạy máy chủ trong phiên GPU do Colab cấp.}
+
+\subsection{Các thực thể dữ liệu chính}
+
+Bảng~\ref{tab:thuc-the-flexsds} trình bày các dữ liệu được sử dụng khi kiểm tra cấu hình, hiệu chuẩn GPU, vận hành máy chủ và điều chỉnh ngân sách nháp.
+
+{\small
+\renewcommand{\arraystretch}{1.15}
+\begin{longtable}{|>{\raggedright\arraybackslash}m{44mm}|>{\raggedright\arraybackslash}m{\dimexpr\linewidth-44mm-4\tabcolsep-3\arrayrulewidth\relax}|}
+\caption{Các thực thể dữ liệu chính của FlexSDS}\label{tab:thuc-the-flexsds} \\
+\hline
+\multicolumn{1}{|c|}{Thực thể dữ liệu} & \multicolumn{1}{c|}{Thông tin và vai trò} \\
+\hline
+\endfirsthead
+\hline
+\multicolumn{1}{|c|}{Thực thể dữ liệu} & \multicolumn{1}{c|}{Thông tin và vai trò} \\
+\hline
+\endhead
+\endfoot
+\endlastfoot
+\multicolumn{2}{|c|}{Kiểm tra cấu hình và thông tin xác thực} \\* \hline
+Thông tin xác thực Modal & Mã token và phần bí mật dùng khi FlexSDS thao tác trên Modal. \\ \hline
+Không gian làm việc Modal & Không gian làm việc liên kết với thông tin xác thực. FlexSDS hiển thị tên sau khi kiểm tra token. \\ \hline
+Danh mục GPU & Các loại GPU có thể chọn, cùng dung lượng VRAM, kiến trúc và thông số dùng khi kiểm tra cấu hình. \\ \hline
+Thông tin phần cứng & Tên thiết bị, kiến trúc và dung lượng bộ nhớ dùng để kiểm tra GPU dự kiến hoặc đối chiếu thiết bị thực tế. \\ \hline
+Mô hình đích & Mã mô hình, phiên bản trọng số và cấu hình của mô hình sinh câu trả lời. \\ \hline
+Bộ nháp & Checkpoint, phiên bản trọng số và phương pháp suy đoán của mô hình đề xuất token. \\ \hline
+Kết quả kiểm tra tương thích & Kết quả kiểm tra cặp mô hình, bộ từ vựng, VRAM ước lượng và các lý do chặn khởi chạy nếu có. \\ \hline
+\multicolumn{2}{|c|}{Hiệu chuẩn và hồ sơ chi phí} \\* \hline
+Cấu hình hiệu chuẩn & GPU, cặp mô hình, chế độ đo và các mức ngân sách nháp, kích thước batch cần đo. \\ \hline
+Mẫu đo hiệu chuẩn & Thời gian thực thi của mô hình đích và bộ nháp trong một lần lặp, kèm cấu hình và trạng thái làm nóng. \\ \hline
+Hồ sơ chi phí thành phần & Kết quả tổng hợp các mẫu đo theo ngân sách nháp và kích thước batch. \\ \hline
+Hồ sơ chi phí bước phục vụ & Bảng chi phí mà bộ điều khiển tra trong lúc chạy. Hồ sơ khởi tạo được dựng từ số đo thành phần. \\ \hline
+Ô chi phí và bằng chứng đo & Giá trị chi phí ứng với một ngân sách và một mốc batch, kèm nguồn dữ liệu hoặc quy tắc ước lượng. \\ \hline
+\multicolumn{2}{|c|}{Triển khai và vận hành máy chủ} \\* \hline
+Cấu hình phục vụ & Nền tảng, GPU, cặp mô hình, giới hạn phục vụ và hồ sơ chi phí đã chọn. FlexSDS lưu cấu hình vào \texttt{serving\_config.json}. \\ \hline
+Phiên khởi chạy & Thông tin của một lần khởi chạy, gồm tiến trình, cấu hình, địa chỉ API và vị trí nhật ký. \\ \hline
+Bản triển khai Modal & Ứng dụng đã triển khai trên Modal, có mã ứng dụng và trạng thái. FlexSDS dùng mã này để xác định bản triển khai cần dừng. \\ \hline
+Điểm truy cập API & Địa chỉ để ứng dụng gửi yêu cầu, kèm tên mô hình được máy chủ cung cấp. \\ \hline
+Kết quả kiểm tra sẵn sàng & Trạng thái kiểm tra sức khoẻ, danh sách mô hình và kết quả của yêu cầu sinh thử trên Modal. \\ \hline
+Notebook Colab & Tệp nhận cấu hình phục vụ để người vận hành chạy trên phiên GPU của Colab. \\ \hline
+Địa chỉ tunnel Colab & Địa chỉ công khai của máy chủ chạy trong notebook, có thể nhập lại để kiểm tra kết nối. \\ \hline
+Nhật ký vận hành & Thông tin khởi chạy, trạng thái máy chủ và lỗi trong quá trình phục vụ. \\ \hline
+\multicolumn{2}{|c|}{Điều chỉnh ngân sách khi suy luận} \\* \hline
+Yêu cầu suy luận & Yêu cầu ứng dụng gửi vào máy chủ, được theo dõi bằng mã yêu cầu trong quá trình sinh token. \\ \hline
+Trạng thái theo yêu cầu & Ước lượng khả năng chấp nhận token nháp, các bộ đếm xác thực và trạng thái bảo vệ bộ nhớ. \\ \hline
+Batch và lượt lập lịch & Nhóm yêu cầu được xử lý trong một bước, số thứ tự bước và số token được xếp lịch. \\ \hline
+Kế hoạch ngân sách của batch & Ngân sách chung của bước và giới hạn riêng của từng yêu cầu. \\ \hline
+Quyết định theo yêu cầu & Ngân sách nháp, lý do chọn, lợi ích kỳ vọng và chi phí dùng để đánh giá. \\ \hline
+Nguồn gốc chuỗi nháp & Mã yêu cầu, số thứ tự kế hoạch, số thứ tự lượt lập lịch và ngân sách đã sinh chuỗi nháp. \\ \hline
+Lượt thực thi dùng để đối khớp & Bản ghi liên kết một lượt thực thi với chuỗi nháp mà lượt đó sinh ra hoặc đưa vào xác thực. \\ \hline
+Kết quả xác thực & Số token nháp đã đưa vào xác thực và số token được chấp nhận, gắn với quyết định đã sinh chuỗi nháp. \\ \hline
+Dữ liệu hiệu chỉnh chi phí & Thời gian quan sát trong lúc phục vụ và hệ số dùng để hiệu chỉnh chi phí tra từ hồ sơ. \\ \hline
+Nhật ký điều khiển & Bản ghi về kế hoạch, ngân sách đã áp dụng, kết quả xác thực và các lần hiệu chỉnh chi phí. \\ \hline
+\end{longtable}
+}
 
 \subsection{Thiết kế các luồng vận hành}
 
