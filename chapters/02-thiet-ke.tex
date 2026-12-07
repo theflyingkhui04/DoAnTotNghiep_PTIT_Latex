@@ -193,6 +193,18 @@ Dùng một giá trị thử để kiểm tra nơi lưu và nội dung hiển th
 \subsection{Usecase diagram tổng quan cho toàn hệ thống}
 
 \subsection{Biểu đồ tuần tự}
+\label{subsec:tuan-tu-flexsds}
+
+Hình~\ref{fig:tuan-tu-flexsds} minh họa quá trình khởi chạy máy chủ trên Modal, đăng ký endpoint và sử dụng endpoint để hỏi dữ liệu từ web console. Trước khi khởi chạy, FlexSDS kiểm tra GPU, mô hình và hồ sơ chi phí. Người vận hành có thể hiệu chuẩn GPU để tạo hồ sơ khi cần.
+
+\begin{figure}[H]
+  \centering
+  \input{chapters/fig-tuan-tu-flexsds}
+  \caption{Biểu đồ tuần tự tổng thể của hệ thống FlexSDS}
+  \label{fig:tuan-tu-flexsds}
+\end{figure}
+
+Khi dùng Colab, FlexSDS chuẩn bị notebook để người vận hành chạy trên phiên GPU và lấy URL qua tunnel. Trong chế độ thích ứng, bộ lập lịch của vLLM chọn ngân sách nháp ở mỗi bước giải mã. Khi hỏi dữ liệu, FastAPI kiểm tra câu SQL do mô hình sinh trước khi truy vấn cơ sở dữ liệu, rồi gọi mô hình để viết câu trả lời từ các dòng kết quả. Khi lập báo cáo, FastAPI cung cấp các bảng số liệu để mô hình đề xuất biểu đồ và viết nhận xét. Với trích xuất hóa đơn và đo hiệu năng trực tiếp, FastAPI trả mã tác vụ để giao diện theo dõi tiến độ trong lúc xử lý nền.
 
 %=====================================================================
 \section{Thiết kế hệ thống}
@@ -201,7 +213,7 @@ Dùng một giá trị thử để kiểm tra nơi lưu và nội dung hiển th
 \subsection{Kiến trúc tổng thể}
 \label{sec:kien-truc}
 
-\CanBoSung{Cho người đọc thấy cách các thành phần của FlexSDS phối hợp. Vẽ Hình~3.1 với người vận hành, công cụ dòng lệnh, hai nhánh khởi chạy trên Modal và Colab, máy chủ vLLM và ứng dụng gọi API. Chỉ ra vị trí của bộ điều khiển thích ứng trong máy chủ chạy chế độ này.}
+\CanBoSung{Cho người đọc thấy cách các thành phần của FlexSDS phối hợp. Vẽ sơ đồ với người vận hành, công cụ dòng lệnh, hai nhánh khởi chạy trên Modal và Colab, máy chủ vLLM và ứng dụng gọi API. Chỉ ra vị trí của bộ điều khiển thích ứng trong máy chủ chạy chế độ này.}
 
 \subsection{Thiết kế các luồng vận cho từng usecase}
 

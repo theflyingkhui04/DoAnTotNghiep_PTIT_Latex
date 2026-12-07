@@ -1,0 +1,80 @@
+% Biểu đồ tuần tự của luồng triển khai Modal và sử dụng endpoint từ web console.
+\begin{tikzpicture}[
+  x=22mm,
+  y=.93mm,
+  font=\normalfont\fontsize{9.5}{11}\selectfont,
+  participant/.style={
+    draw=blue!30!black,
+    fill=blue!4,
+    line width=.55pt,
+    rounded corners=1.5pt,
+    minimum width=20mm,
+    minimum height=11mm,
+    inner xsep=1.2mm,
+    align=center,
+    font=\bfseries\fontsize{9.5}{11}\selectfont
+  },
+  lifeline/.style={draw=black!45, densely dashed, line width=.45pt},
+  message/.style={-{Stealth[length=1.9mm]}, draw=black!85, line width=.55pt},
+  reply/.style={message, densely dashed},
+  message label/.style={fill=white, inner xsep=1.5pt, inner ysep=.5pt, align=center},
+  phase title/.style={
+    anchor=west,
+    fill=blue!6,
+    inner sep=1.2mm,
+    font=\bfseries\fontsize{9.5}{11}\selectfont
+  }
+]
+
+\newcommand{\FlexSequenceMessage}[5]{%
+  \draw[#1] (#2,#4) -- node[midway, above, message label] {#5} (#3,#4);%
+}
+
+% Các dải màu phân tách ba giai đoạn. Trục thời gian của tất cả các cột đi từ trên xuống.
+\foreach \phaseTop/\phaseBottom in {-9/-16,-69/-76,-130/-137} {
+  \fill[blue!6] (-.48,\phaseTop) rectangle (6.48,\phaseBottom);
+}
+
+\foreach \participantIndex/\participantName in {
+  0/{Người\\vận hành},
+  1/{FlexSDS\\CLI},
+  2/{Máy chủ\\vLLM},
+  3/{PostgreSQL},
+  4/{FastAPI},
+  5/{Web\\Next.js},
+  6/{Người dùng\\web}
+} {
+  \node[participant] (participant-\participantIndex) at (\participantIndex,0) {\participantName};
+  \draw[lifeline] (participant-\participantIndex.south) -- (\participantIndex,-220);
+}
+
+\node[phase title] at (-.48,-12.5) {Chuẩn bị và khởi chạy máy chủ};
+\FlexSequenceMessage{message}{0}{1}{-23}{Chọn cấu hình}
+\draw[message] (1,-29) -- (1.22,-29) -- (1.22,-35) -- (1,-35);
+\node[message label, anchor=west] at (1.26,-32) {Kiểm tra\\cấu hình};
+\FlexSequenceMessage{message}{1}{2}{-42}{Chạy vLLM}
+\FlexSequenceMessage{message}{1}{2}{-49}{Kiểm tra API}
+\FlexSequenceMessage{reply}{2}{1}{-56}{Kết quả thử}
+\FlexSequenceMessage{reply}{1}{0}{-63}{URL và model}
+
+\node[phase title] at (-.48,-72.5) {Đăng ký endpoint trên web console};
+\FlexSequenceMessage{message}{0}{5}{-84}{Nhập URL endpoint}
+\FlexSequenceMessage{message}{5}{4}{-92}{Đăng ký URL}
+\FlexSequenceMessage{message}{4}{2}{-100}{\texttt{GET /v1/models}}
+\FlexSequenceMessage{reply}{2}{4}{-108}{Model đang phục vụ}
+\FlexSequenceMessage{message}{4}{3}{-116}{Lưu endpoint}
+\FlexSequenceMessage{reply}{4}{5}{-124}{Đã đăng ký}
+
+\node[phase title] at (-.48,-133.5) {Phục vụ yêu cầu hỏi dữ liệu};
+\FlexSequenceMessage{message}{6}{5}{-145}{Đặt câu hỏi}
+\FlexSequenceMessage{message}{5}{4}{-153}{Gửi câu hỏi}
+\FlexSequenceMessage{message}{4}{2}{-161}{Yêu cầu sinh SQL}
+\FlexSequenceMessage{reply}{2}{4}{-169}{SQL đề xuất}
+\FlexSequenceMessage{message}{4}{3}{-177}{Truy vấn đọc}
+\FlexSequenceMessage{reply}{3}{4}{-184}{Dòng dữ liệu}
+\FlexSequenceMessage{message}{4}{2}{-192}{Viết câu trả lời từ dữ liệu}
+\FlexSequenceMessage{reply}{2}{4}{-200}{Token qua SSE}
+\FlexSequenceMessage{reply}{4}{5}{-208}{Trả kết quả}
+\FlexSequenceMessage{reply}{5}{6}{-216}{Hiện kết quả}
+
+\end{tikzpicture}
