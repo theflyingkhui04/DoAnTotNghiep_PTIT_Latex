@@ -190,6 +190,10 @@ Dùng một giá trị thử để kiểm tra nơi lưu và nội dung hiển th
 \end{longtable}
 }
 
+\subsection{Usecase diagram tổng quan cho toàn hệ thống}
+
+\subsection{Biểu đồ tuần tự}
+
 %=====================================================================
 \section{Thiết kế hệ thống}
 \label{sec:thiet-ke}
@@ -199,7 +203,7 @@ Dùng một giá trị thử để kiểm tra nơi lưu và nội dung hiển th
 
 \CanBoSung{Cho người đọc thấy cách các thành phần của FlexSDS phối hợp. Vẽ Hình~3.1 với người vận hành, công cụ dòng lệnh, hai nhánh khởi chạy trên Modal và Colab, máy chủ vLLM và ứng dụng gọi API. Chỉ ra vị trí của bộ điều khiển thích ứng trong máy chủ chạy chế độ này.}
 
-\subsection{Thiết kế các luồng vận hành}
+\subsection{Thiết kế các luồng vận cho từng usecase}
 
 \CanBoSung{Mô tả cách FlexSDS thực hiện sáu chức năng ở Bảng~\ref{tab:yeu-cau-chuc-nang}. Với mỗi luồng, nêu điều kiện bắt đầu, kết quả và thứ tự tương tác giữa các thành phần. Đặt biểu đồ tuần tự ngay trong mục tương ứng.}
 
@@ -245,6 +249,8 @@ Dùng một giá trị thử để kiểm tra nơi lưu và nội dung hiển th
 \label{sec:tich-hop}
 
 \CanBoSung{Giải thích cách cơ chế thích ứng hoạt động qua các bước lập lịch bất đồng bộ. Trình bày cách bộ lập lịch áp dụng ngân sách, cách theo dõi nguồn gốc chuỗi nháp và cách gắn kết quả xác thực với đúng yêu cầu và quyết định đã sinh chuỗi nháp. Bổ sung biểu đồ tuần tự nội bộ và mô tả cách thu thập thời gian bước nếu dùng để hiệu chỉnh chi phí trong lúc chạy.}
+
+\section{Thiết kế giao diện FlexSDS CLI}
 
 %=====================================================================
 \section{Kết chương}
