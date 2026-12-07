@@ -1,16 +1,18 @@
 \chapter{Phân tích và thiết kế hệ thống}
 \label{chap:thiet-ke}
 
-Chương này trình bày phân tích bài toán và thiết kế hệ thống FlexSDS. Mục~\ref{sec:phan-tich} phát biểu bài toán chọn ngân sách nháp dưới dạng một bài toán tối ưu có ràng buộc. Mục~\ref{sec:yeu-cau} xác định các yêu cầu chức năng và phi chức năng. Mục~\ref{sec:kien-truc} mô tả kiến trúc tổng thể. Các mục tiếp theo trình bày thiết kế chi tiết của ba thành phần cốt lõi: hồ sơ chi phí phần cứng (Mục~\ref{sec:ho-so}), bộ điều khiển ngân sách nháp (Mục~\ref{sec:bo-dieu-khien}) và cơ chế tích hợp vào bộ lập lịch của vLLM (Mục~\ref{sec:tich-hop}). Mục~\ref{sec:lan-doi-chung} và Mục~\ref{sec:ung-dung-do} mô tả các làn đối chứng và nguyên tắc thiết kế bộ đo. Mục~\ref{sec:quyet-dinh} tổng hợp các quyết định thiết kế quan trọng.
+{\color{red}
+Chương này phân tích yêu cầu của FlexSDS, từ đối tượng sử dụng đến các chức năng cần có để vận hành máy chủ. Phần thiết kế trình bày kiến trúc, các luồng vận hành, hồ sơ chi phí và cách tích hợp bộ điều khiển với vLLM. Phần cuối xác định các điều kiện để so sánh ba chế độ phục vụ trong thực nghiệm.
+\par}
 
 %=====================================================================
-\section{Phân tích bài toán}
+\section{Phân tích yêu cầu hệ thống}
 \label{sec:phan-tich}
 
 \subsection{Bối cảnh sử dụng}
 
 {\color{red}
-FlexSDS phục vụ các tổ chức và cá nhân triển khai mô hình ngôn ngữ trên GPU của Modal hoặc Colab. Sau khi máy chủ sẵn sàng, các ứng dụng có thể gọi mô hình qua API tương thích OpenAI.
+FlexSDS phục vụ các tổ chức và cá nhân triển khai mô hình ngôn ngữ trên GPU của Modal hoặc Colab. Sau khi máy chủ sẵn sàng, các ứng dụng có thể gọi mô hình qua API tương thích OpenAI. Trong lúc phục vụ, FlexSDS cần chọn số token nháp phù hợp với GPU và số yêu cầu đang xử lý để cải thiện tốc độ sinh token.
 \par}
 
 \subsection{Các tác nhân của hệ thống}
@@ -38,38 +40,8 @@ Gửi yêu cầu đến API của máy chủ đã khởi chạy và nhận nội
 }
 \end{minipage}\par
 
-\subsection{Phát biểu bài toán}
-\label{subsec:bai-toan}
-
-Phân tích ở Mục~\ref{subsec:phan-tich-tang-toc} cho thấy lợi ích của giải mã suy đoán phụ thuộc vào hai đại lượng thay đổi trong lúc chạy là xác suất chấp nhận của bộ nháp trên nội dung đang sinh và kích thước batch hiện tại, kết hợp với chi phí thực thi một bước trên GPU đang dùng ứng với từng độ dài nháp và kích thước batch. Bài toán của đồ án là chọn ngân sách nháp $K$ trong lúc phục vụ sao cho tốc độ sinh token kỳ vọng là lớn nhất, đồng thời không gây tràn bộ nhớ và bảo toàn phân phối đầu ra về lý thuyết.
-
-Gọi $\mathcal{K} = \{0, 1, \dots, K_{\max}\}$ là tập ngân sách sinh token của bộ nháp, trong đó \textcolor{red}{$K=0$ nghĩa là bộ nháp tạm dừng đề xuất token.} Tại bước lập lịch $t$, với kích thước batch $B_t$ và ước lượng tỉ lệ chấp nhận $\hat{\alpha}_t$ của một yêu cầu, gọi $C(k, B)$ là thời gian một bước khi mỗi yêu cầu trong batch được cấp $k$ token nháp, được đo trước trên đúng GPU đang chạy (tra theo mốc batch gần nhất trong hồ sơ phần cứng). Tốc độ tương đối kỳ vọng của lựa chọn $k$ được ước lượng bởi
-\begin{equation}\label{eq:s-hat}
-  \hat{S}_t(k) = \mathbb{E}\bigl[\tau(k, \hat{\alpha}_t)\bigr] \cdot \frac{C_{\text{ref}}(B_t)}{C(k, B_t)},
-  \qquad C_{\text{ref}}(B) = \min_{j \in \mathcal{K}} C(j, B),
-\end{equation}
-với $\mathbb{E}[\tau(k,\alpha)] = 1 + \sum_{i=1}^{k} \alpha^{i}$ theo~\eqref{eq:tau-ky-vong}, còn $C_{\text{ref}}(B_t)$ là mốc chi phí tham chiếu nhỏ nhất tại kích thước batch $B_t$. Bài toán chọn ngân sách tại bước $t$ được phát biểu như sau:
-\begin{equation}\label{eq:bai-toan}
-  k_t^\ast =
-  \begin{cases}
-    0, & \text{nếu điều kiện bộ nhớ bị vi phạm},\\[2pt]
-    \arg\max\limits_{k \in \mathcal{K}\setminus\{0\},\; \hat{S}_t(k) \ge s_{\min}} \hat{S}_t(k), & \text{nếu tập này khác rỗng},\\[2pt]
-    0, & \text{trong trường hợp còn lại},
-  \end{cases}
-\end{equation}
-trong đó $s_{\min} \ge 1$ là biên lợi ích tối thiểu để bật suy đoán nhằm tránh nhiễu đo đạc. So với mô hình lý thuyết~\eqref{eq:speedup}, công thức~\eqref{eq:s-hat} thay giả định $C_V(K) \approx C_T$ bằng chi phí đo thực $C(k, B)$, nhờ đó phản ánh trực tiếp việc chi phí xác thực tăng theo kích thước batch. Khi nhiều yêu cầu cùng chạy trong một batch, mục tiêu này được tổng hợp trên toàn batch để chọn một ngân sách chung phù hợp với cơ chế thực thi của vLLM. Ràng buộc then chốt là bộ điều khiển chỉ được thay đổi số lượng token nháp; tiêu chí chấp nhận của engine được giữ nguyên, nên tính lossless về lý thuyết được bảo toàn.
-
-\subsection{Câu hỏi nghiên cứu}
-
-Hai câu hỏi ở Mục~\ref{sec:cau-hoi-nghien-cuu-flexsds} đặt ra hai yêu cầu cho thiết kế. Để trả lời RQ1, hệ thống cần chạy được giải mã thường và giải mã suy đoán với ngân sách cố định trên cùng GPU và cùng tải đầu vào. Để trả lời RQ2, hệ thống cần thêm chế độ thích ứng, hồ sơ chi phí phù hợp với cấu hình phục vụ và cơ chế thu nhận phản hồi từ các lượt xác thực. Bộ đo dùng cùng cách ghi TPOT và thông lượng cho cả ba chế độ để kết quả có thể đối chiếu.
-
-%=====================================================================
-\section{Yêu cầu hệ thống}
-\label{sec:yeu-cau}
-
-Từ bối cảnh sử dụng, phát biểu bài toán và hai câu hỏi nghiên cứu ở Mục~\ref{sec:phan-tich}, các yêu cầu của hệ thống FlexSDS được chia thành nhóm yêu cầu chức năng và nhóm yêu cầu phi chức năng.
-
 \subsection{Yêu cầu chức năng}
+\label{sec:yeu-cau}
 
 {\color{red}
 Bảng~\ref{tab:yeu-cau-chuc-nang} trình bày sáu chức năng người vận hành thực hiện qua FlexSDS. Chức năng quản lý thông tin xác thực gồm hai thao tác riêng là cấu hình và xoá.
@@ -116,59 +88,69 @@ FlexSDS hiển thị các bản ghi của phiên phục vụ. Nếu không mở 
 }
 
 {\color{red}
-Máy chủ cung cấp API tương thích OpenAI cho ứng dụng gửi yêu cầu. Khi chạy chế độ thích ứng, bộ lập lịch dùng hồ sơ chi phí và phản hồi xác thực để chọn ngân sách nháp. Bộ điều khiển có thể dừng đề xuất token nháp khi bộ nhớ chịu áp lực hoặc khi lợi ích dự kiến không đủ. Các phép đo đối chứng dùng bộ đo trình bày ở Mục~\ref{sec:ung-dung-do}.
+Máy chủ cung cấp API tương thích OpenAI cho ứng dụng gửi yêu cầu. Khi chạy chế độ thích ứng, bộ lập lịch dùng hồ sơ chi phí và phản hồi xác thực để chọn ngân sách nháp. Bộ điều khiển có thể dừng đề xuất token nháp khi bộ nhớ chịu áp lực hoặc khi lợi ích dự kiến không đủ.
 \par}
 
 \subsection{Yêu cầu phi chức năng}
 
-Bên cạnh các chức năng cốt lõi, hệ thống phải thoả mãn các ràng buộc về tính đúng đắn, độ an toàn, hiệu năng điều khiển và khả năng tái lập thực nghiệm như trình bày trong Bảng~\ref{tab:yeu-cau-phi-chuc-nang}.
+{\color{red}
+Bảng~\ref{tab:yeu-cau-phi-chuc-nang} nêu các ràng buộc mà FlexSDS cần đáp ứng trong lúc khởi chạy, phục vụ và đo hiệu năng. Mỗi yêu cầu đi kèm cách kiểm tra phù hợp.
+\par}
 
-{\small
+{\small\color{red}
 \renewcommand{\arraystretch}{1.15}
-\begin{longtable}{@{}p{14mm}p{36mm}p{\dimexpr\linewidth-50mm-4\tabcolsep\relax}@{}}
-\caption{Danh mục yêu cầu phi chức năng của hệ thống FlexSDS}\label{tab:yeu-cau-phi-chuc-nang} \\
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{29mm}>{\raggedright\arraybackslash}p{62mm}>{\raggedright\arraybackslash}p{\dimexpr\linewidth-91mm-4\tabcolsep\relax}@{}}
+\caption{Các yêu cầu phi chức năng của FlexSDS}\label{tab:yeu-cau-phi-chuc-nang} \\
 \toprule
-Mã & Thuộc tính & Mô tả chi tiết \\
+Thuộc tính & Yêu cầu & Cách kiểm tra \\
 \midrule
 \endfirsthead
 \toprule
-Mã & Thuộc tính & Mô tả chi tiết \\
+Thuộc tính & Yêu cầu & Cách kiểm tra \\
 \midrule
 \endhead
 \bottomrule
 \endlastfoot
-NFR-01 & Tính đúng đắn của giải mã &
-Bộ điều khiển chỉ thay đổi số token nháp, giữ nguyên tiêu chí xác thực và cơ chế lấy mẫu của máy chủ. Tính bảo toàn phân phối được xét theo các giả thiết của thuật toán giải mã suy đoán. \\
+Tính đúng đắn của giải mã &
+Bộ điều khiển chỉ điều chỉnh số token nháp. vLLM tiếp tục thực hiện xác thực và lấy mẫu theo cơ chế của engine. &
+Đối chiếu điểm tích hợp với vLLM. Phép so văn bản ở Chương~\ref{chap:thu-nghiem} đánh giá mức trùng khớp trên tập mẫu. \\
 \addlinespace
-NFR-02 & Tính hợp lệ của hồ sơ chi phí &
-CLI phải kiểm tra hồ sơ chi phí trước khi khởi chạy. Chế độ thích ứng yêu cầu hồ sơ đo hợp lệ và phù hợp với GPU, mô hình đích và bộ nháp, đồng thời từ chối khởi chạy khi thiếu hồ sơ phù hợp. \\
+Tính nhất quán của phản hồi &
+Phản hồi xác thực phải cập nhật đúng yêu cầu và đúng quyết định đã sinh chuỗi nháp, kể cả khi về sau một bước lập lịch mới. &
+Kiểm thử phản hồi đến muộn và đối chiếu quyết định được cập nhật. \\
 \addlinespace
-NFR-03 & Chi phí ra quyết định &
-Bộ điều khiển phải chọn ngân sách trên CPU dựa trên hồ sơ chi phí và các tín hiệu sẵn có. Việc chọn ngân sách không đòi hỏi thêm lượt truyền xuôi của mô hình. \\
+Tính hợp lệ của hồ sơ chi phí &
+Trước khi triển khai trên Modal, công cụ phải có hồ sơ chi phí phù hợp với GPU và cấu hình mô hình. Với chế độ dùng đầu nháp, hồ sơ phải khớp cả cặp mô hình. &
+Chạy kiểm tra với hồ sơ phù hợp và với trường hợp thiếu hồ sơ. Kiểm tra thông báo khi bị từ chối khởi chạy. \\
 \addlinespace
-NFR-04 & Khả năng kiểm thử &
-Logic ước lượng và chọn ngân sách phải có thể kiểm thử trên CPU. Bộ lập lịch và bộ thực thi tuỳ biến được kiểm tra riêng tại tầng tích hợp vLLM. \\
+Tính tương thích với vLLM &
+Chế độ thích ứng chỉ được bật khi phiên bản vLLM và mã băm SHA-256 của các tệp nguồn tại điểm tích hợp khớp với bản được hỗ trợ. &
+Thử nạp tầng tích hợp với mã nguồn đúng và thay đổi một tệp được kiểm tra để xác nhận hệ thống phát hiện sai khác. \\
 \addlinespace
-NFR-05 & Tính tương thích với vLLM &
-Trước khi kích hoạt chế độ thích ứng, hệ thống phải kiểm tra phiên bản vLLM và đối chiếu mã băm SHA-256 của các tệp nguồn mà cơ chế tích hợp phụ thuộc. \\
+Chi phí ra quyết định &
+Bộ điều khiển phải chọn ngân sách trên CPU từ hồ sơ và dữ liệu sẵn có ở bước lập lịch. Việc ra quyết định không yêu cầu thêm lượt chạy mô hình. &
+Rà đường gọi của bộ lập kế hoạch và chạy kiểm thử logic chọn ngân sách trên CPU. \\
 \addlinespace
-NFR-06 & Khả năng tái lập phép đo &
-Mỗi đợt đo phải ghi lại phiên bản mã nguồn, cấu hình thực thi, GPU và dấu kiểm tra của tải đo để có thể truy vết và đối chiếu kết quả giữa các chế độ. \\
+Kiểm soát bộ nhớ &
+Khi điều kiện bảo vệ bộ nhớ được kích hoạt, ngân sách áp dụng cho yêu cầu bị ảnh hưởng phải về 0. Việc sinh nháp chỉ tiếp tục sau khi thoả điều kiện phục hồi. &
+Mô phỏng mức sử dụng KV cache cao hoặc VRAM trống thấp, rồi kiểm tra ngân sách và điều kiện phục hồi. \\
 \addlinespace
-NFR-07 & Bảo vệ dữ liệu xác thực &
-Thông tin xác thực do CLI lưu phải nằm ngoài kho mã nguồn. Tệp lưu trên hệ POSIX phải giới hạn quyền đọc, ghi cho chủ sở hữu, và lệnh xem trạng thái chỉ hiển thị giá trị đã che. \\
+Bảo vệ thông tin xác thực &
+Mặc định, công cụ lưu thông tin xác thực ngoài kho mã nguồn và che giá trị khi hiển thị trạng thái. Trên môi trường hỗ trợ quyền POSIX, tệp được đặt quyền đọc, ghi cho chủ sở hữu. &
+Kiểm tra vị trí lưu, quyền tệp trên POSIX và nội dung hiển thị khi xem trạng thái. \\
+\addlinespace
+Khả năng tái lập phép đo &
+Mỗi đợt đo phải lưu phiên bản mã nguồn, cấu hình thực thi, GPU thực tế và mã băm của tải đo để đối chiếu giữa các chế độ. &
+Kiểm tra dữ liệu lưu của chiến dịch và thử kiểm định khi bản ghi thiếu hoặc sai cấu hình. \\
 \end{longtable}
 }
 
 %=====================================================================
-\section{Kiến trúc tổng thể}
+\section{Thiết kế hệ thống}
+\label{sec:thiet-ke}
+
+\subsection{Kiến trúc tổng thể}
 \label{sec:kien-truc}
-
-\CanBoSung{Sơ đồ thành phần của công cụ dòng lệnh. Thể hiện bộ tiếp nhận thao tác, khối kiểm tra cấu hình, quản lý thông tin xác thực và hồ sơ chi phí, khối vận hành máy chủ, cùng giao tiếp với Modal và Colab.}
-
-\CanBoSung{Bổ sung biểu đồ tuần tự theo sáu chức năng trong Bảng~\ref{tab:yeu-cau-chuc-nang}. Biểu đồ quản lý thông tin xác thực cần thể hiện cả thao tác cấu hình và xoá. Biểu đồ khởi chạy cần thể hiện luồng Modal và luồng chuẩn bị notebook Colab.}
-
-\subsection{Kiến trúc phân tầng của hệ thống}
 
 Hệ thống FlexSDS được tổ chức theo kiến trúc phân tầng gồm bốn tầng chức năng nhằm tách biệt giao diện người dùng, logic điều khiển thích ứng, thành phần tích hợp vào vLLM và hạ tầng thực thi trên GPU, như minh hoạ trong Hình~\ref{fig:kien-truc}.
 
@@ -217,7 +199,7 @@ Hệ thống FlexSDS được tổ chức theo kiến trúc phân tầng gồm b
 \label{fig:kien-truc}
 \end{figure}
 
-Chức năng cụ thể của từng tầng được phân định như sau:
+Các tầng đảm nhiệm những chức năng sau.
 \begin{itemize}
   \setlength{\itemsep}{2pt}
   \setlength{\parsep}{0pt}
@@ -230,36 +212,44 @@ Chức năng cụ thể của từng tầng được phân định như sau:
 
 Ranh giới giữa các tầng được thiết kế để các thành phần có thể phát triển và kiểm thử độc lập. Tầng điều khiển không nhập bất kỳ mô-đun nào của vLLM, cho phép kiểm thử đơn vị toàn bộ quy tắc quyết định trên CPU. Tầng tích hợp chỉ làm cầu nối truyền tín hiệu trạng thái từ vLLM lên tầng điều khiển và áp ngân sách nháp xuống engine, giúp cô lập ảnh hưởng khi nâng cấp phiên bản vLLM. Giao diện giữa hệ thống và ứng dụng là HTTP tương thích OpenAI, nên chế độ phục vụ được cấu hình lúc khởi chạy máy chủ và ẩn hoàn toàn khỏi nội dung yêu cầu, giúp cùng một ứng dụng client chạy được trên mọi chế độ mà không cần sửa mã.
 
-\subsection{Cơ chế triển khai trên hạ tầng GPU serverless}
+\subsubsection{Triển khai trên Modal và Colab}
 
-Để đáp ứng mục tiêu phục vụ mô hình mà người dùng không cần sở hữu phần cứng, tầng thực thi được thiết kế hướng tới nền tảng GPU serverless Modal. Người vận hành lựa chọn GPU từ danh mục cấu hình sẵn tên thiết bị, dung lượng VRAM, kiến trúc tính toán, rồi công cụ tự động ước lượng VRAM cần thiết và từ chối khởi chạy nếu có nguy cơ tràn bộ nhớ trước khi cấp phát GPU.
+{\color{red}
+Trên Modal, FlexSDS dùng thông tin của GPU được chọn để ước lượng nhu cầu VRAM trước khi cấp phát thiết bị. Sau khi được cấp GPU, hệ thống đối chiếu loại thiết bị thực tế với thông tin trong hồ sơ chi phí.
+\par}
 
 Máy chủ phục vụ được đóng gói thành một container, trong đó trọng số mô hình và đầu nháp được lưu trên ổ đĩa của platform để tránh tải lại ở các lần khởi chạy sau. Container tự động giải phóng GPU sau một khoảng thời gian không có yêu cầu và được cấp phát lại khi có yêu cầu mới, nhờ đó chi phí chỉ phát sinh trong thời gian phục vụ thực tế. Đổi lại, yêu cầu đầu tiên sau khi container tắt phải chịu độ trễ khởi động nguội để cấp GPU, nạp mô hình và khởi tạo engine, đòi hỏi hệ thống và ứng dụng phía trên phân biệt rõ trạng thái đang khởi động với trạng thái đã dừng. \textcolor{red}{Với Colab, FlexSDS chuẩn bị notebook theo cấu hình đã chọn. Người vận hành chạy máy chủ trong phiên GPU do Colab cấp.}
 
-%=====================================================================
-\section{Thiết kế hồ sơ chi phí phần cứng}
+\subsection{Thiết kế các luồng vận hành}
+
+{\color{red}
+Để thực hiện các chức năng ở Bảng~\ref{tab:yeu-cau-chuc-nang}, công cụ dòng lệnh phối hợp với dịch vụ xác thực, bộ đo hồ sơ chi phí và nền tảng thực thi. Việc khởi chạy trên Modal dùng thông tin xác thực, cấu hình mô hình và hồ sơ chi phí đã kiểm tra. Nhánh Colab nhận cấu hình để chuẩn bị notebook cho phiên GPU.
+\par}
+
+\CanBoSung{Sơ đồ thành phần của công cụ dòng lệnh. Thể hiện bộ tiếp nhận thao tác, khối kiểm tra cấu hình, quản lý thông tin xác thực và hồ sơ chi phí, khối vận hành máy chủ, cùng giao tiếp với Modal và Colab.}
+
+\CanBoSung{Bổ sung biểu đồ tuần tự theo sáu chức năng trong Bảng~\ref{tab:yeu-cau-chuc-nang}. Biểu đồ quản lý thông tin xác thực cần thể hiện cả thao tác cấu hình và xoá. Biểu đồ khởi chạy cần thể hiện luồng Modal và luồng chuẩn bị notebook Colab.}
+
+\subsection{Thiết kế hồ sơ chi phí phần cứng}
 \label{sec:ho-so}
 
-\subsection{Định nghĩa đại lượng đo và các mốc hiệu chuẩn}
+\subsubsection{Định nghĩa đại lượng đo và các mốc hiệu chuẩn}
 
-Hồ sơ chi phí phần cứng được thiết kế dưới dạng bảng thực nghiệm $C(k, B)$ đo ở độ dài ngữ cảnh cố định 1\,024 token cho các ngân sách nháp $k \in \{0, 1, 2, 3, 4\}$ và các mốc kích thước batch $B$ là một dãy mốc liên tiếp từ đầu của tập $\{1, 2, 4, 8, 16, 32\}$. Việc cho phép đo một dãy mốc liên tiếp như vậy giúp các GPU có dung lượng VRAM hạn chế vẫn tạo được hồ sơ hợp lệ khi bước prefill đồng thời $B \times 1\,024$ token vượt giới hạn bộ nhớ ở các mốc batch lớn.
+\textcolor{red}{Hồ sơ phần cứng lưu bảng chi phí theo ngân sách nháp và kích thước batch. Khi hiệu chuẩn GPU, FlexSDS đo chi phí thành phần ở độ dài ngữ cảnh cố định} 1\,024 token cho các ngân sách nháp $k \in \{0, 1, 2, 3, 4\}$ và các mốc kích thước batch $B$ là một dãy mốc liên tiếp từ đầu của tập $\{1, 2, 4, 8, 16, 32\}$. Việc cho phép đo một dãy mốc liên tiếp như vậy giúp các GPU có dung lượng VRAM hạn chế vẫn tạo được hồ sơ hợp lệ khi bước prefill đồng thời $B \times 1\,024$ token vượt giới hạn bộ nhớ ở các mốc batch lớn.
 
 Tại mỗi cặp $(k, B)$, tiến trình worker của vLLM chạy ở chế độ tắt CUDA graph và tắt biên dịch đồ thị \texttt{torch.compile}. Lý do là chế độ thích ứng cần thay đổi linh hoạt ngân sách nháp $K$ theo từng bước lập lịch nên không dùng các đồ thị cố định được đóng gói sẵn; việc đo hồ sơ ở chế độ trên vừa bảo đảm số liệu khớp đúng với đường thực thi thực tế của bộ điều khiển, vừa cho phép gắn trực tiếp các hook bấm giờ trong tiến trình PyTorch. Ở từng lần lặp $r$, hai thành phần thời gian được bấm giờ độc lập ngay trong worker với đồng bộ GPU trước và sau mỗi phép đo, đó là thời gian lượt truyền xuôi mô hình đích xác thực đúng $k+1$ token trên mỗi yêu cầu ($t_{\text{target}}^{(r)}$) và thời gian thực thi hàm đề xuất của đầu nháp EAGLE ($t_{\text{draft}}^{(r)}$). Chi phí đại diện của ô $(k, B)$ là trung vị của tổng hai thành phần qua $R$ lần lặp đo:
 \begin{equation}\label{eq:chi-phi-do}
-  C(k, B) = \operatorname{median}_{r=1,\dots,R}\!\bigl(t_{\text{target}}^{(r)}(k, B) + t_{\text{draft}}^{(r)}(k, B)\bigr).
+  C_{\mathrm{tp}}(k, B) = \operatorname{median}_{r=1,\dots,R}\!\bigl(t_{\text{target}}^{(r)}(k, B) + t_{\text{draft}}^{(r)}(k, B)\bigr).
 \end{equation}
 Hệ thống hỗ trợ hai chế độ hiệu chuẩn: chế độ đầy đủ thực hiện 5 lượt warm-up để ổn định trạng thái GPU trước khi đo $R = 50$ lượt, và chế độ nhanh thực hiện 2 lượt warm-up và $R = 5$ lượt đo.
 
-Trong thiết kế này, đại lượng $C(k, B)$ có hai đặc tính quan trọng cần lưu ý:
-\begin{itemize}
-  \setlength{\itemsep}{2pt}
-  \setlength{\parsep}{0pt}
-  \setlength{\parskip}{0pt}
-  \item \textcolor{red}{Khi $k=0$, EAGLE ngừng đề xuất token nháp. Bộ nháp vẫn chiếm bộ nhớ trên GPU và duy trì đồng bộ KV cache với mô hình đích để có thể tiếp tục sinh nháp khi cần. Hồ sơ $C(0,B)$ vì vậy tính cả chi phí của bước giải mã khi bộ nháp vẫn được nạp.}
-  \item Đại lượng $C(k, B)$ chỉ phản ánh phần tính toán thành phần trên GPU, chưa bao gồm bước tính logit, lấy mẫu của mô hình đích và chi phí lập lịch trên CPU, nên không phải là độ trễ đầu - cuối của một bước phục vụ.
-\end{itemize}
+{\color{red}
+Đại lượng $C_{\mathrm{tp}}(k,B)$ chỉ tính hai phần thời gian được đo khi hiệu chuẩn. FlexSDS dùng số đo này để dựng hồ sơ khởi tạo. Bảng $C(k,B)$ dùng khi phục vụ biểu diễn chi phí của cả bước giải mã. Các hồ sơ đi kèm sử dụng nhật ký bước phục vụ và dùng giá trị ước lượng cho các ô thiếu dữ liệu, như trình bày ở Chương~\ref{chap:trien-khai}.
 
-\subsection{Lưu trữ, kiểm tra hợp lệ và tra cứu hồ sơ phần cứng}
+Khi $k=0$, EAGLE ngừng đề xuất token nháp. Bộ nháp vẫn chiếm bộ nhớ trên GPU và duy trì đồng bộ KV cache với mô hình đích để có thể tiếp tục sinh nháp khi cần. Hồ sơ $C(0,B)$ vì vậy tính cả chi phí của bước giải mã khi bộ nháp vẫn được nạp.
+\par}
+
+\subsubsection{Lưu trữ, kiểm tra hợp lệ và tra cứu hồ sơ phần cứng}
 
 Mỗi hồ sơ phần cứng được lưu trong một tệp JSON gồm ba phần: thông tin mô tả môi trường đo, gồm tên GPU vật lý, kiến trúc CUDA, phiên bản vLLM và phiên bản hai mô hình, tiếp theo là bảng chi phí $C(k, B)$, và toàn bộ dữ liệu bấm giờ gốc của từng lần chạy. FlexSDS đóng gói sẵn hồ sơ cho ba dòng GPU dùng trong đồ án là NVIDIA T4, NVIDIA A10 và NVIDIA A100; nếu triển khai trên GPU hoặc cặp mô hình khác, người vận hành chạy lệnh \texttt{flexsds profile -{}-measure} để đo mới.
 
@@ -268,20 +258,44 @@ Trước khi cho phép bật chế độ thích ứng, hệ thống kiểm tra t
   \setlength{\itemsep}{0pt}
   \setlength{\parsep}{0pt}
   \setlength{\parskip}{0pt}
-  \item Về nguồn gốc dữ liệu, tệp phải đúng định dạng và có dữ liệu benchmark phần cứng thực tế; mọi hồ sơ ước lượng từ công thức đều bị từ chối.
+  \item Về nguồn gốc dữ liệu, \textcolor{red}{tệp phải đúng định dạng và có bằng chứng đo trên GPU. Các ô ước lượng cần có quy tắc xây dựng và nguồn gốc đi kèm.}
   \item Môi trường cần phải khớp đúng tên GPU vật lý, đúng kiến trúc CUDA và đúng cặp mô hình đích - đầu nháp đang chạy.
-  \item Về toàn vẹn số liệu, mã băm SHA-256 phải khớp, đồng thời hệ thống tự tính lại trung vị $C(k, B)$ từ dữ liệu bấm giờ gốc để bảo đảm bảng chi phí chưa bị chỉnh sửa thủ công.
+  \item Về toàn vẹn số liệu, \textcolor{red}{hệ thống đối chiếu mã băm SHA-256 của bằng chứng và dựng lại bảng chi phí theo dữ liệu, quy tắc lưu trong hồ sơ.}
 \end{itemize}
 
-Khi tra cứu $C(k, B)$ trong lúc phục vụ, hệ thống xử lý thêm hai tình huống thực tế. Thứ nhất, ở kích thước batch nhỏ đôi khi xuất hiện hiện tượng $C(0, B) > C(1, B)$ do khác nhánh thực thi của đầu nháp khi không sinh token; vì vậy công thức~\eqref{eq:s-hat} chuẩn hoá theo mốc nhỏ nhất $C_{\text{ref}}(B) = \min_j C(j, B)$ thay vì $C(0, B)$ để không làm lệch hệ số tăng tốc ước lượng, đồng thời ghi cảnh báo vào nhật ký. Thứ hai, nếu kích thước batch thực tế $B$ nằm giữa hoặc vượt quá các mốc đã đo, hệ thống lấy giá trị tại mốc batch đo gần nhất có cùng $k$, không nội suy và báo lỗi nếu gặp giá trị $k$ chưa từng được đo.
+{\color{red}
+Khi kích thước batch thực tế nằm giữa hoặc vượt các mốc trong hồ sơ, bộ điều khiển dùng chi phí tại mốc batch gần nhất cho cùng ngân sách nháp.
+\par}
 
-%=====================================================================
-\section{Thiết kế bộ điều khiển ngân sách nháp}
+\subsection{Thiết kế bộ điều khiển ngân sách nháp}
 \label{sec:bo-dieu-khien}
 
 Trong quá trình phục vụ, mỗi yêu cầu đang ở pha decode được gán một đối tượng \texttt{AdaptiveDraftController} riêng biệt, vì mức độ dễ đoán của văn bản, đồng thời là tỉ lệ chấp nhận token nháp, phụ thuộc trực tiếp vào nội dung từng yêu cầu. Sau mỗi lượt xác thực, bộ điều khiển cập nhật ước lượng tỉ lệ chấp nhận $\hat{\alpha}_t$, rồi đánh giá tuần tự qua hai lớp quy tắc theo thứ tự ưu tiên giảm dần: bảo vệ bộ nhớ (lớp 1) và chọn ngân sách theo hồ sơ chi phí phần cứng (lớp 2). Khi phục vụ nhiều yêu cầu đồng thời, thông tin ước lượng và ràng buộc từ các bộ điều khiển riêng này được tổng hợp ở cấp batch tại tầng tích hợp (Mục~\ref{sec:tich-hop}).
 
-\subsection{Ước lượng tỉ lệ chấp nhận}
+\subsubsection{Tiêu chí chọn ngân sách nháp}
+\label{subsec:bai-toan}
+
+{\color{red}
+Bộ điều khiển xét số token đầu ra kỳ vọng và chi phí của từng ngân sách. Với một yêu cầu, số token đầu ra kỳ vọng được tính từ ước lượng tỉ lệ chấp nhận. Chi phí được tra theo GPU và kích thước batch đang phục vụ.
+\par}
+
+Gọi $\mathcal{K} = \{0, 1, \dots, K_{\max}\}$ là tập ngân sách sinh token của bộ nháp, trong đó \textcolor{red}{$K=0$ nghĩa là bộ nháp tạm dừng đề xuất token.} Tại bước lập lịch $t$, với kích thước batch $B_t$ và ước lượng tỉ lệ chấp nhận $\hat{\alpha}_t$ của một yêu cầu, gọi $C(k, B)$ là chi phí một bước ứng với ngân sách $k$, tra từ hồ sơ của GPU đang chạy theo Mục~\ref{sec:ho-so}. Tốc độ tương đối kỳ vọng của lựa chọn $k$ được ước lượng bởi
+\begin{equation}\label{eq:s-hat}
+  \hat{S}_t(k) = \mathbb{E}\bigl[\tau(k, \hat{\alpha}_t)\bigr] \cdot \frac{C_{\text{ref}}(B_t)}{C(k, B_t)},
+  \qquad C_{\text{ref}}(B) = \min_{j \in \mathcal{K}} C(j, B),
+\end{equation}
+với $\mathbb{E}[\tau(k,\alpha)] = 1 + \sum_{i=1}^{k} \alpha^{i}$ theo~\eqref{eq:tau-ky-vong}, còn $C_{\text{ref}}(B_t)$ là mốc chi phí tham chiếu nhỏ nhất tại kích thước batch $B_t$. Bài toán chọn ngân sách tại bước $t$ được phát biểu như sau:
+\begin{equation}\label{eq:bai-toan}
+  k_t^\ast =
+  \begin{cases}
+    0, & \text{nếu điều kiện bộ nhớ bị vi phạm},\\[2pt]
+    \arg\max\limits_{k \in \mathcal{K}\setminus\{0\},\; \hat{S}_t(k) \ge s_{\min}} \hat{S}_t(k), & \text{nếu tập này khác rỗng},\\[2pt]
+    0, & \text{trong trường hợp còn lại},
+  \end{cases}
+\end{equation}
+trong đó $s_{\min} \ge 1$ là biên lợi ích tối thiểu để bật suy đoán nhằm tránh nhiễu đo đạc. So với mô hình lý thuyết~\eqref{eq:speedup}, công thức~\eqref{eq:s-hat} thay giả định $C_V(K) \approx C_T$ bằng chi phí đo thực $C(k, B)$, nhờ đó phản ánh trực tiếp việc chi phí xác thực tăng theo kích thước batch. Khi nhiều yêu cầu cùng chạy trong một batch, mục tiêu này được tổng hợp trên toàn batch để chọn một ngân sách chung phù hợp với cơ chế thực thi của vLLM. Ràng buộc then chốt là bộ điều khiển chỉ được thay đổi số lượng token nháp; tiêu chí chấp nhận của engine được giữ nguyên, nên tính lossless về lý thuyết được bảo toàn.
+
+\subsubsection{Ước lượng tỉ lệ chấp nhận}
 
 Để chọn ngân sách nháp $K$ phù hợp cho bước lập lịch tiếp theo, bộ điều khiển cần biết đầu nháp EAGLE đang dự đoán chính xác tới mức nào trên chính đoạn văn bản đang sinh của từng yêu cầu. Đại lượng ước lượng $\hat{\alpha}_t$ đóng vai trò đầu vào trực tiếp để tính số token đầu ra kỳ vọng $\mathbb{E}[\tau(k, \hat{\alpha}_t)]$ trong~\eqref{eq:s-hat}: khi nội dung dễ đoán ($\hat{\alpha}_t$ cao), hệ thống mạnh dạn tăng $K$; ngược lại, khi nội dung khó đoán ($\hat{\alpha}_t$ thấp), hệ thống giảm $K$ hoặc tắt suy đoán để tránh lãng phí tính toán.
 
@@ -299,7 +313,7 @@ gồm $a_t$ vị trí thành công cộng thêm $1$ vị trí thất bại nếu
 \end{equation}
 trong đó $\gamma = 0{,}9$ là hệ số chiết khấu giúp ưu tiên các bước gần nhất, còn giá trị khởi tạo với trọng số nhỏ $A_0 = 2\alpha_{\text{init}}$ và $N_0 = 2$ (với $\alpha_{\text{init}} = 0{,}8$) tương đương hai lần thử giả lập ban đầu nhằm tránh chia cho 0 và ngăn ước lượng tụt đột ngột về 0 ngay ở bước đầu tiên.
 
-\subsection{Lớp 1: bảo vệ bộ nhớ}
+\subsubsection{Lớp 1: bảo vệ bộ nhớ}
 
 Khi bật giải mã suy đoán với $k > 0$, máy chủ phải cấp phát thêm vùng nhớ đệm cho các token nháp của mỗi yêu cầu trong batch. Nếu bộ nhớ GPU sắp cạn, việc tiếp tục sinh nháp dễ dẫn đến tràn bộ nhớ hoặc buộc vLLM phải tạm hoãn bớt yêu cầu, gây tăng mạnh độ trễ. Vì vậy, lớp bảo vệ bộ nhớ luôn được xét với mức ưu tiên cao nhất.
 
@@ -321,7 +335,7 @@ Tại mỗi bước lập lịch, nếu tỉ lệ sử dụng KV cache vượt q
 \label{fig:may-trang-thai}
 \end{figure}
 
-\subsection{Lớp 2: chọn ngân sách theo chi phí đo}
+\subsubsection{Lớp 2: chọn ngân sách theo chi phí đo}
 
 Khi lớp bảo vệ bộ nhớ không kích hoạt, bộ điều khiển sử dụng hồ sơ chi phí hợp lệ đã được xác minh để giải bài toán~\eqref{eq:bai-toan}. Với ước lượng tỉ lệ chấp nhận $\hat{\alpha}$ hiện tại của yêu cầu và kích thước batch $B$, bộ điều khiển lần lượt tính hệ số tăng tốc kỳ vọng $\hat{S}(k)$ theo~\eqref{eq:s-hat} cho từng ứng viên $k \in \mathcal{K}\setminus\{0\}$. Chỉ những giá trị $k$ đạt mức lợi ích tối thiểu $\hat{S}(k) \ge s_{\min} = 1{,}05$ (tức dự kiến nhanh hơn ít nhất $5\%$ nhằm tránh bật suy đoán do nhiễu đo đạc) mới được xét, và giá trị cho $\hat{S}(k)$ lớn nhất sẽ được chọn. Nếu không ứng viên nào đạt ngưỡng này, bộ điều khiển tắt suy đoán ($k = 0$). Thuật toán~\ref{alg:chon-k} tóm tắt toàn bộ quy trình quyết định của hai lớp.
 
@@ -381,8 +395,7 @@ Vì vế trái luôn tăng dần theo $\alpha \in [0, 1]$, hệ thống tìm nha
 Thuật toán~\ref{alg:chon-k} minh hoạ cách chọn ngân sách riêng cho một yêu cầu. Ví dụ, khi bộ nhớ còn đủ, nếu $k=1$ cho hệ số tăng tốc kỳ vọng $1{,}03$ và $k=2$ cho $1{,}12$, chỉ $k=2$ đạt ngưỡng $1{,}05$. Nếu đây là hai ứng viên đang xét, bộ điều khiển chọn $k=2$. Cách chọn một ngân sách chung cho cả batch được trình bày ở Mục~\ref{sec:tich-hop}.
 \par}
 
-%=====================================================================
-\section{Tích hợp vào bộ lập lịch của vLLM}
+\subsection{Tích hợp vào bộ lập lịch của vLLM}
 \label{sec:tich-hop}
 
 {\color{red}
@@ -391,7 +404,7 @@ Tầng tích hợp chọn phương thức nạp bộ nháp theo cấu hình củ
 FlexSDS dùng đường sinh nháp theo chuỗi cho EAGLE-1 và EAGLE-2. Trong chế độ thích ứng, bộ điều khiển chỉ quyết định số token nháp $K$ chung cho batch. Tầng tích hợp cần chọn giá trị này trước khi lập lịch và đối khớp phản hồi xác thực với đúng quyết định trong quá trình lập lịch bất đồng bộ.
 \par}
 
-\subsection{Chọn ngân sách nháp ở cấp batch}
+\subsubsection{Chọn ngân sách nháp ở cấp batch}
 
 Do vLLM áp một giá trị $K$ duy nhất cho toàn bộ lượt đề xuất của batch, lớp \texttt{AdaptiveBudgetPlanner} tổng hợp ước lượng tỉ lệ chấp nhận $\hat{\alpha}_i$ (theo~\eqref{eq:mle}) từ bộ điều khiển của từng yêu cầu đang ở pha decode để chọn trực tiếp một ngân sách chung cho cả batch. Mục tiêu là tối đa hoá tổng thông lượng kỳ vọng của cả batch (tổng số token sinh được trên một đơn vị thời gian):
 \begin{equation}\label{eq:batch-k}
@@ -402,7 +415,7 @@ trong đó $B$ là kích thước batch hiện tại và $C_{\text{ref}}(B) = \m
 
 Cơ chế thăm dò cũng được đặt tập trung ở cấp batch để tránh việc các yêu cầu đơn lẻ bật thăm dò lệch nhịp làm phá vỡ trạng thái tắt suy đoán của cả batch. Cụ thể, sau 20 bước liên tiếp cả batch chạy ở $K = 0$ và không có yêu cầu nào đang chịu áp lực bộ nhớ, bộ lập kế hoạch xét các ứng viên $K > 0$ có ngưỡng hoà vốn $\alpha^\ast(K) \le 0{,}80$ và chọn giá trị $K$ có ngưỡng hoà vốn nhỏ nhất để thăm dò một bước. Nếu tải hiện tại cao tới mức không tồn tại $K$ nào thoả điều kiện hoà vốn trên, bước thăm dò được bỏ qua. Trong mọi trường hợp, những yêu cầu đang chịu áp lực bộ nhớ theo lớp 1 vẫn bị giới hạn riêng ở $k_i = 0$ bằng cách cắt danh sách vị trí giữ chỗ token nháp của chúng về 0.
 
-\subsection{Lập lịch bất đồng bộ và đối khớp phản hồi}
+\subsubsection{Lập lịch bất đồng bộ và đối khớp phản hồi}
 
 vLLM 0.30.0 sử dụng cơ chế async scheduling, cho phép CPU chuẩn bị bước lập lịch kế tiếp ngay trong khi GPU đang thực thi bước hiện tại nhằm giảm thời gian chờ. Kết quả là chuỗi token nháp sinh ra từ quyết định ở một bước trước chỉ được xác thực và trả kết quả ở bước lập lịch sau đó. Nếu bộ điều khiển mặc định gắn phản hồi vừa nhận về cho quyết định gần nhất, dữ liệu ước lượng có thể bị sai lệch, ví dụ như kết quả xác thực của chuỗi nháp $K = 4$ ở bước trước bị quy nhầm cho quyết định $K = 2$ ở bước sau, hoặc bị nhiễu sau khi yêu cầu bị tạm hoãn.
 
@@ -444,10 +457,18 @@ Hình~\ref{fig:tuan-tu} minh hoạ trình tự tương tác giữa các thành p
 \end{figure}
 
 %=====================================================================
-\section{Thiết kế các làn đối chứng}
+\section{Thiết kế phép đo đối chứng}
+
+{\color{red}
+Hai câu hỏi ở Mục~\ref{sec:cau-hoi-nghien-cuu-flexsds} xác định các phép so sánh cần thực hiện. Để trả lời câu hỏi thứ nhất, nhóm đối chiếu ngân sách cố định với giải mã thường. Để trả lời câu hỏi thứ hai, nhóm đối chiếu chế độ thích ứng với cả hai chế độ trên theo TPOT và thông lượng.
+\par}
+
+\subsection{Các chế độ đối chứng}
 \label{sec:lan-doi-chung}
 
-Để đánh giá hiệu quả của chính sách điều chỉnh ngân sách động một cách khách quan, hệ thống định nghĩa ba làn serving dùng chung mô hình đích Qwen2.5-7B-Instruct-AWQ và đầu nháp EAGLE-3.1 (Bảng~\ref{tab:lan}). Ba làn này được sử dụng xuyên suốt phần triển khai và thực nghiệm đa GPU ở Chương~\ref{chap:trien-khai} và Chương~\ref{chap:thu-nghiem}.
+{\color{red}
+Ba chế độ trong Bảng~\ref{tab:lan} dùng cùng mô hình đích Qwen2.5-7B-Instruct-AWQ. Mô hình đích được lượng tử hoá để giảm bộ nhớ cần cho trọng số và dành thêm VRAM cho KV cache. Hai chế độ suy đoán dùng cùng đầu nháp EAGLE-3.1.
+\par}
 
 \begin{table}[H]
 \centering
@@ -465,17 +486,11 @@ Hình~\ref{fig:tuan-tu} minh hoạ trình tự tương tác giữa các thành p
 \end{tabularx}
 \end{table}
 
-Trong cấu hình mặc định của vLLM, làn \texttt{vanilla} và \texttt{static} sử dụng model runner thế hệ V2 cùng CUDA graph và biên dịch đồ thị. Ngược lại, làn \texttt{adaptive} đòi hỏi model runner thế hệ V1 kết hợp lập lịch bất đồng bộ để đáp ứng bộ lập lịch tuỳ biến và cơ chế đối khớp phản hồi, đồng thời chạy ở chế độ tắt CUDA graph và tắt biên dịch đồ thị để khớp với đường thực thi dùng khi đo hồ sơ chi phí $C(k, B)$ và thay đổi $K$ linh hoạt theo từng bước. Nếu so sánh trực tiếp ở cấu hình mặc định, chênh lệch hiệu năng đo được sẽ bị lẫn giữa khác biệt của tầng thực thi và hiệu quả của thuật toán chọn ngân sách. Để cô lập đúng tác động của chính sách điều khiển, thiết kế thực nghiệm áp dụng ba cơ chế kiểm soát:
+{\color{red}
+Để so sánh ảnh hưởng của chính sách chọn ngân sách, ba chế độ dùng chung cấu hình thực thi nền, khởi chạy lần lượt trong cùng container và dùng cùng GPU vật lý cho mỗi phép so sánh. Cả ba chế độ dùng chung thiết lập bộ nhớ đệm tiền tố. Bộ lập lịch tuỳ biến và bộ thực thi đối khớp phản hồi được gắn vào chế độ thích ứng. Cấu hình thực thi cụ thể được trình bày ở Chương~\ref{chap:thu-nghiem}.
+\par}
 
-\begin{itemize}
-    \item Khi kích hoạt, làn \texttt{vanilla} và \texttt{static} được khởi chạy trên cùng cấu hình thực thi nền như làn \texttt{adaptive}, gồm model runner V1, tắt biên dịch đồ thị và bật lập lịch bất đồng bộ. Riêng bộ lập lịch tuỳ biến và bộ thực thi đối khớp phản hồi chỉ được gắn cho làn \texttt{adaptive} để phục vụ điều khiển động.
-    \item Hệ thống cung cấp tuỳ chọn vô hiệu hoá prefix caching. Tuỳ chọn này cần thiết cho phép kiểm tra bảo toàn đầu ra và được bật bắt buộc cho cả ba làn trong bộ đo đa GPU, nhằm tránh sai lệch độ trễ khi các lượt đo lặp lại trên cùng tập yêu cầu.
-    \item Hiệu năng giữa hai container thuộc cùng hạng GPU đám mây vẫn có thể dao động vài phần trăm do khác biệt phần cứng vật lý. Do đó, các làn thuộc cùng một phép so sánh được khởi chạy lần lượt trong cùng một container trên đúng một GPU vật lý, và bộ đo giao tiếp trực tiếp với máy chủ nội bộ để loại bỏ nhiễu mạng.
-\end{itemize}
-
-%=====================================================================
-%=====================================================================
-\section{Thiết kế bộ đo}
+\subsection{Bộ đo và nguyên tắc kiểm soát}
 \label{sec:ung-dung-do}
 
 Bộ đo được thiết kế xoay quanh bốn nguyên tắc kiểm soát sai số:
@@ -490,31 +505,8 @@ Bộ đo được thiết kế xoay quanh bốn nguyên tắc kiểm soát sai s
 \end{itemize}
 
 %=====================================================================
-\section{Các quyết định thiết kế chính}
-\label{sec:quyet-dinh}
-
-Bảng~\ref{tab:quyet-dinh} tổng hợp các quyết định thiết kế có ảnh hưởng lớn nhất tới kiến trúc và hành vi của hệ thống FlexSDS cùng lý do lựa chọn tương ứng.
-
-\begin{table}[H]
-\centering
-\caption{Các quyết định thiết kế chính của hệ thống FlexSDS}
-\label{tab:quyet-dinh}
-\small
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{42mm}>{\raggedright\arraybackslash}X@{}}
-\toprule
-\textbf{Quyết định} & \textbf{Lý do} \\
-\midrule
-Chọn giải mã suy đoán làm hướng tối ưu chính & Bảo toàn phân phối đầu ra về lý thuyết và tác động trực tiếp lên pha decode của các tác vụ sinh chuỗi dài. \\
-Đưa chi phí đo trên GPU vào quyết định thay vì chỉ dùng độ tự tin của bộ nháp & Các phương pháp dựa trên độ tự tin như EAGLE-2~\cite{li2024eagle2} chưa phản ánh trực tiếp chênh lệch chi phí theo từng loại GPU và kích thước batch; dùng bảng chi phí đo $C(k, B)$ cho phép tắt suy đoán khi không còn có lợi. \\
-Chọn mô hình đích Qwen2.5-7B-Instruct lượng tử hoá AWQ 4-bit & Giảm dung lượng trọng số để chạy được trên các GPU từ 16~GB trở lên và dành thêm VRAM cho KV cache khi phục vụ nhiều request đồng thời; đồng thời tạo đúng bài toán khó cho giải mã suy đoán do mô hình đích chạy nhanh hơn bản FP16. \\
-Điều khiển ngân sách vô hướng $k \in \{0,\dots,4\}$ thay vì cấu trúc cây & Đường giải mã suy đoán EAGLE động trên vLLM 0.30.0 chỉ thực thi chuỗi nháp tuyến tính với ngân sách vô hướng theo batch; tránh thiết kế cấu trúc cây mà engine không hỗ trợ thực thi. \\
-Phục vụ qua giao diện HTTP tương thích OpenAI & Ứng dụng client và bộ đo tích hợp trực tiếp mà không cần sửa mã; chế độ phục vụ được cấu hình phía máy chủ và ẩn hoàn toàn khỏi nội dung request. \\
-Từ chối chế độ thích ứng khi hồ sơ hoặc mã nguồn vLLM không hợp lệ & Không ra quyết định dựa trên chi phí giả định khi thiếu hoặc sai hồ sơ đo, và tránh sai lệch tích hợp khi mã nguồn vLLM không khớp phiên bản 0.30.0 đã kiểm chứng. \\
-\bottomrule
-\end{tabularx}
-\end{table}
-
-%=====================================================================
 \section{Kết chương}
 
-Chương này đã phân tích bối cảnh sử dụng, phát biểu bài toán chọn ngân sách nháp dưới dạng bài toán tối ưu có ràng buộc~\eqref{eq:bai-toan} và xác định hệ thống yêu cầu cho FlexSDS. Kiến trúc hệ thống được tách thành bốn tầng, trong đó tầng điều khiển gồm hai lớp bảo vệ bộ nhớ và chọn ngân sách theo hồ sơ chi phí đo $C(k, B)$ cùng ước lượng tỉ lệ chấp nhận $\hat{\alpha}$ theo~\eqref{eq:mle} hoạt động hoàn toàn độc lập với vLLM. Tầng tích hợp kết nối tầng điều khiển với vLLM 0.30.0 bằng cách tổng hợp ước lượng từng yêu cầu để chọn ngân sách chung $K^\ast$ ở cấp batch theo~\eqref{eq:batch-k}, cắt giữ chỗ riêng $k_i = 0$ cho yêu cầu chịu áp lực bộ nhớ và đối khớp phản hồi đúng nguồn trong chế độ lập lịch bất đồng bộ. Cuối cùng, chúng em trình bày thiết kế ba làn đối chứng trên cùng hợp đồng thực thi tương đồng cùng bộ đo có kiểm soát làm cơ sở cho phần triển khai ở Chương~\ref{chap:trien-khai}.
+{\color{red}
+Chương này xác định hai tác nhân và sáu chức năng vận hành của FlexSDS. Thiết kế hệ thống trình bày cách các thành phần kiểm tra cấu hình, lập hồ sơ chi phí và phối hợp với vLLM để điều chỉnh ngân sách nháp. Phần thiết kế phép đo xác định các điều kiện so sánh ba chế độ phục vụ. Chương~\ref{chap:trien-khai} trình bày cách các thành phần được triển khai và kiểm thử.
+\par}
