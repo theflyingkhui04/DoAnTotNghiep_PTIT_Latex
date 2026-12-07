@@ -17,10 +17,32 @@ Với RQ1, nhóm so sánh TPOT của giải mã thường và giải mã suy đo
 \section{Thiết lập thực nghiệm}
 \label{sec:thiet-lap}
 
-Mọi phép đo dùng cùng mô hình đích Qwen2.5-7B-Instruct lượng tử hoá AWQ 4-bit ở một phiên bản trọng số đã ghim, vLLM 0.30.0, giải mã tham lam với nhiệt độ 0 và hạt giống 42, tối đa 32 chuỗi đồng thời, và độ dài ngữ cảnh tối đa 4\,096 token, riêng workload W1 là 8\,192 token. Ba làn được so sánh là ba làn đã thiết kế ở Bảng~\ref{tab:lan}: làn giải mã thường không dùng bộ nháp và làm mốc; làn ngân sách cố định luôn nháp $K = 3$ token mỗi bước; và làn thích ứng do bộ điều khiển chọn ngân sách từ 0 đến 4 ở mỗi bước, dùng hồ sơ chi phí đo của đúng loại GPU đang chạy và bật hiệu chỉnh chi phí trực tuyến. Hai làn suy đoán dùng checkpoint EAGLE-3.1 nêu ở Mục~\ref{sec:moi-truong}. Cả ba làn được khởi chạy với cùng các tuỳ chọn thực thi: không dùng CUDA graph, lập lịch bất đồng bộ, tắt biên dịch đồ thị và tắt bộ nhớ đệm tiền tố.
+{\color{red}
+Bảng~\ref{tab:lan} trình bày ba cấu hình thực nghiệm. Mọi phép đo dùng cùng phiên bản trọng số Qwen2.5-7B-Instruct-AWQ. Hai cấu hình suy đoán dùng cùng checkpoint EAGLE-3.1 nêu ở Mục~\ref{sec:moi-truong}. Cả ba cấu hình dùng vLLM 0.30.0, giải mã tham lam với nhiệt độ 0 và hạt giống 42. Máy chủ xử lý tối đa 32 chuỗi đồng thời. Giới hạn ngữ cảnh là 4\,096 token cho W2 và W3, còn W1 dùng 8\,192 token.
+\par}
+
+\begin{table}[htbp]
+\centering
+\caption[Ba cấu hình thực nghiệm]{\textcolor{red}{Ba cấu hình thực nghiệm}}
+\label{tab:lan}
+\small
+\begin{tabularx}{\linewidth}{@{}>{\color{red}\raggedright\arraybackslash}p{37mm}>{\color{red}\raggedright\arraybackslash}p{28mm}>{\color{red}\raggedright\arraybackslash}X@{}}
+\toprule
+Cấu hình & Đầu nháp & Cách chọn ngân sách \\
+\midrule
+Giải mã thường & Không dùng & Mô hình đích sinh từng token. Đây là mốc so sánh. \\
+Ngân sách cố định & EAGLE-3.1 & Dùng $K=3$ cho mỗi bước giải mã. \\
+Ngân sách thích ứng & EAGLE-3.1 & Chọn $K$ từ 0 đến 4 ở mỗi bước, dựa trên hồ sơ chi phí của GPU đang chạy và hiệu chỉnh chi phí trực tuyến. \\
+\bottomrule
+\end{tabularx}
+\end{table}
 
 {\color{red}
-Đợt đo dùng NVIDIA T4, NVIDIA A10 và NVIDIA A100-SXM4-80GB. Một hàng đo gồm ba chế độ trên cùng một loại GPU, một workload và một mức đồng thời trong tập 1, 8 và 32 yêu cầu. Mỗi chế độ tương ứng với một ô đo, gồm 3 yêu cầu làm nóng và 5 lần lặp, mỗi lần 32 yêu cầu. Đợt đo được thực hiện bằng lệnh \texttt{flexsds benchmark} trong hai ngày 01--02/12/2026, với cùng phiên bản mã nguồn \texttt{6a65151} và vLLM 0.30.0 kèm bản vá 55708. Các hàng được chia thành 14 chiến dịch. Trong mỗi chiến dịch, ba làn của một hàng chạy trong cùng container trên GPU được cấp cho chiến dịch đó. Bảng~\ref{tab:chien-dich} tổng hợp đợt đo.
+Ba cấu hình cùng dùng lập lịch bất đồng bộ, tắt CUDA graph, tắt biên dịch đồ thị và tắt bộ nhớ đệm tiền tố. Chế độ thích ứng sử dụng bộ lập lịch tuỳ biến và bộ thực thi đối khớp phản hồi để điều chỉnh ngân sách nháp.
+\par}
+
+{\color{red}
+Đợt đo dùng NVIDIA T4, NVIDIA A10 và NVIDIA A100-SXM4-80GB. Một hàng đo gồm ba chế độ trên cùng một loại GPU, một workload và một mức đồng thời trong tập 1, 8 và 32 yêu cầu. Mỗi chế độ tương ứng với một ô đo, gồm 3 yêu cầu làm nóng và 5 lần lặp, mỗi lần 32 yêu cầu. Đợt đo được thực hiện bằng lệnh \texttt{flexsds benchmark} trong hai ngày 01--02/12/2026, với cùng phiên bản mã nguồn \texttt{6a65151} và vLLM 0.30.0 kèm bản vá 55708. Các hàng được chia thành 14 chiến dịch. Ba cấu hình của mỗi hàng chạy lần lượt trong cùng container, dùng chung GPU và tải đầu vào. Bảng~\ref{tab:chien-dich} tổng hợp đợt đo.
 \par}
 
 \begin{table}[htbp]
@@ -51,7 +73,7 @@ Cả 81 ô qua bước kiểm định của bộ đo. Các ô không bị gắn 
 \label{sec:workload}
 
 {\color{red}
-Bảng~\ref{tab:workload} mô tả ba tác vụ độc lập được dùng làm tải đo. Các tác vụ khác nhau về dạng đầu ra và giới hạn số token. Mỗi workload dùng lại các mẫu đầu vào theo vòng vì mỗi lần lặp gửi 32 yêu cầu.
+Bảng~\ref{tab:workload} mô tả ba tác vụ độc lập được dùng làm tải đo. Các tác vụ khác nhau về dạng đầu ra và giới hạn số token. Mỗi workload dùng lại các mẫu đầu vào theo vòng vì mỗi lần lặp gửi 32 yêu cầu. Gói tải đo được giữ cố định và được đối chiếu bằng mã băm SHA-256.
 \par}
 
 \begin{table}[htbp]

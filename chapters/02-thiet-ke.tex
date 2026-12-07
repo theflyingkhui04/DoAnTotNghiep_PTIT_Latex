@@ -2,7 +2,7 @@
 \label{chap:thiet-ke}
 
 {\color{red}
-Chương này phân tích yêu cầu của FlexSDS, từ đối tượng sử dụng đến các chức năng cần có để vận hành máy chủ. Phần thiết kế trình bày kiến trúc, các luồng vận hành, hồ sơ chi phí và cách tích hợp bộ điều khiển với vLLM. Phần cuối xác định các điều kiện để so sánh ba chế độ phục vụ trong thực nghiệm.
+Chương này phân tích yêu cầu của FlexSDS, từ đối tượng sử dụng đến các chức năng cần có để vận hành máy chủ. Phần thiết kế trình bày kiến trúc, các luồng vận hành, hồ sơ chi phí và cách tích hợp bộ điều khiển với vLLM.
 \par}
 
 %=====================================================================
@@ -457,56 +457,8 @@ Hình~\ref{fig:tuan-tu} minh hoạ trình tự tương tác giữa các thành p
 \end{figure}
 
 %=====================================================================
-\section{Thiết kế phép đo đối chứng}
-
-{\color{red}
-Hai câu hỏi ở Mục~\ref{sec:cau-hoi-nghien-cuu-flexsds} xác định các phép so sánh cần thực hiện. Để trả lời câu hỏi thứ nhất, nhóm đối chiếu ngân sách cố định với giải mã thường. Để trả lời câu hỏi thứ hai, nhóm đối chiếu chế độ thích ứng với cả hai chế độ trên theo TPOT và thông lượng.
-\par}
-
-\subsection{Các chế độ đối chứng}
-\label{sec:lan-doi-chung}
-
-{\color{red}
-Ba chế độ trong Bảng~\ref{tab:lan} dùng cùng mô hình đích Qwen2.5-7B-Instruct-AWQ. Mô hình đích được lượng tử hoá để giảm bộ nhớ cần cho trọng số và dành thêm VRAM cho KV cache. Hai chế độ suy đoán dùng cùng đầu nháp EAGLE-3.1.
-\par}
-
-\begin{table}[H]
-\centering
-\caption{Các làn phục vụ đối chứng dùng trong thực nghiệm}
-\label{tab:lan}
-\small
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{26mm}>{\raggedright\arraybackslash}p{36mm}>{\raggedright\arraybackslash}X@{}}
-\toprule
-\textbf{Làn} & \textbf{Bộ nháp} & \textbf{Chính sách ngân sách nháp} \\
-\midrule
-\texttt{vanilla} & Không sử dụng & Giải mã tự hồi quy tiêu chuẩn; làm mốc tính hệ số tăng tốc \\
-\texttt{static} & Đầu nháp EAGLE-3.1 & Ngân sách cố định $K=3$ ở mọi bước giải mã \\
-\texttt{adaptive} & Đầu nháp EAGLE-3.1 & Bộ điều khiển hai lớp ( (1) bảo vệ bộ nhớ và (2) tối ưu theo chi phí đo ở cấp batch), $K \in \{0,\dots,4\}$ \\
-\bottomrule
-\end{tabularx}
-\end{table}
-
-{\color{red}
-Để so sánh ảnh hưởng của chính sách chọn ngân sách, ba chế độ dùng chung cấu hình thực thi nền, khởi chạy lần lượt trong cùng container và dùng cùng GPU vật lý cho mỗi phép so sánh. Cả ba chế độ dùng chung thiết lập bộ nhớ đệm tiền tố. Bộ lập lịch tuỳ biến và bộ thực thi đối khớp phản hồi được gắn vào chế độ thích ứng. Cấu hình thực thi cụ thể được trình bày ở Chương~\ref{chap:thu-nghiem}.
-\par}
-
-\subsection{Bộ đo và nguyên tắc kiểm soát}
-\label{sec:ung-dung-do}
-
-Bộ đo được thiết kế xoay quanh bốn nguyên tắc kiểm soát sai số:
-\begin{itemize}
-  \setlength{\itemsep}{2pt}
-  \setlength{\parsep}{0pt}
-  \setlength{\parskip}{0pt}
-  \item Mỗi workload là một gói request cố định được gắn mã băm SHA-256 và dùng chung cho mọi làn phục vụ.
-  \item Trước mỗi ô đo, bộ đo gửi một đợt request warm-up rồi loại bỏ hoàn toàn kết quả của đợt này khỏi số liệu tính toán.
-  \item Mỗi tập làn, workload và mức đồng thời được đo qua nhiều lượt lặp độc lập và tổng hợp bằng trung vị, kèm cờ cảnh báo khi khoảng biến thiên TPOT giữa các lượt lặp vượt quá $15\%$ giá trị trung vị.
-  \item Khi đo trên GPU đám mây, bộ đo chạy trực tiếp bên trong cùng container với máy chủ vLLM qua giao diện nội bộ, đồng thời thông tin phần cứng do chính tiến trình máy chủ ghi lại kèm lấy mẫu chỉ số để xác nhận số request đồng thời thực tế.
-\end{itemize}
-
-%=====================================================================
 \section{Kết chương}
 
 {\color{red}
-Chương này xác định hai tác nhân và sáu chức năng vận hành của FlexSDS. Thiết kế hệ thống trình bày cách các thành phần kiểm tra cấu hình, lập hồ sơ chi phí và phối hợp với vLLM để điều chỉnh ngân sách nháp. Phần thiết kế phép đo xác định các điều kiện so sánh ba chế độ phục vụ. Chương~\ref{chap:trien-khai} trình bày cách các thành phần được triển khai và kiểm thử.
+Chương này xác định hai tác nhân và sáu chức năng vận hành của FlexSDS. Thiết kế hệ thống trình bày cách các thành phần kiểm tra cấu hình, lập hồ sơ chi phí và phối hợp với vLLM để điều chỉnh ngân sách nháp. Chương~\ref{chap:trien-khai} trình bày cách các thành phần được triển khai và kiểm thử.
 \par}
