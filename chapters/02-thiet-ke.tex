@@ -195,8 +195,9 @@ Dùng một giá trị thử để kiểm tra nơi lưu và nội dung hiển th
 \subsection{Biểu đồ tuần tự}
 \label{subsec:tuan-tu-flexsds}
 
-Hình~\ref{fig:tuan-tu-flexsds} minh họa quá trình triển khai và vận hành máy chủ suy luận bằng FlexSDS CLI trên Modal. Trước khi khởi chạy, CLI xác thực tài khoản, kiểm tra cấu hình và tra hồ sơ chi phí. Nếu thiếu hồ sơ phù hợp, người vận hành có thể chạy hiệu chuẩn rồi khởi chạy lại.
+Hình~\ref{fig:tuan-tu-flexsds} minh họa quá trình triển khai và phục vụ suy luận trên Modal. Bước xác minh token diễn ra khi người vận hành cấu hình thông tin xác thực. Nếu thiếu hồ sơ chi phí phù hợp, người vận hành có thể chạy hiệu chuẩn trước khi khởi chạy. Hai luồng bên dưới mô tả cách theo dõi nhật ký và cách dừng bản triển khai theo mã ứng dụng sau khi xác nhận.
 
+\definecolor{FlexDiagramBlue}{HTML}{7ACFF5}
 \begin{figure}[H]
   \centering
   \begingroup
@@ -206,14 +207,21 @@ Hình~\ref{fig:tuan-tu-flexsds} minh họa quá trình triển khai và vận h�
   \color{black}
   \linethickness{.45pt}
   % Tọa độ x là tâm cột, tọa độ y giảm theo thứ tự thông điệp.
-  \newcommand{\FlexSeqParticipant}[2]{%
-    \put(#1,164){\makebox(0,0){\fcolorbox{blue!30!black}{blue!4}{%
-      \parbox[c][10mm][c]{28mm}{\centering\bfseries #2}}}}%
-    \multiput(#1,7)(0,2.4){64}{\color{black!45}\line(0,1){1.2}}%
+  \newcommand{\FlexSeqParticipant}[4]{%
+    \put(#1,#2){\makebox(0,0){\fcolorbox{blue!30!black}{FlexDiagramBlue}{%
+      \parbox[c][10mm][c]{#3mm}{\centering\bfseries #4}}}}%
   }
-  \newcommand{\FlexSeqPhase}[2]{%
-    \put(0,#1){\makebox(0,0)[lb]{\colorbox{blue!6}{%
-      \parbox[c][5mm][c]{152mm}{\hspace{1.2mm}\bfseries #2}}}}%
+  \newcommand{\FlexSeqMainParticipant}[2]{%
+    \FlexSeqParticipant{#1}{164}{28}{#2}%
+    \multiput(#1,70)(0,2.4){37}{\color{black!45}\line(0,1){1.2}}%
+  }
+  \newcommand{\FlexSeqOperationParticipant}[2]{%
+    \FlexSeqParticipant{#1}{54}{22}{#2}%
+    \multiput(#1,22)(0,2.4){11}{\color{black!45}\line(0,1){1.2}}%
+  }
+  \newcommand{\FlexSeqPhase}[4]{%
+    \put(#1,#2){\makebox(0,0)[lb]{\colorbox{FlexDiagramBlue}{%
+      \parbox[c][5mm][c]{#3mm}{\hspace{1.2mm}\bfseries #4}}}}%
   }
   \newcommand{\FlexSeqLabel}[4]{%
     \put(\numexpr(#1+#2)/2\relax,#3){%
@@ -238,14 +246,14 @@ Hình~\ref{fig:tuan-tu-flexsds} minh họa quá trình triển khai và vận h�
     \fi
     \FlexSeqLabel{#1}{#2}{#3}{#4}%
   }
-  \begin{picture}(154,170)(-1,0)
-    \FlexSeqParticipant{14}{Người vận hành}
-    \FlexSeqParticipant{44}{FlexSDS CLI}
-    \FlexSeqParticipant{75}{Nền tảng Modal}
-    \FlexSeqParticipant{106}{Máy chủ vLLM}
-    \FlexSeqParticipant{137}{Ứng dụng\\gọi API}
+  \begin{picture}(154,153)(-1,17)
+    \FlexSeqMainParticipant{14}{Người vận hành}
+    \FlexSeqMainParticipant{44}{FlexSDS CLI}
+    \FlexSeqMainParticipant{75}{Nền tảng Modal}
+    \FlexSeqMainParticipant{106}{Máy chủ vLLM}
+    \FlexSeqMainParticipant{137}{Ứng dụng\\gọi API}
 
-    \FlexSeqPhase{152}{Chuẩn bị và khởi chạy máy chủ}
+    \FlexSeqPhase{0}{152}{152}{Chuẩn bị và khởi chạy máy chủ}
     \FlexSeqCall{14}{44}{147}{Chọn cấu hình}
     \FlexSeqCall{44}{75}{141}{Xác minh token}
     \FlexSeqReply{75}{44}{135}{Trạng thái xác thực}
@@ -259,19 +267,27 @@ Hình~\ref{fig:tuan-tu-flexsds} minh họa quá trình triển khai và vận h�
     \FlexSeqReply{106}{44}{100}{Kết quả sinh thử}
     \FlexSeqReply{44}{14}{94}{URL và tên mô hình}
 
-    \FlexSeqPhase{85}{Phục vụ yêu cầu suy luận}
+    \FlexSeqPhase{0}{85}{152}{Phục vụ yêu cầu suy luận}
     \FlexSeqCall{137}{106}{80}{Gửi yêu cầu suy luận}
     \FlexSeqReply{106}{137}{74}{Trả token đầu ra}
 
-    \FlexSeqPhase{65}{Giám sát và dừng bản triển khai}
-    \FlexSeqCall{14}{44}{60}{Yêu cầu xem nhật ký}
-    \FlexSeqCall{44}{75}{54}{Mở luồng nhật ký}
-    \FlexSeqReply{75}{44}{48}{Bản ghi của phiên}
-    \FlexSeqReply{44}{14}{42}{Hiển thị nhật ký}
-    \FlexSeqCall{14}{44}{36}{Xác nhận dừng}
-    \FlexSeqCall{44}{75}{30}{Dừng bản triển khai}
-    \FlexSeqReply{75}{44}{24}{Trạng thái dừng}
-    \FlexSeqReply{44}{14}{18}{Thông báo kết quả}
+    \FlexSeqPhase{0}{61}{73}{Giám sát nhật ký suy luận}
+    \FlexSeqOperationParticipant{11}{Người\\vận hành}
+    \FlexSeqOperationParticipant{36}{FlexSDS CLI}
+    \FlexSeqOperationParticipant{61}{Modal}
+    \FlexSeqCall{11}{36}{45}{Xem nhật ký}
+    \FlexSeqCall{36}{61}{39}{Mở luồng log}
+    \FlexSeqReply{61}{36}{33}{Bản ghi mới}
+    \FlexSeqReply{36}{11}{27}{Hiện nhật ký}
+
+    \FlexSeqPhase{79}{61}{73}{Dừng bản triển khai API}
+    \FlexSeqOperationParticipant{91}{Người\\vận hành}
+    \FlexSeqOperationParticipant{116}{FlexSDS CLI}
+    \FlexSeqOperationParticipant{141}{Modal}
+    \FlexSeqCall{91}{116}{45}{Chọn và xác nhận}
+    \FlexSeqCall{116}{141}{39}{Dừng theo App ID}
+    \FlexSeqReply{141}{116}{33}{Trạng thái dừng}
+    \FlexSeqReply{116}{91}{27}{Báo kết quả}
   \end{picture}
   \par
   \endgroup
@@ -288,7 +304,7 @@ Khi dùng Colab, CLI chuẩn bị notebook để người vận hành khởi ch�
 \subsection{Kiến trúc tổng thể}
 \label{sec:kien-truc}
 
-Hình~\ref{fig:kien-truc-flexsds-cli} trình bày bốn tầng của FlexSDS CLI. Công cụ dòng lệnh chạy trên máy người vận hành. Khi chọn chế độ thích ứng, CLI truyền đường dẫn hồ sơ chi phí cùng cấu hình bộ lập lịch và bộ thực thi cho vLLM. Bộ điều khiển thích ứng và các lớp tích hợp được nạp trong tiến trình phục vụ.
+Hình~\ref{fig:kien-truc-flexsds-cli} trình bày bốn tầng của FlexSDS CLI theo chức năng. Công cụ dòng lệnh chạy trên máy người vận hành. Khi khởi chạy chế độ thích ứng trên Modal hoặc GPU cục bộ, CLI truyền hồ sơ chi phí cùng cấu hình bộ lập lịch và bộ thực thi cho vLLM. Bộ điều khiển thích ứng và các lớp tích hợp chạy trong tiến trình vLLM.
 
 \begin{figure}[H]
   \centering
@@ -299,36 +315,41 @@ Hình~\ref{fig:kien-truc-flexsds-cli} trình bày bốn tầng của FlexSDS CLI
   \color{black}
   \linethickness{.5pt}
   \newcommand{\FlexArchLayer}[3]{%
-    \put(3,#1){\makebox(0,0)[lb]{\fcolorbox{blue!30!black}{blue!4}{%
+    \put(3,#1){\makebox(0,0)[lb]{\fcolorbox{blue!30!black}{FlexDiagramBlue}{%
       \parbox[c][16mm][c]{146mm}{\centering{\bfseries #2}\par\vspace{.7mm}#3}}}}%
   }
-  \begin{picture}(152,118)
-    \put(76,114){\makebox(0,0){Người vận hành}}
-    \put(76,111){\vector(0,-1){7}}
-    \FlexArchLayer{88}{1. Tầng giao diện dòng lệnh}{%
+  \begin{picture}(152,130)
+    \put(76,126){\makebox(0,0){Người vận hành}}
+    \put(76,123){\vector(0,-1){7}}
+    \FlexArchLayer{100}{1. Tầng giao diện dòng lệnh}{%
       Lệnh và menu tương tác\\
       Xác thực, kiểm tra cấu hình và quản lý phiên phục vụ}
 
-    \put(76,88){\vector(0,-1){7}}
-    \FlexArchLayer{65}{2. Tầng điều khiển thích ứng}{%
+    \put(76,100){\vector(0,-1){11}}
+    \put(80,94.5){\makebox(0,0)[l]{Cấu hình thích ứng}}
+    \FlexArchLayer{73}{2. Tầng điều khiển thích ứng}{%
       Hồ sơ chi phí GPU và ước lượng tỉ lệ chấp nhận nháp\\
       \texttt{AdaptiveBudgetPlanner} chọn ngân sách $K$}
 
-    \put(73,65){\vector(0,-1){7}}
-    \put(79,58){\vector(0,1){7}}
-    \put(71,61.5){\makebox(0,0)[r]{Ngân sách $K$}}
-    \put(81,61.5){\makebox(0,0)[l]{Trạng thái batch và phản hồi}}
-    \FlexArchLayer{42}{3. Tầng tích hợp vLLM và bộ lập lịch}{%
+    \put(73,73){\vector(0,-1){11}}
+    \put(79,62){\vector(0,1){11}}
+    \put(71,67.5){\makebox(0,0)[r]{Ngân sách $K$}}
+    \put(81,67.5){\makebox(0,0)[l]{Trạng thái batch và phản hồi}}
+    \FlexArchLayer{46}{3. Tầng tích hợp vLLM và bộ lập lịch}{%
       \texttt{AdaptiveAsyncScheduler} và \texttt{LineageUniProcExecutor}\\
       Áp dụng $K$ và đối khớp nguồn của nháp đã xác thực}
 
-    \put(73,42){\vector(0,-1){7}}
-    \put(79,35){\vector(0,1){7}}
+    \put(73,46){\vector(0,-1){11}}
+    \put(79,35){\vector(0,1){11}}
+    \put(71,40.5){\makebox(0,0)[r]{Lượt thực thi}}
+    \put(81,40.5){\makebox(0,0)[l]{Kết quả thực thi}}
     \FlexArchLayer{19}{4. Tầng nền tảng thực thi}{%
       Tiến trình vLLM trên Modal, Colab hoặc GPU cục bộ\\
       GPU thực thi mô hình và vLLM cung cấp API tương thích OpenAI}
-    \put(76,8){\vector(0,1){11}}
-    \put(80,13.5){\makebox(0,0)[l]{HTTP \texttt{/v1}}}
+    \put(73,8){\vector(0,1){11}}
+    \put(79,19){\vector(0,-1){11}}
+    \put(71,13.5){\makebox(0,0)[r]{Yêu cầu HTTP \texttt{/v1}}}
+    \put(81,13.5){\makebox(0,0)[l]{Kết quả suy luận}}
     \put(76,5){\makebox(0,0){Ứng dụng gọi API}}
   \end{picture}
   \par
@@ -343,7 +364,7 @@ Hình~\ref{fig:kien-truc-flexsds-cli} trình bày bốn tầng của FlexSDS CLI
   \item \textbf{Tiếp nhận lệnh và cấu hình.} Mô-đun \texttt{flexsds.cli.main} phân tích tham số và gọi chức năng tương ứng. Menu trong \texttt{flexsds.cli.wizard} hướng dẫn người vận hành chọn nền tảng, GPU, mô hình và giới hạn phục vụ, sau đó lưu cấu hình vào \texttt{serving\_config.json}.
   \item \textbf{Kiểm tra trước khi khởi chạy.} Mô-đun \texttt{flexsds.core.hardware} cung cấp thông tin GPU và bộ nhớ. Mô-đun \texttt{flexsds.core.compatibility} kiểm tra khả năng ghép cặp mô hình đích với bộ nháp và ước lượng VRAM theo độ dài ngữ cảnh và số yêu cầu đồng thời được cấu hình.
   \item \textbf{Quản lý thông tin xác thực.} Mô-đun \texttt{modal\_auth} xác minh cặp token Modal và lấy tên không gian làm việc. \texttt{CredentialsManager} lưu hoặc xóa thông tin xác thực trên máy người vận hành và che giá trị bí mật khi hiển thị trạng thái.
-  \item \textbf{Điều phối và giám sát phiên phục vụ.} CLI chọn bộ khởi chạy và hiển thị tiến độ. Menu quản lý endpoint cho phép xem thông tin và dừng bản triển khai Modal. Lệnh \texttt{flexsds monitor} đọc tệp bản ghi để hiển thị thống kê theo yêu cầu hoặc theo bước.
+  \item \textbf{Điều phối và giám sát phiên phục vụ.} CLI chọn bộ khởi chạy và hiển thị tiến độ. Mục \texttt{Watch log} mở luồng nhật ký của phiên Modal, còn menu quản lý endpoint cho phép dừng bản triển khai theo mã ứng dụng. Lệnh \texttt{flexsds monitor} đọc tệp bản ghi để hiển thị thống kê theo yêu cầu hoặc theo bước.
 \end{itemize}
 
 \subsubsection*{Tầng 2. Điều khiển thích ứng}
@@ -367,36 +388,53 @@ Hình~\ref{fig:kien-truc-flexsds-cli} trình bày bốn tầng của FlexSDS CLI
 
 \begin{itemize}
   \item \textbf{Modal.} \texttt{ModalServingRunner} chuyển cấu hình vào ứng dụng Modal. Container trên GPU kiểm tra hồ sơ chi phí khi bật chế độ thích ứng rồi khởi chạy vLLM.
-  \item \textbf{Colab.} \texttt{ColabServingRunner} chuẩn bị notebook có cấu hình phục vụ. Người vận hành chạy notebook trên phiên GPU và có thể nhập URL tunnel để CLI kiểm tra kết nối.
+  \item \textbf{Colab.} Trong menu tương tác, \texttt{ColabServingRunner} ghi cấu hình phục vụ vào notebook. Người vận hành chạy notebook trên phiên GPU và có thể nhập URL tunnel để CLI kiểm tra kết nối. Với phương pháp \texttt{eagle3}, notebook hiện dùng ngân sách nháp cố định.
   \item \textbf{GPU cục bộ.} \texttt{LocalServingRunner} dựng lệnh \texttt{vllm serve} và khởi chạy tiến trình trên máy có GPU CUDA. Trên Modal và máy cục bộ, mô-đun \texttt{readiness} kiểm tra sức khỏe máy chủ, lấy danh sách mô hình và gửi yêu cầu sinh thử để xác nhận endpoint sẵn sàng.
   \item \textbf{Máy chủ và API suy luận.} vLLM quản lý batch và KV cache, thực thi mô hình đích cùng bộ nháp khi bật giải mã suy đoán và trả kết quả cho ứng dụng qua API tương thích OpenAI.
 \end{itemize}
 
-\subsection{Thiết kế các luồng vận cho từng usecase}
+\subsection{Thiết kế luồng xử lý theo ca sử dụng}
+\label{subsec:luong-ca-su-dung}
 
-\CanBoSung{Mô tả cách FlexSDS thực hiện sáu chức năng ở Bảng~\ref{tab:yeu-cau-chuc-nang}. Với mỗi luồng, nêu điều kiện bắt đầu, kết quả và thứ tự tương tác giữa các thành phần. Đặt biểu đồ tuần tự ngay trong mục tương ứng.}
+Các ca sử dụng dưới đây cụ thể hóa sáu nhóm chức năng trong Bảng~\ref{tab:yeu-cau-chuc-nang}. Mỗi luồng xác định điều kiện bắt đầu, thứ tự tương tác giữa người vận hành, CLI và thành phần liên quan, cùng kết quả trả về. Nhóm quản lý thông tin xác thực gồm hai ca trong cùng một tiểu mục, tương ứng với thao tác cấu hình và thao tác xóa.
+
+\begin{itemize}
+  \item \textbf{UC1. Kiểm tra tương thích phần cứng và mô hình} (Mục~\ref{sec:uc-kiem-tra-tuong-thich}).
+  \item \textbf{UC2. Đo lường chi phí GPU tự động} (Mục~\ref{sec:uc-do-chi-phi}).
+  \item \textbf{Quản lý thông tin xác thực} (Mục~\ref{sec:uc-quan-ly-xac-thuc}).
+        \par \textbf{UC3a.} Cấu hình thông tin xác thực. \textbf{UC3b.} Xóa thông tin xác thực.
+  \item \textbf{UC4. Khởi chạy máy chủ suy luận} (Mục~\ref{sec:uc-khoi-chay}).
+  \item \textbf{UC5. Dừng dịch vụ suy luận đang chạy} (Mục~\ref{sec:uc-dung-dich-vu}).
+  \item \textbf{UC6. Giám sát nhật ký suy luận} (Mục~\ref{sec:uc-giam-sat}).
+\end{itemize}
 
 \subsubsection{Kiểm tra tương thích phần cứng và mô hình}
+\label{sec:uc-kiem-tra-tuong-thich}
 
 \CanBoSung{Giải thích cách người vận hành biết cấu hình có thể dùng để khởi chạy hay không. Vẽ luồng từ lúc chọn nền tảng và cặp mô hình đến khi FlexSDS tự nhận diện phần cứng, kiểm tra cặp mô hình, ước lượng VRAM và trả kết quả. Thêm nhánh khi cấu hình bị từ chối.}
 
 \subsubsection{Đo lường chi phí GPU tự động}
+\label{sec:uc-do-chi-phi}
 
 \CanBoSung{Giải thích cách người vận hành tạo hồ sơ chi phí cho GPU và cặp mô hình đã chọn. Vẽ luồng xác nhận cấu hình đo, chạy hiệu chuẩn trên Modal, kiểm tra kết quả và lưu hồ sơ. Nêu phản hồi khi phép đo thất bại.}
 
 \subsubsection{Quản lý thông tin xác thực}
+\label{sec:uc-quan-ly-xac-thuc}
 
 \CanBoSung{Giải thích cách FlexSDS thiết lập và gỡ quyền truy cập Modal trên máy người vận hành. Vẽ hai nhánh gồm xác minh và lưu thông tin xác thực, sau đó là xóa thông tin đã lưu khi được yêu cầu. Nêu trạng thái công cụ hiển thị sau mỗi thao tác.}
 
 \subsubsection{Khởi chạy máy chủ suy luận}
+\label{sec:uc-khoi-chay}
 
 \CanBoSung{Giải thích cách đưa cấu hình đã kiểm tra vào phục vụ. Vẽ nhánh Modal từ bước chọn hồ sơ đến lúc khởi chạy và xác nhận máy chủ bằng yêu cầu sinh thử. Vẽ nhánh Colab từ bước chuẩn bị notebook đến lúc người vận hành chạy máy chủ và có thể nhập địa chỉ truy cập để kiểm tra kết nối.}
 
 \subsubsection{Dừng dịch vụ suy luận đang chạy}
+\label{sec:uc-dung-dich-vu}
 
 \CanBoSung{Giải thích cách người vận hành kết thúc một bản triển khai đang phục vụ trên Modal. Vẽ các bước chọn bản triển khai, xác nhận, gửi yêu cầu dừng và nhận kết quả. Ghi cách kết thúc phiên phục vụ trên Colab.}
 
 \subsubsection{Giám sát nhật ký suy luận}
+\label{sec:uc-giam-sat}
 
 \CanBoSung{Giải thích cách người vận hành theo dõi trạng thái và lỗi của máy chủ trên Modal. Vẽ các bước chọn phiên phục vụ, mở luồng nhật ký và hiển thị bản ghi trên terminal. Nêu phản hồi khi không mở được luồng.}
 
