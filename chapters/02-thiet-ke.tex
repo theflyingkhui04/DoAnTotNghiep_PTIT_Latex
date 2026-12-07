@@ -11,24 +11,21 @@ Chương này phân tích yêu cầu của FlexSDS, từ đối tượng sử d�
 
 \subsection{Bối cảnh sử dụng}
 
-{\color{red}
-FlexSDS phục vụ các tổ chức và cá nhân triển khai mô hình ngôn ngữ trên GPU của Modal hoặc Colab. Sau khi máy chủ sẵn sàng, các ứng dụng có thể gọi mô hình qua API tương thích OpenAI. Trong lúc phục vụ, FlexSDS cần chọn số token nháp phù hợp với GPU và số yêu cầu đang xử lý để cải thiện tốc độ sinh token.
+{\color{black}
+FlexSDS phục vụ các tổ chức và cá nhân triển khai mô hình ngôn ngữ trên GPU của Modal hoặc Colab. Sau khi máy chủ sẵn sàng, các ứng dụng có thể gọi mô hình qua API tương thích OpenAI. Trong lúc phục vụ, hệ thống tự động chọn số token nháp phù hợp với GPU và số yêu cầu đang xử lý để cải thiện tốc độ sinh token.
 \par}
 
 \subsection{Các tác nhân của hệ thống}
 
 \noindent\begin{minipage}{\linewidth}
-{\color{red}
-Người vận hành sử dụng công cụ dòng lệnh để chuẩn bị và quản lý máy chủ. Ứng dụng gửi yêu cầu tương tác với API của máy chủ đang chạy. Bảng~\ref{tab:tac-nhan-flexsds} trình bày hai vai trò này.
-\par}
 
 \captionof{table}{Các tác nhân và cách tương tác với FlexSDS}
 \label{tab:tac-nhan-flexsds}
-{\small\color{red}
+{\small\color{black}
 \renewcommand{\arraystretch}{1.15}
 \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{30mm}>{\raggedright\arraybackslash}p{34mm}>{\raggedright\arraybackslash}X@{}}
 \toprule
-Tác nhân & Mục đích & Cách tương tác \\
+Tác nhân & Mục đích & Mô tả \\
 \midrule
 Người vận hành & Chuẩn bị và quản lý máy chủ suy luận. &
 Cấu hình hoặc xoá thông tin xác thực, kiểm tra tương thích, đo chi phí GPU, khởi chạy máy chủ, xem nhật ký và dừng dịch vụ. \\
@@ -43,13 +40,9 @@ Gửi yêu cầu đến API của máy chủ đã khởi chạy và nhận nội
 \subsection{Yêu cầu chức năng}
 \label{sec:yeu-cau}
 
-{\color{red}
-Bảng~\ref{tab:yeu-cau-chuc-nang} trình bày sáu chức năng người vận hành thực hiện qua FlexSDS. Chức năng quản lý thông tin xác thực gồm hai thao tác riêng là cấu hình và xoá.
-\par}
-
-{\small\color{red}
+{\small\color{black}
 \renewcommand{\arraystretch}{1.15}
-\begin{longtable}{@{}p{35mm}p{34mm}p{\dimexpr\linewidth-69mm-4\tabcolsep\relax}@{}}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{35mm}>{\raggedright\arraybackslash}p{34mm}>{\raggedright\arraybackslash}p{\dimexpr\linewidth-69mm-4\tabcolsep\relax}@{}}
 \caption{Các chức năng của công cụ dòng lệnh FlexSDS}\label{tab:yeu-cau-chuc-nang} \\
 \toprule
 Chức năng & Điều kiện bắt đầu & Luồng xử lý và kết quả \\
@@ -61,7 +54,7 @@ Chức năng & Điều kiện bắt đầu & Luồng xử lý và kết quả \\
 \endhead
 \bottomrule
 \endlastfoot
-Kiểm tra tương thích phần cứng và mô hình &
+Kiểm tra tính tương thích giữa phần cứng và mô hình &
 Người vận hành đã chọn nền tảng và cung cấp cấu hình mô hình. &
 FlexSDS tự nhận diện thông tin phần cứng cần cho bước kiểm tra, đọc cấu hình cặp mô hình và ước lượng VRAM. Công cụ hiển thị kết quả tương thích và báo các điều kiện chưa đạt. \\
 \addlinespace
@@ -87,17 +80,13 @@ FlexSDS hiển thị các bản ghi của phiên phục vụ. Nếu không mở 
 \end{longtable}
 }
 
-{\color{red}
-Máy chủ cung cấp API tương thích OpenAI cho ứng dụng gửi yêu cầu. Khi chạy chế độ thích ứng, bộ lập lịch dùng hồ sơ chi phí và phản hồi xác thực để chọn ngân sách nháp. Bộ điều khiển có thể dừng đề xuất token nháp khi bộ nhớ chịu áp lực hoặc khi lợi ích dự kiến không đủ.
-\par}
+% {\color{black}
+% Máy chủ cung cấp API tương thích OpenAI cho ứng dụng gửi yêu cầu. Khi chạy chế độ thích ứng, bộ lập lịch dùng hồ sơ chi phí và phản hồi xác thực để chọn ngân sách nháp. Bộ điều khiển có thể dừng đề xuất token nháp khi bộ nhớ chịu áp lực hoặc khi lợi ích dự kiến không đủ.
+% \par}
 
 \subsection{Yêu cầu phi chức năng}
 
-{\color{red}
-Bảng~\ref{tab:yeu-cau-phi-chuc-nang} nêu các ràng buộc mà FlexSDS cần đáp ứng trong lúc khởi chạy, phục vụ và đo hiệu năng. Mỗi yêu cầu đi kèm cách kiểm tra phù hợp.
-\par}
-
-{\small\color{red}
+{\small\color{black}
 \renewcommand{\arraystretch}{1.15}
 \begin{longtable}{@{}>{\raggedright\arraybackslash}p{29mm}>{\raggedright\arraybackslash}p{62mm}>{\raggedright\arraybackslash}p{\dimexpr\linewidth-91mm-4\tabcolsep\relax}@{}}
 \caption{Các yêu cầu phi chức năng của FlexSDS}\label{tab:yeu-cau-phi-chuc-nang} \\
@@ -113,7 +102,7 @@ Thuộc tính & Yêu cầu & Cách kiểm tra \\
 \endlastfoot
 Tính đúng đắn của giải mã &
 Bộ điều khiển chỉ điều chỉnh số token nháp. vLLM tiếp tục thực hiện xác thực và lấy mẫu theo cơ chế của engine. &
-Đối chiếu điểm tích hợp với vLLM. Phép so văn bản ở Chương~\ref{chap:thu-nghiem} đánh giá mức trùng khớp trên tập mẫu. \\
+Đối chiếu điểm tích hợp với vLLM. Phép so văn bản đánh giá mức trùng khớp trên tập mẫu. \\
 \addlinespace
 Tính nhất quán của phản hồi &
 Phản hồi xác thực phải cập nhật đúng yêu cầu và đúng quyết định đã sinh chuỗi nháp, kể cả khi về sau một bước lập lịch mới. &
