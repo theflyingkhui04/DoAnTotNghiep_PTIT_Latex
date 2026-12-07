@@ -225,6 +225,10 @@ Hình~\ref{fig:tuan-tu-flexsds} minh họa cách triển khai và vận hành m�
   \fi
   \FlexSeqLabel{#1}{#2}{#3}{#4}%
 }
+\newcommand{\FlexSeqPhase}[4]{%
+  \put(#1,#2){\makebox(0,0)[lb]{\colorbox{FlexDiagramBlue}{%
+    \parbox[c][5mm][c]{#3mm}{\hspace{1.2mm}\bfseries #4}}}}%
+}
 
 \begin{figure}[H]
   \centering
@@ -238,10 +242,6 @@ Hình~\ref{fig:tuan-tu-flexsds} minh họa cách triển khai và vận hành m�
   \newcommand{\FlexSeqMainParticipant}[2]{%
     \FlexSeqParticipant{#1}{164}{28}{#2}%
     \multiput(#1,4)(0,2.4){65}{\color{black!45}\line(0,1){1.2}}%
-  }
-  \newcommand{\FlexSeqPhase}[4]{%
-    \put(#1,#2){\makebox(0,0)[lb]{\colorbox{FlexDiagramBlue}{%
-      \parbox[c][5mm][c]{#3mm}{\hspace{1.2mm}\bfseries #4}}}}%
   }
   \begin{picture}(154,170)(-1,0)
     \FlexSeqMainParticipant{14}{Người vận hành}
@@ -528,7 +528,64 @@ Khi hiệu chuẩn thành công, hệ thống dựng hồ sơ chi phí bước p
 \subsubsection{Quản lý thông tin xác thực}
 \label{sec:uc-quan-ly-xac-thuc}
 
-\CanBoSung{Giải thích cách FlexSDS thiết lập và gỡ quyền truy cập Modal trên máy người vận hành. Vẽ hai nhánh gồm xác minh và lưu thông tin xác thực, sau đó là xóa thông tin đã lưu khi được yêu cầu. Nêu trạng thái công cụ hiển thị sau mỗi thao tác.}
+\textbf{UC3a. Cấu hình thông tin xác thực.} Người vận hành nhập Token ID và Token Secret qua menu hoặc lệnh \texttt{flexsds auth login --provider modal}. CLI xác minh cặp token bằng \texttt{modal token info}. Khi xác minh thành công, CLI hiển thị tên không gian làm việc và lưu cặp token trên máy người vận hành. CLI thông báo hoàn tất sau khi lưu, hoặc báo lỗi khi xác minh hay ghi tệp thất bại.
+
+Hình~\ref{fig:tuan-tu-uc3} trình bày hai luồng cấu hình và xóa thông tin xác thực Modal.
+
+\begin{figure}[H]
+  \centering
+  \begingroup
+  \setlength{\unitlength}{1mm}
+  \setlength{\fboxsep}{0pt}
+  \fontsize{9.5}{11}\selectfont
+  \color{black}
+  \linethickness{.45pt}
+  \newcommand{\FlexUCThreeParticipant}[2]{%
+    \FlexSeqParticipant{#1}{156}{32}{#2}%
+    \multiput(#1,4)(0,2.4){62}{\color{black!45}\line(0,1){1.2}}%
+  }
+  \begin{picture}(154,162)(-1,0)
+    \FlexUCThreeParticipant{16}{Người vận hành}
+    \FlexUCThreeParticipant{56}{FlexSDS CLI}
+    \FlexUCThreeParticipant{96}{Dịch vụ Modal}
+    \FlexUCThreeParticipant{136}{Thông tin xác thực\\cục bộ}
+
+    \FlexSeqPhase{0}{144}{152}{UC3a. Cấu hình thông tin xác thực}
+    \FlexSeqCall{16}{56}{139}{Chọn cấu hình token}
+    \FlexSeqReply{56}{16}{133}{Yêu cầu nhập cặp token}
+    \FlexSeqCall{16}{56}{127}{Nhập ID và Secret}
+    \FlexSeqCall{56}{96}{121}{Xác minh cặp token}
+    \FlexSeqReply{96}{56}{115}{Trả trạng thái xác minh}
+
+    \put(1,58){\makebox(0,0)[lb]{\framebox(150,51){}}}
+    \put(1,104.5){\makebox(0,0)[lb]{\colorbox{FlexDiagramBlue}{\strut\kern1.2mm\textbf{alt}\kern1.2mm}}}
+    \put(12,105.5){\makebox(0,0)[l]{\colorbox{white}{[Xác minh và lưu thành công]}}}
+    \FlexSeqReply{56}{16}{98}{Hiện không gian làm việc}
+    \FlexSeqCall{56}{136}{92}{Lưu cặp token}
+    \FlexSeqReply{136}{56}{86}{Xác nhận đã lưu}
+    \FlexSeqReply{56}{16}{80}{Thông báo hoàn tất}
+    \multiput(1,74)(3,0){50}{\color{black!55}\line(1,0){1.5}}
+    \put(5,69.5){\makebox(0,0)[l]{\colorbox{white}{[Lỗi xác minh hoặc lỗi lưu]}}}
+    \FlexSeqReply{56}{16}{62}{Báo nguyên nhân}
+
+    \FlexSeqPhase{0}{51}{152}{UC3b. Xóa thông tin xác thực}
+    \FlexSeqCall{16}{56}{46}{Yêu cầu xóa token Modal}
+    \FlexSeqCall{56}{136}{40}{Đánh dấu đăng xuất và xóa token đã lưu}
+    \put(56,34){\line(1,0){4}}
+    \put(60,34){\line(0,-1){5}}
+    \put(60,29){\vector(-1,0){4}}
+    \put(61,31.5){\makebox(0,0)[l]{\colorbox{white}{Gỡ biến môi trường}}}
+    \FlexSeqCall{56}{136}{22}{Xóa token trong hồ sơ Modal đang dùng}
+    \FlexSeqReply{136}{56}{16}{Trả trạng thái xóa cục bộ}
+    \FlexSeqReply{56}{16}{10}{Xác nhận xóa hoặc báo lỗi}
+  \end{picture}
+  \par
+  \endgroup
+  \caption{Biểu đồ tuần tự UC3a và UC3b – Quản lý thông tin xác thực}
+  \label{fig:tuan-tu-uc3}
+\end{figure}
+
+\textbf{UC3b. Xóa thông tin xác thực.} Người vận hành chọn \texttt{Delete Modal token} trong menu hoặc chạy \texttt{flexsds clear modal}. CLI đánh dấu trạng thái đăng xuất, xóa token trong kho thông tin xác thực FlexSDS, gỡ biến môi trường của tiến trình và xóa token khỏi hồ sơ Modal cục bộ đang dùng nếu hồ sơ tồn tại. Sau khi hoàn tất, CLI xác nhận đã xóa và nhắc đăng nhập lại trước khi dùng Modal. Nếu thao tác xóa gặp lỗi, CLI hiển thị nguyên nhân.
 
 \subsubsection{Khởi chạy máy chủ suy luận}
 \label{sec:uc-khoi-chay}
