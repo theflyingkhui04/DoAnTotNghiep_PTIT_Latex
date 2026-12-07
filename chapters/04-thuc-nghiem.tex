@@ -17,8 +17,10 @@ Với RQ1, nhóm so sánh TPOT của giải mã thường và giải mã suy đo
 \section{Thiết lập thực nghiệm}
 \label{sec:thiet-lap}
 
+\subsection{Cấu hình và quy trình thực nghiệm}
+
 {\color{red}
-Bảng~\ref{tab:lan} trình bày ba cấu hình thực nghiệm. Mọi phép đo dùng cùng phiên bản trọng số Qwen2.5-7B-Instruct-AWQ. Hai cấu hình suy đoán dùng cùng checkpoint EAGLE-3.1 nêu ở Mục~\ref{sec:moi-truong}. Cả ba cấu hình dùng vLLM 0.30.0, giải mã tham lam với nhiệt độ 0 và hạt giống 42. Máy chủ xử lý tối đa 32 chuỗi đồng thời. Giới hạn ngữ cảnh là 4\,096 token cho W2 và W3, còn W1 dùng 8\,192 token.
+Bảng~\ref{tab:lan} trình bày ba cấu hình thực nghiệm. Mọi phép đo dùng cùng phiên bản trọng số Qwen2.5-7B-Instruct-AWQ. Hai cấu hình suy đoán dùng cùng checkpoint EAGLE-3.1 \path{duckhoi/qwen2.5-7b-eagle3.1-speculator}. Cả ba cấu hình dùng vLLM 0.30.0, giải mã tham lam với nhiệt độ 0 và hạt giống 42. Máy chủ xử lý tối đa 32 chuỗi đồng thời. Giới hạn ngữ cảnh là 4\,096 token cho W2 và W3, còn W1 dùng 8\,192 token.
 \par}
 
 \begin{table}[htbp]
@@ -64,8 +66,17 @@ NVIDIA A100-SXM4-80GB & 9 & 5 & 01--02/12/2026 & 27/27 \\
 {\footnotesize \textcolor{red}{Mỗi chiến dịch gồm một hoặc nhiều hàng. Ba làn của mỗi hàng dùng chung GPU được cấp cho chiến dịch.}}
 \end{table}
 
+\subsection{Thu thập và kiểm định dữ liệu thực nghiệm}
+\label{sec:thu-thap-du-lieu-thuc-nghiem}
+
+Bộ đo thực nghiệm chạy cùng container với máy chủ trên Modal và gửi yêu cầu qua địa chỉ nội bộ. Với mỗi lần lặp, công cụ lưu mốc thời gian, số token, đầu ra, trạng thái yêu cầu và các bộ đếm giải mã suy đoán. Bộ đo lấy mẫu VRAM mỗi 0,25 giây và lấy giá trị cao nhất quan sát được trong thời gian của lần đo làm VRAM đỉnh.
+
+Bộ đo ghi nhận TTFT đến sự kiện SSE đầu tiên có \texttt{choices} khác rỗng và lấy sự kiện dữ liệu cuối cùng làm mốc kết thúc. Bộ tổng hợp tính các chỉ số theo từng lần lặp trước khi tổng hợp ở cấp ô đo. Bộ tổng hợp dùng trung vị cho thông lượng và báo cáo trung vị cùng phân vị 95 cho các chỉ số độ trễ. Kết quả được gắn cờ nếu biên độ TPOT trung vị giữa các lần lặp vượt quá 15\% trung vị của ô.
+
+Khi kiểm định, bộ đo kiểm tra số token được chấp nhận có vượt số token nháp hay không. Ngoại lệ là lỗi đếm của vLLM 0.30.0 với đầu ra ràng buộc JSON, khi token sau điểm dừng có thể được tính trước khi đầu ra bị cắt. Các bản ghi phù hợp dấu hiệu này được loại khỏi phép tính tỉ lệ chấp nhận và số token trung bình mỗi bước. Dữ liệu thời gian vẫn được dùng nếu hợp lệ.
+
 {\color{red}
-Cả 81 ô qua bước kiểm định của bộ đo. Các ô không bị gắn cờ biến thiên và không có bản ghi bị loại theo quy tắc xử lý lỗi đếm với ràng buộc JSON ở Mục~\ref{sec:ht-bo-do}. Các phép đo dùng gói A100 80~GB đều chạy trên biến thể SXM4, phù hợp với hồ sơ chi phí. Hệ số tăng tốc được tính bằng TPOT của giải mã thường chia cho TPOT của làn đang xét trong cùng hàng. Tỉ lệ thay đổi thông lượng được tính riêng từ số token đầu ra mỗi giây của hai làn cần so sánh. Các phép so sánh theo GPU và tải sử dụng các cặp kết quả trong cùng hàng.
+Cả 81 ô qua bước kiểm định của bộ đo. Các ô không bị gắn cờ biến thiên và không có bản ghi bị loại theo quy tắc xử lý lỗi đếm với ràng buộc JSON nêu trên. Các phép đo dùng gói A100 80~GB đều chạy trên biến thể SXM4, phù hợp với hồ sơ chi phí. Hệ số tăng tốc được tính bằng TPOT của giải mã thường chia cho TPOT của làn đang xét trong cùng hàng. Tỉ lệ thay đổi thông lượng được tính riêng từ số token đầu ra mỗi giây của hai làn cần so sánh. Các phép so sánh theo GPU và tải sử dụng các cặp kết quả trong cùng hàng.
 \par}
 
 %=====================================================================
