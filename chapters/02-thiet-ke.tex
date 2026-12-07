@@ -101,15 +101,15 @@ Thuộc tính & Yêu cầu & Cách kiểm tra \\
 \bottomrule
 \endlastfoot
 Tính đúng đắn của giải mã &
-FlexSDS quyết định bộ nháp được đề xuất tối đa bao nhiêu token ở mỗi bước. Sau khi nhận chuỗi nháp, vLLM tiếp tục kiểm tra các token và thực hiện quy tắc chọn token đầu ra của mô hình đích. &
-Đối chiếu điểm tích hợp để xác nhận FlexSDS truyền số token nháp vào bộ lập lịch. Chương~\ref{chap:thu-nghiem} so sánh văn bản sinh ra từ cùng đầu vào để ghi nhận mức trùng khớp trên tập mẫu. \\
+Hệ thống quyết định bộ nháp được đề xuất tối đa bao nhiêu token ở mỗi bước. Sau khi nhận chuỗi nháp, vLLM tiếp tục kiểm tra các token và thực hiện quy tắc chọn token đầu ra của mô hình đích. &
+Đối chiếu điểm tích hợp để xác nhận hệ thống truyền số token nháp vào bộ lập lịch. So sánh văn bản sinh ra từ cùng đầu vào để ghi nhận mức trùng khớp trên tập mẫu. \\
 \addlinespace
 Đối khớp kết quả xác thực &
-Kết quả xác thực cho biết bộ nháp đã đề xuất bao nhiêu token và mô hình đích đã chấp nhận bao nhiêu. Khi nhận kết quả của bước trước, bộ lập lịch có thể đã lập kế hoạch cho bước tiếp theo. FlexSDS phải cập nhật đúng yêu cầu và quyết định đã sinh chuỗi nháp được kiểm tra. &
-Giả sử bước trước chọn nháp 4 token và bước tiếp theo đã chọn nháp 2 token. Khi kết quả kiểm tra chuỗi nháp đầu tiên trở về, kiểm tra rằng nó được gắn với quyết định nháp 4 token. \\
+Kết quả xác thực cho biết bộ nháp đã đề xuất bao nhiêu token và mô hình đích đã chấp nhận bao nhiêu. Khi nhận kết quả của bước trước, bộ lập lịch có thể đã lập kế hoạch cho bước tiếp theo. Hệ thống phải cập nhật đúng yêu cầu và quyết định đã sinh chuỗi nháp được kiểm tra. &
+Khi kết quả kiểm tra chuỗi nháp đầu tiên của bước sau được trả về, kiểm tra rằng nó được gắn với quyết định nháp của bước trước. \\
 \addlinespace
 Tính phù hợp của hồ sơ chi phí &
-Hồ sơ chi phí lưu thời gian xử lý theo số token nháp và số yêu cầu đang chạy cùng nhau. Trước khi triển khai trên Modal, FlexSDS phải tìm được hồ sơ phù hợp với GPU và mô hình đích. Khi dùng bộ nháp, hồ sơ phải khớp cả cặp mô hình. &
+Hồ sơ chi phí lưu thời gian xử lý theo số token nháp và số yêu cầu đang chạy cùng nhau. Trước khi triển khai trên Modal, hệ thống phải tìm được hồ sơ phù hợp với GPU và mô hình đích. Khi dùng bộ nháp, hồ sơ phải khớp cả cặp mô hình. &
 Thử dùng hồ sơ đo trên T4 cho một cấu hình chạy trên A10. Khi đó, FlexSDS phải từ chối hồ sơ và hướng dẫn hiệu chuẩn nếu không tìm được hồ sơ phù hợp. \\
 \addlinespace
 Tính tương thích với vLLM &
