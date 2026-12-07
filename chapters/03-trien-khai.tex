@@ -67,11 +67,11 @@ Người vận hành mở nhật ký của phiên phục vụ Modal để theo d
 \label{sec:ht-dieu-khien}
 \label{sec:ht-tich-hop}
 
-Trước mỗi bước lập lịch, \path{AdaptiveAsyncScheduler.schedule} lấy danh sách các yêu cầu đang giải mã, số yêu cầu đang chạy, mức sử dụng KV cache và thông tin VRAM. Hàm \path{AdaptiveBudgetPlanner.plan_step} dùng hồ sơ chi phí và ước lượng khả năng chấp nhận của từng yêu cầu để chọn ngân sách chung theo~\eqref{eq:batch-k}. Bộ lập lịch ghi ngân sách vào bảng tra cứu của vLLM và áp dụng giới hạn riêng cho yêu cầu chịu áp lực bộ nhớ.
+Trước mỗi bước lập lịch, \path{AdaptiveAsyncScheduler.schedule} lấy danh sách các yêu cầu đang giải mã, số yêu cầu đang chạy, mức sử dụng KV cache và thông tin VRAM. Hàm \path{AdaptiveBudgetPlanner.plan_step} dùng hồ sơ chi phí và ước lượng khả năng chấp nhận của từng yêu cầu để chọn ngân sách chung như trình bày ở Mục~\ref{sec:bo-dieu-khien}. Bộ lập lịch ghi ngân sách vào bảng tra cứu của vLLM và áp dụng giới hạn riêng cho yêu cầu chịu áp lực bộ nhớ.
 
 Các hồ sơ đi kèm được dựng từ nhật ký phục vụ. Khoảng thời gian giữa các bước lập lịch được dùng để xấp xỉ chi phí cả bước tại từng cặp ngân sách và kích thước batch. Các ô thiếu dữ liệu được điền theo quy tắc của bộ dựng hồ sơ và được đánh dấu để truy nguyên. Trong lúc phục vụ, bộ hiệu chỉnh đối chiếu thời gian quan sát với chi phí trong hồ sơ ở những bước có đủ dữ liệu và dùng hệ số hiệu chỉnh khi chọn ngân sách. Các bước có xử lý token đầu vào được loại khỏi phép hiệu chỉnh.
 
-Do vLLM lập lịch bất đồng bộ, phản hồi xác thực có thể về sau khi bộ điều khiển đã lập kế hoạch cho bước tiếp theo. \path{LineageUniProcExecutor} ghi nguồn gốc của dữ liệu nháp khi dữ liệu được đưa vào lượt xác thực. Khi phản hồi về, bộ lập lịch đối khớp với yêu cầu và quyết định đã sinh chuỗi nháp rồi cập nhật số token được chấp nhận theo~\eqref{eq:mle}. Phản hồi thiếu thông tin đối khớp được ghi để chẩn đoán và bỏ qua khi cập nhật.
+Do vLLM lập lịch bất đồng bộ, phản hồi xác thực có thể về sau khi bộ điều khiển đã lập kế hoạch cho bước tiếp theo. \path{LineageUniProcExecutor} ghi nguồn gốc của dữ liệu nháp khi dữ liệu được đưa vào lượt xác thực. Khi phản hồi về, bộ lập lịch đối khớp với yêu cầu và quyết định đã sinh chuỗi nháp rồi dùng phản hồi để cập nhật ước lượng tỉ lệ chấp nhận của yêu cầu. Phản hồi thiếu thông tin đối khớp được ghi để chẩn đoán và bỏ qua khi cập nhật.
 
 \CanBoSung{Trích một cặp bản ghi thật về quyết định và phản hồi. Giải thích kích thước batch, ngân sách đã chọn và số token nháp được chấp nhận.}
 
