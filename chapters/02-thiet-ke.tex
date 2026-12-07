@@ -229,6 +229,11 @@ Hình~\ref{fig:tuan-tu-flexsds} minh họa cách triển khai và vận hành m�
   \put(#1,#2){\makebox(0,0)[lb]{\colorbox{FlexDiagramBlue}{%
     \parbox[c][5mm][c]{#3mm}{\hspace{1.2mm}\bfseries #4}}}}%
 }
+\newcommand{\FlexSeqFrame}[5]{%
+  \put(#1,#2){\makebox(0,0)[lb]{\framebox(#3,#4){}}}%
+  \put(#1,\numexpr#2+#4-5\relax){\makebox(0,0)[lb]{%
+    \colorbox{FlexDiagramBlue}{\strut\kern1.2mm\textbf{#5}\kern1.2mm}}}%
+}
 
 \begin{figure}[H]
   \centering
@@ -590,17 +595,180 @@ Hình~\ref{fig:tuan-tu-uc3} trình bày hai luồng cấu hình và xóa thông 
 \subsubsection{Khởi chạy máy chủ suy luận}
 \label{sec:uc-khoi-chay}
 
-\CanBoSung{Giải thích cách đưa cấu hình đã kiểm tra vào phục vụ. Vẽ nhánh Modal từ bước chọn hồ sơ đến lúc khởi chạy và xác nhận máy chủ bằng yêu cầu sinh thử. Vẽ nhánh Colab từ bước chuẩn bị notebook đến lúc người vận hành chạy máy chủ và có thể nhập địa chỉ truy cập để kiểm tra kết nối.}
+UC4 bắt đầu khi người vận hành chọn cấu hình phục vụ đã qua kiểm tra ở UC1. CLI tra hồ sơ chi phí phù hợp với GPU và mô hình. Nếu thiếu hồ sơ, CLI hướng dẫn người vận hành hiệu chuẩn ở UC2 (Mục~\ref{sec:uc-do-chi-phi}) trước khi khởi chạy. Khi khởi chạy chế độ thích ứng trên Modal hoặc GPU cục bộ, CLI đưa hồ sơ đã chọn vào cấu hình của vLLM. Hình~\ref{fig:tuan-tu-uc4} mô tả các nhánh khởi chạy.
+
+\begin{figure}[H]
+  \centering
+  \begingroup
+  \setlength{\unitlength}{1mm}
+  \setlength{\fboxsep}{0pt}
+  \fontsize{9.5}{11}\selectfont
+  \color{black}
+  \linethickness{.45pt}
+  \newcommand{\FlexUCFourParticipant}[2]{%
+    \FlexSeqParticipant{#1}{158}{32}{#2}%
+    \multiput(#1,5)(0,2.4){62}{\color{black!45}\line(0,1){1.2}}%
+  }
+  \begin{picture}(154,164)(-1,0)
+    \FlexUCFourParticipant{16}{Người vận hành}
+    \FlexUCFourParticipant{56}{FlexSDS CLI}
+    \FlexUCFourParticipant{96}{Hồ sơ chi phí}
+    \FlexUCFourParticipant{136}{Nền tảng\\phục vụ}
+
+    \FlexSeqCall{16}{56}{147}{Gửi cấu hình phục vụ}
+    \FlexSeqCall{56}{96}{141}{Tra hồ sơ chi phí phù hợp}
+    \FlexSeqReply{96}{56}{135}{Trả kết quả tra cứu}
+
+    \FlexSeqFrame{1}{7}{150}{121}{alt}
+    \put(12,124){\makebox(0,0)[l]{\colorbox{white}{[Modal hoặc CUDA cục bộ, kiểm tra thành công]}}}
+    \FlexSeqCall{56}{136}{113}{Chuyển cấu hình và khởi chạy}
+    \FlexSeqReply{136}{56}{107}{Trả thông tin phiên khởi chạy}
+    \FlexSeqCall{56}{136}{101}{\texttt{GET /health}}
+    \FlexSeqCall{56}{136}{95}{\texttt{GET /v1/models}}
+    \FlexSeqCall{56}{136}{89}{\texttt{POST /v1/completions} để sinh thử}
+    \FlexSeqReply{136}{56}{83}{Trả kết quả kiểm tra hợp lệ}
+    \FlexSeqReply{56}{16}{77}{Xác nhận API sẵn sàng}
+
+    \multiput(1,72)(3,0){50}{\color{black!55}\line(1,0){1.5}}
+    \put(5,68){\makebox(0,0)[l]{\colorbox{white}{[Colab qua menu tương tác]}}}
+    \FlexSeqReply{56}{16}{61}{Hiện đường dẫn notebook}
+    \FlexSeqCall{16}{136}{55}{Chọn GPU và chạy notebook}
+    \FlexSeqReply{136}{16}{49}{Hiển thị URL tunnel}
+    \FlexSeqCall{16}{56}{43}{Nhập URL tunnel nếu cần}
+    \FlexSeqCall{56}{136}{37}{Kiểm tra \texttt{/health} qua tunnel}
+    \FlexSeqReply{136}{56}{31}{Trả kết quả kiểm tra sức khỏe}
+    \FlexSeqReply{56}{16}{25}{Báo kết quả kết nối}
+
+    \multiput(1,19)(3,0){50}{\color{black!55}\line(1,0){1.5}}
+    \put(5,15.5){\makebox(0,0)[l]{\colorbox{white}{[Thiếu điều kiện, khởi chạy hoặc kiểm tra sẵn sàng thất bại]}}}
+    \FlexSeqReply{56}{16}{9}{Báo lỗi khởi chạy}
+  \end{picture}
+  \par
+  \endgroup
+  \caption{Biểu đồ tuần tự UC4 – Khởi chạy máy chủ suy luận}
+  \label{fig:tuan-tu-uc4}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{Modal.} CLI kiểm tra thông tin xác thực và gọi \texttt{modal serve} cho phiên phát triển hoặc \texttt{modal deploy} cho bản triển khai lâu dài. Với bản triển khai lâu dài, CLI chờ Modal công bố thành công trước khi kiểm tra URL. Container GPU khởi chạy tiến trình vLLM.
+  \item \textbf{CUDA cục bộ.} CLI dựng lệnh \texttt{vllm serve} và khởi chạy tiến trình trên máy. Cả nhánh cục bộ và Modal đều kiểm tra sức khỏe, lấy tên mô hình qua \texttt{/v1/models} rồi gửi một yêu cầu sinh thử tới \texttt{/v1/completions}. CLI báo \texttt{Inference verified} sau khi nhận phản hồi sinh thử hợp lệ. CLI báo lỗi nếu tiến trình khởi chạy thất bại hoặc hết thời gian kiểm tra.
+  \item \textbf{Colab.} Menu tương tác ghi cấu hình vào notebook để người vận hành chạy trên phiên GPU. Khi người vận hành nhập URL tunnel, CLI kiểm tra kết nối qua \texttt{/health}. Kết quả của bước này cho biết tunnel có trả lời kiểm tra sức khỏe tại thời điểm gọi.
+\end{itemize}
 
 \subsubsection{Dừng dịch vụ suy luận đang chạy}
 \label{sec:uc-dung-dich-vu}
 
-\CanBoSung{Giải thích cách người vận hành kết thúc một bản triển khai đang phục vụ trên Modal. Vẽ các bước chọn bản triển khai, xác nhận, gửi yêu cầu dừng và nhận kết quả. Ghi cách kết thúc phiên phục vụ trên Colab.}
+UC5 bắt đầu khi người vận hành muốn kết thúc một phiên suy luận đang chạy. Với bản triển khai lâu dài trên Modal, menu \texttt{Running endpoint} hiển thị danh sách endpoint trong không gian làm việc hiện tại. Người vận hành chọn endpoint, chọn \texttt{Stop deployment} và xác nhận. CLI gửi lệnh dừng theo mã ứng dụng. Thao tác này dừng toàn bộ ứng dụng Modal và các endpoint thuộc ứng dụng đó. CLI báo lỗi khi thao tác với Modal thất bại. Nếu người vận hành hủy xác nhận, menu tiếp tục chờ lựa chọn.
+
+Hình~\ref{fig:tuan-tu-uc5} trình bày luồng dừng trên Modal, trên máy cục bộ và trên Colab.
+
+\begin{figure}[H]
+  \centering
+  \begingroup
+  \setlength{\unitlength}{1mm}
+  \setlength{\fboxsep}{0pt}
+  \fontsize{9.5}{11}\selectfont
+  \color{black}
+  \linethickness{.45pt}
+  \newcommand{\FlexUCFiveParticipant}[2]{%
+    \FlexSeqParticipant{#1}{147}{32}{#2}%
+    \multiput(#1,4)(0,2.4){58}{\color{black!45}\line(0,1){1.2}}%
+  }
+  \begin{picture}(154,153)(-1,0)
+    \FlexUCFiveParticipant{16}{Người vận hành}
+    \FlexUCFiveParticipant{56}{FlexSDS CLI}
+    \FlexUCFiveParticipant{96}{Dịch vụ Modal}
+    \FlexUCFiveParticipant{136}{Phiên vLLM\\cục bộ hoặc Colab}
+
+    \FlexSeqFrame{1}{5}{150}{132}{alt}
+    \put(12,133){\makebox(0,0)[l]{\colorbox{white}{[Bản triển khai lâu dài trên Modal]}}}
+    \FlexSeqCall{16}{56}{126}{Chọn \texttt{Running endpoint}}
+    \FlexSeqCall{56}{96}{120}{Lấy danh sách bản triển khai}
+    \FlexSeqReply{96}{56}{114}{Trả danh sách endpoint}
+    \FlexSeqCall{16}{56}{108}{Chọn endpoint}
+    \FlexSeqCall{56}{96}{102}{Lấy chi tiết endpoint}
+    \FlexSeqReply{96}{56}{96}{Trả chi tiết endpoint}
+    \FlexSeqCall{16}{56}{90}{Chọn \texttt{Stop deployment}}
+    \FlexSeqReply{56}{16}{84}{Yêu cầu xác nhận dừng}
+
+    \FlexSeqFrame{4}{51}{110}{28}{opt}
+    \put(17,75){\makebox(0,0)[l]{\colorbox{white}{[Người vận hành xác nhận dừng]}}}
+    \FlexSeqCall{16}{56}{70}{Xác nhận dừng ứng dụng}
+    \FlexSeqCall{56}{96}{64}{Gửi lệnh dừng theo App ID}
+    \FlexSeqReply{96}{56}{58}{Trả kết quả lệnh dừng}
+    \FlexSeqReply{56}{16}{52}{Báo kết quả hoặc lỗi}
+
+    \multiput(1,47)(3,0){50}{\color{black!55}\line(1,0){1.5}}
+    \put(5,43){\makebox(0,0)[l]{\colorbox{white}{[Phiên nền cục bộ trên hệ hỗ trợ nhóm tiến trình]}}}
+    \FlexSeqCall{16}{56}{36}{Chạy \texttt{flexsds stop}}
+    \FlexSeqCall{56}{136}{30}{Gửi SIGTERM theo PID đã lưu}
+    \FlexSeqReply{56}{16}{24}{Thông báo kết quả}
+
+    \multiput(1,19)(3,0){50}{\color{black!55}\line(1,0){1.5}}
+    \put(5,15){\makebox(0,0)[l]{\colorbox{white}{[Phiên Colab]}}}
+    \FlexSeqCall{16}{136}{8}{Kết thúc phiên GPU trên Colab}
+  \end{picture}
+  \par
+  \endgroup
+  \caption{Biểu đồ tuần tự UC5 – Dừng dịch vụ suy luận đang chạy}
+  \label{fig:tuan-tu-uc5}
+\end{figure}
+
+Với phiên nền cục bộ, lệnh \texttt{flexsds stop} đọc mã tiến trình đã lưu, gửi tín hiệu \texttt{SIGTERM} tới nhóm tiến trình và dọn tệp PID. Người vận hành có thể dừng phiên chạy ở tiền cảnh từ terminal đang chạy phiên. Với Colab, người vận hành dừng notebook hoặc kết thúc phiên GPU từ giao diện Colab.
 
 \subsubsection{Giám sát nhật ký suy luận}
 \label{sec:uc-giam-sat}
 
-\CanBoSung{Giải thích cách người vận hành theo dõi trạng thái và lỗi của máy chủ trên Modal. Vẽ các bước chọn phiên phục vụ, mở luồng nhật ký và hiển thị bản ghi trên terminal. Nêu phản hồi khi không mở được luồng.}
+UC6 bắt đầu khi máy chủ Modal đã sẵn sàng và người vận hành chọn \texttt{Watch log} trong menu của phiên phục vụ. Với bản triển khai lâu dài, CLI mở tiến trình theo dõi bằng \texttt{modal app logs --follow} cho ứng dụng của phiên. Với phiên phát triển, CLI mở phần xem chi tiết của luồng đầu ra đang thu từ \texttt{modal serve}. Hình~\ref{fig:tuan-tu-uc6} phân biệt hai cách lấy nhật ký và mô tả cách xử lý bản ghi.
+
+\begin{figure}[H]
+  \centering
+  \begingroup
+  \setlength{\unitlength}{1mm}
+  \setlength{\fboxsep}{0pt}
+  \fontsize{9.5}{11}\selectfont
+  \color{black}
+  \linethickness{.45pt}
+  \newcommand{\FlexUCSixParticipant}[2]{%
+    \FlexSeqParticipant{#1}{147}{32}{#2}%
+    \multiput(#1,4)(0,2.4){58}{\color{black!45}\line(0,1){1.2}}%
+  }
+  \begin{picture}(154,153)(-1,0)
+    \FlexUCSixParticipant{16}{Người vận hành}
+    \FlexUCSixParticipant{56}{FlexSDS CLI}
+    \FlexUCSixParticipant{96}{Dịch vụ Modal}
+    \FlexUCSixParticipant{136}{Tệp nhật ký\\cục bộ}
+
+    \FlexSeqCall{16}{56}{136}{Chọn \texttt{Watch log}}
+    \FlexSeqFrame{1}{82}{150}{46}{alt}
+    \put(12,124){\makebox(0,0)[l]{\colorbox{white}{[Bản triển khai lâu dài]}}}
+    \FlexSeqCall{56}{96}{116}{Mở luồng nhật ký ứng dụng}
+    \FlexSeqReply{96}{56}{109}{Trả kết quả mở luồng}
+    \multiput(1,103)(3,0){50}{\color{black!55}\line(1,0){1.5}}
+    \put(5,98){\makebox(0,0)[l]{\colorbox{white}{[Phiên phát triển]}}}
+    \put(56,92){\line(1,0){4}}
+    \put(60,92){\line(0,-1){6}}
+    \put(60,86){\vector(-1,0){4}}
+    \put(61,89){\makebox(0,0)[l]{\colorbox{white}{Hiện chi tiết luồng đang thu}}}
+
+    \FlexSeqFrame{1}{6}{150}{70}{alt}
+    \put(12,72){\makebox(0,0)[l]{\colorbox{white}{[Luồng hoạt động]}}}
+    \FlexSeqFrame{4}{34}{144}{32}{loop}
+    \put(19,62){\makebox(0,0)[l]{\colorbox{white}{[Trong khi theo dõi]}}}
+    \FlexSeqReply{96}{56}{56}{Trả dòng nhật ký mới}
+    \FlexSeqCall{56}{136}{49}{Ghi dòng vào tệp nhật ký}
+    \FlexSeqReply{56}{16}{42}{Hiển thị trên terminal}
+    \multiput(1,29)(3,0){50}{\color{black!55}\line(1,0){1.5}}
+    \put(5,24){\makebox(0,0)[l]{\colorbox{white}{[Lỗi mở luồng hoặc tiến trình theo dõi trả mã lỗi]}}}
+    \FlexSeqReply{56}{16}{15}{Báo lỗi theo dõi nhật ký}
+  \end{picture}
+  \par
+  \endgroup
+  \caption{Biểu đồ tuần tự UC6 – Giám sát nhật ký suy luận}
+  \label{fig:tuan-tu-uc6}
+\end{figure}
+
+CLI thu các dòng đầu ra vào tệp nhật ký và hiển thị thông tin trạng thái, cảnh báo hoặc lỗi trên terminal. Nếu tiến trình theo dõi lỗi khi mở hoặc kết thúc với mã lỗi, CLI báo nguyên nhân. Với bản triển khai lâu dài, khi người vận hành thoát khỏi chế độ xem, CLI dọn tiến trình theo dõi cục bộ. Việc dừng ứng dụng trên Modal được thực hiện theo UC5 (Mục~\ref{sec:uc-dung-dich-vu}).
 
 \subsection{Thiết kế các thành phần cốt lõi}
 
