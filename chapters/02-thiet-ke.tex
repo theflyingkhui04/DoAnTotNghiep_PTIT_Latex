@@ -464,7 +464,66 @@ CLI gọi mô-đun \texttt{flexsds.core.compatibility} trong cùng tiến trình
 \subsubsection{Đo lường chi phí GPU tự động}
 \label{sec:uc-do-chi-phi}
 
-\CanBoSung{Giải thích cách người vận hành tạo hồ sơ chi phí cho GPU và cặp mô hình đã chọn. Vẽ luồng xác nhận cấu hình đo, chạy hiệu chuẩn trên Modal, kiểm tra kết quả và lưu hồ sơ. Nêu phản hồi khi phép đo thất bại.}
+UC2 bắt đầu khi người vận hành chọn đo hồ sơ trong menu hoặc chạy lệnh \texttt{flexsds profile --measure}. Cấu hình đo gồm nền tảng, GPU, mô hình đích, bộ nháp, các kích thước batch cần đo và chế độ đo nhanh hoặc đầy đủ. Bộ hiệu chuẩn kiểm tra điều kiện đo và khả năng ghép cặp mô hình trước khi điều phối phép đo trên GPU Modal hoặc GPU CUDA cục bộ. Phép đo trên Modal cần thông tin xác thực hợp lệ.
+
+Với mỗi cặp ngân sách nháp $K$ và kích thước batch $B$ trong lưới đo, worker vLLM chạy các lượt làm nóng rồi ghi thời gian xử lý của mô hình đích và bộ nháp. Bộ hiệu chuẩn kiểm tra GPU, phiên bản mô hình và tính đầy đủ của mẫu trước khi lấy trung vị của tổng thời gian hai thành phần cho từng cặp $(K,B)$. Hình~\ref{fig:tuan-tu-uc2} mô tả thứ tự xử lý từ yêu cầu đo đến khi CLI trả kết quả.
+
+\begin{figure}[H]
+  \centering
+  \begingroup
+  \setlength{\unitlength}{1mm}
+  \setlength{\fboxsep}{0pt}
+  \fontsize{9.5}{11}\selectfont
+  \color{black}
+  \linethickness{.45pt}
+  \newcommand{\FlexUCTwoParticipant}[2]{%
+    \FlexSeqParticipant{#1}{146}{28}{#2}%
+    \multiput(#1,6)(0,2.4){56}{\color{black!45}\line(0,1){1.2}}%
+  }
+  \begin{picture}(154,148)(-1,4)
+    \FlexUCTwoParticipant{14}{Người vận hành}
+    \FlexUCTwoParticipant{44}{FlexSDS CLI}
+    \FlexUCTwoParticipant{75}{Bộ hiệu chuẩn}
+    \FlexUCTwoParticipant{106}{Worker vLLM\\trên GPU}
+    \FlexUCTwoParticipant{137}{Kho hồ sơ JSON}
+
+    \FlexSeqCall{14}{44}{135}{Nhập cấu hình đo}
+    \FlexSeqCall{44}{75}{128}{Yêu cầu hiệu chuẩn}
+    \put(75,122){\line(1,0){4}}
+    \put(79,122){\line(0,-1){5}}
+    \put(79,117){\vector(-1,0){4}}
+    \put(80,119.5){\makebox(0,0)[l]{\colorbox{white}{\shortstack[l]{Kiểm tra GPU\\và cặp mô hình}}}}
+
+    \put(1,6){\makebox(0,0)[lb]{\framebox(150,104){}}}
+    \put(1,105.5){\makebox(0,0)[lb]{\colorbox{FlexDiagramBlue}{\strut\kern1.2mm\textbf{alt}\kern1.2mm}}}
+    \put(12,106.5){\makebox(0,0)[l]{\colorbox{white}{[Hiệu chuẩn thành công]}}}
+    \FlexSeqCall{75}{106}{98}{Đo trên GPU đã chọn}
+    \put(106,92){\line(1,0){4}}
+    \put(110,92){\line(0,-1){6}}
+    \put(110,86){\vector(-1,0){4}}
+    \put(111,89){\makebox(0,0)[l]{\colorbox{white}{\shortstack[l]{Làm nóng và đo\\theo từng cặp $(K,B)$}}}}
+    \FlexSeqReply{106}{75}{80}{Trả mẫu thời gian}
+    \put(75,74){\line(1,0){4}}
+    \put(79,74){\line(0,-1){6}}
+    \put(79,68){\vector(-1,0){4}}
+    \put(80,71){\makebox(0,0)[l]{\colorbox{white}{\shortstack[l]{Kiểm tra mẫu\\và dựng hồ sơ}}}}
+    \FlexSeqCall{75}{137}{60}{Lưu hồ sơ JSON}
+    \FlexSeqReply{137}{75}{53}{Trả đường dẫn tệp}
+    \FlexSeqReply{75}{44}{46}{Trả kết quả hiệu chuẩn}
+    \FlexSeqReply{44}{14}{39}{Hiển thị đường dẫn}
+
+    \multiput(1,33)(3,0){50}{\color{black!55}\line(1,0){1.5}}
+    \put(5,28.5){\makebox(0,0)[l]{\colorbox{white}{[Có lỗi kiểm tra, đo hoặc lưu hồ sơ]}}}
+    \FlexSeqReply{75}{44}{19}{Trả lỗi hiệu chuẩn}
+    \FlexSeqReply{44}{14}{12}{Báo lỗi và dừng}
+  \end{picture}
+  \par
+  \endgroup
+  \caption{Biểu đồ tuần tự UC2 – Đo lường chi phí GPU tự động}
+  \label{fig:tuan-tu-uc2}
+\end{figure}
+
+Khi hiệu chuẩn thành công, hệ thống dựng hồ sơ chi phí bước phục vụ khởi tạo từ số đo thành phần, lưu dưới dạng JSON và hiển thị đường dẫn tệp. Hồ sơ ghi GPU, cặp mô hình, bảng chi phí $C(K,B)$ và các mẫu đo dùng để dựng bảng. CLI có thể tra lại hồ sơ này khi thiết lập phiên phục vụ ở UC4 (Mục~\ref{sec:uc-khoi-chay}). Nếu bước kiểm tra, đo hoặc lưu hồ sơ phát sinh lỗi, CLI báo nguyên nhân và kết thúc ca sử dụng.
 
 \subsubsection{Quản lý thông tin xác thực}
 \label{sec:uc-quan-ly-xac-thuc}
