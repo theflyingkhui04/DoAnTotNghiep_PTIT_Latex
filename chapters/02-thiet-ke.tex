@@ -101,36 +101,36 @@ Thuộc tính & Yêu cầu & Cách kiểm tra \\
 \bottomrule
 \endlastfoot
 Tính đúng đắn của giải mã &
-Bộ điều khiển chỉ điều chỉnh số token nháp. vLLM tiếp tục thực hiện xác thực và lấy mẫu theo cơ chế của engine. &
-Đối chiếu điểm tích hợp với vLLM. Phép so văn bản đánh giá mức trùng khớp trên tập mẫu. \\
+FlexSDS quyết định bộ nháp được đề xuất tối đa bao nhiêu token ở mỗi bước. Sau khi nhận chuỗi nháp, vLLM tiếp tục kiểm tra các token và thực hiện quy tắc chọn token đầu ra của mô hình đích. &
+Đối chiếu điểm tích hợp để xác nhận FlexSDS truyền số token nháp vào bộ lập lịch. Chương~\ref{chap:thu-nghiem} so sánh văn bản sinh ra từ cùng đầu vào để ghi nhận mức trùng khớp trên tập mẫu. \\
 \addlinespace
-Tính nhất quán của phản hồi &
-Phản hồi xác thực phải cập nhật đúng yêu cầu và đúng quyết định đã sinh chuỗi nháp, kể cả khi về sau một bước lập lịch mới. &
-Kiểm thử phản hồi đến muộn và đối chiếu quyết định được cập nhật. \\
+Đối khớp kết quả xác thực &
+Kết quả xác thực cho biết bộ nháp đã đề xuất bao nhiêu token và mô hình đích đã chấp nhận bao nhiêu. Khi nhận kết quả của bước trước, bộ lập lịch có thể đã lập kế hoạch cho bước tiếp theo. FlexSDS phải cập nhật đúng yêu cầu và quyết định đã sinh chuỗi nháp được kiểm tra. &
+Giả sử bước trước chọn nháp 4 token và bước tiếp theo đã chọn nháp 2 token. Khi kết quả kiểm tra chuỗi nháp đầu tiên trở về, kiểm tra rằng nó được gắn với quyết định nháp 4 token. \\
 \addlinespace
-Tính hợp lệ của hồ sơ chi phí &
-Trước khi triển khai trên Modal, công cụ phải có hồ sơ chi phí phù hợp với GPU và cấu hình mô hình. Với chế độ dùng đầu nháp, hồ sơ phải khớp cả cặp mô hình. &
-Chạy kiểm tra với hồ sơ phù hợp và với trường hợp thiếu hồ sơ. Kiểm tra thông báo khi bị từ chối khởi chạy. \\
+Tính phù hợp của hồ sơ chi phí &
+Hồ sơ chi phí lưu thời gian xử lý theo số token nháp và số yêu cầu đang chạy cùng nhau. Trước khi triển khai trên Modal, FlexSDS phải tìm được hồ sơ phù hợp với GPU và mô hình đích. Khi dùng bộ nháp, hồ sơ phải khớp cả cặp mô hình. &
+Thử dùng hồ sơ đo trên T4 cho một cấu hình chạy trên A10. Khi đó, FlexSDS phải từ chối hồ sơ và hướng dẫn hiệu chuẩn nếu không tìm được hồ sơ phù hợp. \\
 \addlinespace
 Tính tương thích với vLLM &
-Chế độ thích ứng chỉ được bật khi phiên bản vLLM và mã băm SHA-256 của các tệp nguồn tại điểm tích hợp khớp với bản được hỗ trợ. &
-Thử nạp tầng tích hợp với mã nguồn đúng và thay đổi một tệp được kiểm tra để xác nhận hệ thống phát hiện sai khác. \\
+FlexSDS tích hợp vào bộ lập lịch của vLLM để đặt số token nháp và nhận kết quả xác thực. Trước khi bật chế độ thích ứng, hệ thống phải kiểm tra phiên bản vLLM và đối chiếu mã băm SHA-256 của những tệp nguồn mà tích hợp này phụ thuộc. &
+Thử khởi tạo tầng tích hợp với bản vLLM được hỗ trợ. Sau đó thay đổi một tệp được kiểm tra trong môi trường thử và xác nhận hệ thống từ chối bật chế độ thích ứng. \\
 \addlinespace
 Chi phí ra quyết định &
-Bộ điều khiển phải chọn ngân sách trên CPU từ hồ sơ và dữ liệu sẵn có ở bước lập lịch. Việc ra quyết định không yêu cầu thêm lượt chạy mô hình. &
-Rà đường gọi của bộ lập kế hoạch và chạy kiểm thử logic chọn ngân sách trên CPU. \\
+Việc chọn số token nháp diễn ra ở mỗi bước lập lịch. Bộ điều khiển phải tính quyết định trên CPU từ hồ sơ chi phí, thông tin bộ nhớ và phản hồi đã có, để GPU tiếp tục dành cho các lượt chạy mô hình phục vụ yêu cầu. &
+Cấp dữ liệu giả lập cho bộ điều khiển và xác nhận CPU trả được ngân sách. Đối chiếu đường gọi trong mã để kiểm tra rằng quyết định dùng dữ liệu sẵn có của bước lập lịch. \\
 \addlinespace
 Kiểm soát bộ nhớ &
-Khi điều kiện bảo vệ bộ nhớ được kích hoạt, ngân sách áp dụng cho yêu cầu bị ảnh hưởng phải về 0. Việc sinh nháp chỉ tiếp tục sau khi thoả điều kiện phục hồi. &
-Mô phỏng mức sử dụng KV cache cao hoặc VRAM trống thấp, rồi kiểm tra ngân sách và điều kiện phục hồi. \\
+Khi vùng nhớ lưu dữ liệu của các token đã xử lý vượt ngưỡng sử dụng, FlexSDS phải dừng đề xuất token nháp cho các yêu cầu chịu ảnh hưởng. Nếu bật theo dõi VRAM, bộ nhớ GPU trống dưới ngưỡng cũng dẫn đến quyết định này. Bộ nháp chỉ được đề xuất token trở lại khi bộ nhớ đã phục hồi đủ. &
+Mô phỏng mức sử dụng bộ nhớ vượt ngưỡng và kiểm tra số token nháp về 0. Sau đó giảm mức sử dụng để kiểm tra khi nào hệ thống cho phép sinh nháp trở lại. \\
 \addlinespace
 Bảo vệ thông tin xác thực &
-Mặc định, công cụ lưu thông tin xác thực ngoài kho mã nguồn và che giá trị khi hiển thị trạng thái. Trên môi trường hỗ trợ quyền POSIX, tệp được đặt quyền đọc, ghi cho chủ sở hữu. &
-Kiểm tra vị trí lưu, quyền tệp trên POSIX và nội dung hiển thị khi xem trạng thái. \\
+FlexSDS mặc định lưu thông tin xác thực tài khoản ngoài thư mục dự án và che phần bí mật khi hiển thị trạng thái. Công cụ đặt quyền đọc, ghi cho chủ sở hữu khi hệ thống tệp hỗ trợ quyền POSIX. &
+Dùng một giá trị thử để kiểm tra nơi lưu và nội dung hiển thị trên terminal. Trên môi trường POSIX, kiểm tra quyền đọc, ghi của tệp đã lưu. \\
 \addlinespace
 Khả năng tái lập phép đo &
-Mỗi đợt đo phải lưu phiên bản mã nguồn, cấu hình thực thi, GPU thực tế và mã băm của tải đo để đối chiếu giữa các chế độ. &
-Kiểm tra dữ liệu lưu của chiến dịch và thử kiểm định khi bản ghi thiếu hoặc sai cấu hình. \\
+Để nhóm có thể thực hiện lại phép so sánh, mỗi đợt đo phải lưu phiên bản mã nguồn, GPU thực tế, cấu hình máy chủ và mã băm của tập yêu cầu đã gửi. &
+Đối chiếu hồ sơ các lượt đo để xác nhận những cấu hình đem ra so sánh dùng chung GPU và tập yêu cầu. Thử sửa hoặc bỏ một trường cấu hình để kiểm tra bộ kiểm định có phát hiện sai khác hay không. \\
 \end{longtable}
 }
 
