@@ -195,7 +195,7 @@ Dùng một giá trị thử để kiểm tra nơi lưu và nội dung hiển th
 \subsection{Biểu đồ tuần tự}
 \label{subsec:tuan-tu-flexsds}
 
-Hình~\ref{fig:tuan-tu-flexsds} minh họa quá trình khởi chạy máy chủ trên Modal, đăng ký endpoint và sử dụng endpoint để hỏi dữ liệu từ web console. Trước khi khởi chạy, FlexSDS kiểm tra GPU, mô hình và hồ sơ chi phí. Người vận hành có thể hiệu chuẩn GPU để tạo hồ sơ khi cần.
+Hình~\ref{fig:tuan-tu-flexsds} minh họa quá trình triển khai và vận hành máy chủ suy luận bằng FlexSDS CLI trên Modal. Trước khi khởi chạy, CLI xác thực tài khoản, kiểm tra cấu hình và tra hồ sơ chi phí. Nếu thiếu hồ sơ phù hợp, người vận hành có thể chạy hiệu chuẩn rồi khởi chạy lại.
 
 \begin{figure}[H]
   \centering
@@ -207,13 +207,13 @@ Hình~\ref{fig:tuan-tu-flexsds} minh họa quá trình khởi chạy máy chủ 
   \linethickness{.45pt}
   % Tọa độ x là tâm cột, tọa độ y giảm theo thứ tự thông điệp.
   \newcommand{\FlexSeqParticipant}[2]{%
-    \put(#1,161){\makebox(0,0){\fcolorbox{blue!30!black}{blue!4}{%
-      \parbox[c][10mm][c]{20mm}{\centering\bfseries #2}}}}%
-    \multiput(#1,5)(0,2.4){63}{\color{black!45}\line(0,1){1.2}}%
+    \put(#1,164){\makebox(0,0){\fcolorbox{blue!30!black}{blue!4}{%
+      \parbox[c][10mm][c]{28mm}{\centering\bfseries #2}}}}%
+    \multiput(#1,7)(0,2.4){64}{\color{black!45}\line(0,1){1.2}}%
   }
   \newcommand{\FlexSeqPhase}[2]{%
-    \put(0,#1){\colorbox{blue!6}{%
-      \parbox[c][5mm][c]{152mm}{\hspace{1.2mm}\bfseries #2}}}%
+    \put(0,#1){\makebox(0,0)[lb]{\colorbox{blue!6}{%
+      \parbox[c][5mm][c]{152mm}{\hspace{1.2mm}\bfseries #2}}}}%
   }
   \newcommand{\FlexSeqLabel}[4]{%
     \put(\numexpr(#1+#2)/2\relax,#3){%
@@ -238,53 +238,48 @@ Hình~\ref{fig:tuan-tu-flexsds} minh họa quá trình khởi chạy máy chủ 
     \fi
     \FlexSeqLabel{#1}{#2}{#3}{#4}%
   }
-  \begin{picture}(153,167)(-.5,0)
-    \FlexSeqParticipant{10}{Người\\vận hành}
-    \FlexSeqParticipant{32}{FlexSDS\\CLI}
-    \FlexSeqParticipant{54}{Máy chủ\\vLLM}
-    \FlexSeqParticipant{76}{PostgreSQL}
-    \FlexSeqParticipant{98}{FastAPI}
-    \FlexSeqParticipant{120}{Web\\Next.js}
-    \FlexSeqParticipant{142}{Người dùng\\web}
+  \begin{picture}(154,170)(-1,0)
+    \FlexSeqParticipant{14}{Người vận hành}
+    \FlexSeqParticipant{44}{FlexSDS CLI}
+    \FlexSeqParticipant{75}{Nền tảng Modal}
+    \FlexSeqParticipant{106}{Máy chủ vLLM}
+    \FlexSeqParticipant{137}{Ứng dụng\\gọi API}
 
-    \FlexSeqPhase{149}{Chuẩn bị và khởi chạy máy chủ}
-    \FlexSeqCall{10}{32}{144}{Chọn cấu hình}
-    \put(32,140){\line(1,0){4}}
-    \put(36,140){\line(0,-1){3}}
-    \put(36,137){\vector(-1,0){4}}
-    \put(37,138){\makebox(0,0)[l]{Kiểm tra}}
-    \FlexSeqCall{32}{54}{131}{Chạy vLLM}
-    \FlexSeqCall{32}{54}{125.5}{Kiểm tra API}
-    \FlexSeqReply{54}{32}{120}{Kết quả thử}
-    \FlexSeqReply{32}{10}{114.5}{URL và model}
+    \FlexSeqPhase{152}{Chuẩn bị và khởi chạy máy chủ}
+    \FlexSeqCall{14}{44}{147}{Chọn cấu hình}
+    \FlexSeqCall{44}{75}{141}{Xác minh token}
+    \FlexSeqReply{75}{44}{135}{Trạng thái xác thực}
+    \put(44,130){\line(1,0){4}}
+    \put(48,130){\line(0,-1){5}}
+    \put(48,125){\vector(-1,0){4}}
+    \put(49,127.5){\makebox(0,0)[l]{\shortstack[l]{Kiểm tra mô hình,\\GPU và hồ sơ}}}
+    \FlexSeqCall{44}{75}{118}{Triển khai ứng dụng}
+    \FlexSeqCall{75}{106}{112}{Khởi chạy vLLM}
+    \FlexSeqCall{44}{106}{106}{Kiểm tra sức khỏe, mô hình và sinh thử}
+    \FlexSeqReply{106}{44}{100}{Kết quả sinh thử}
+    \FlexSeqReply{44}{14}{94}{URL và tên mô hình}
 
-    \FlexSeqPhase{105.5}{Đăng ký endpoint trên web console}
-    \FlexSeqCall{10}{120}{100.5}{Nhập URL endpoint}
-    \FlexSeqCall{120}{98}{95}{Đăng ký URL}
-    \FlexSeqCall{98}{54}{89.5}{\texttt{GET /v1/models}}
-    \FlexSeqReply{54}{98}{84}{Model đang phục vụ}
-    \FlexSeqCall{98}{76}{78.5}{Lưu endpoint}
-    \FlexSeqReply{98}{120}{73}{Đã đăng ký}
+    \FlexSeqPhase{85}{Phục vụ yêu cầu suy luận}
+    \FlexSeqCall{137}{106}{80}{Gửi yêu cầu suy luận}
+    \FlexSeqReply{106}{137}{74}{Trả token đầu ra}
 
-    \FlexSeqPhase{64}{Phục vụ yêu cầu hỏi dữ liệu}
-    \FlexSeqCall{142}{120}{59}{Đặt câu hỏi}
-    \FlexSeqCall{120}{98}{53.5}{Gửi câu hỏi}
-    \FlexSeqCall{98}{54}{48}{Yêu cầu sinh SQL}
-    \FlexSeqReply{54}{98}{42.5}{SQL đề xuất}
-    \FlexSeqCall{98}{76}{37}{Truy vấn đọc}
-    \FlexSeqReply{76}{98}{31.5}{Dòng dữ liệu}
-    \FlexSeqCall{98}{54}{26}{Viết câu trả lời từ dữ liệu}
-    \FlexSeqReply{54}{98}{20.5}{Token qua SSE}
-    \FlexSeqReply{98}{120}{15}{Trả kết quả}
-    \FlexSeqReply{120}{142}{9.5}{Hiện kết quả}
+    \FlexSeqPhase{65}{Giám sát và dừng bản triển khai}
+    \FlexSeqCall{14}{44}{60}{Yêu cầu xem nhật ký}
+    \FlexSeqCall{44}{75}{54}{Mở luồng nhật ký}
+    \FlexSeqReply{75}{44}{48}{Bản ghi của phiên}
+    \FlexSeqReply{44}{14}{42}{Hiển thị nhật ký}
+    \FlexSeqCall{14}{44}{36}{Xác nhận dừng}
+    \FlexSeqCall{44}{75}{30}{Dừng bản triển khai}
+    \FlexSeqReply{75}{44}{24}{Trạng thái dừng}
+    \FlexSeqReply{44}{14}{18}{Thông báo kết quả}
   \end{picture}
   \par
   \endgroup
-  \caption{Biểu đồ tuần tự tổng thể của hệ thống FlexSDS}
+  \caption{Biểu đồ tuần tự triển khai và vận hành FlexSDS CLI}
   \label{fig:tuan-tu-flexsds}
 \end{figure}
 
-Khi dùng Colab, FlexSDS chuẩn bị notebook để người vận hành chạy trên phiên GPU và lấy URL qua tunnel. Trong chế độ thích ứng, bộ lập lịch của vLLM chọn ngân sách nháp ở mỗi bước giải mã. Khi hỏi dữ liệu, FastAPI kiểm tra câu SQL do mô hình sinh trước khi truy vấn cơ sở dữ liệu, rồi gọi mô hình để viết câu trả lời từ các dòng kết quả. Khi lập báo cáo, FastAPI cung cấp các bảng số liệu để mô hình đề xuất biểu đồ và viết nhận xét. Với trích xuất hóa đơn và đo hiệu năng trực tiếp, FastAPI trả mã tác vụ để giao diện theo dõi tiến độ trong lúc xử lý nền.
+Khi dùng Colab, CLI chuẩn bị notebook để người vận hành khởi chạy vLLM trên phiên GPU. Người vận hành có thể nhập URL tunnel để CLI kiểm tra kết nối và kết thúc phiên trên Colab. Với GPU cục bộ, CLI khởi chạy tiến trình vLLM trên máy và kiểm tra endpoint sau khi khởi chạy.
 
 %=====================================================================
 \section{Thiết kế hệ thống}
@@ -293,7 +288,89 @@ Khi dùng Colab, FlexSDS chuẩn bị notebook để người vận hành chạy
 \subsection{Kiến trúc tổng thể}
 \label{sec:kien-truc}
 
-\CanBoSung{Cho người đọc thấy cách các thành phần của FlexSDS phối hợp. Vẽ sơ đồ với người vận hành, công cụ dòng lệnh, hai nhánh khởi chạy trên Modal và Colab, máy chủ vLLM và ứng dụng gọi API. Chỉ ra vị trí của bộ điều khiển thích ứng trong máy chủ chạy chế độ này.}
+Hình~\ref{fig:kien-truc-flexsds-cli} trình bày bốn tầng của FlexSDS CLI. Công cụ dòng lệnh chạy trên máy người vận hành. Khi chọn chế độ thích ứng, CLI truyền đường dẫn hồ sơ chi phí cùng cấu hình bộ lập lịch và bộ thực thi cho vLLM. Bộ điều khiển thích ứng và các lớp tích hợp được nạp trong tiến trình phục vụ.
+
+\begin{figure}[H]
+  \centering
+  \begingroup
+  \setlength{\unitlength}{1mm}
+  \setlength{\fboxsep}{0pt}
+  \fontsize{10.5}{12.5}\selectfont
+  \color{black}
+  \linethickness{.5pt}
+  \newcommand{\FlexArchLayer}[3]{%
+    \put(3,#1){\makebox(0,0)[lb]{\fcolorbox{blue!30!black}{blue!4}{%
+      \parbox[c][16mm][c]{146mm}{\centering{\bfseries #2}\par\vspace{.7mm}#3}}}}%
+  }
+  \begin{picture}(152,118)
+    \put(76,114){\makebox(0,0){Người vận hành}}
+    \put(76,111){\vector(0,-1){7}}
+    \FlexArchLayer{88}{1. Tầng giao diện dòng lệnh}{%
+      Lệnh và menu tương tác\\
+      Xác thực, kiểm tra cấu hình và quản lý phiên phục vụ}
+
+    \put(76,88){\vector(0,-1){7}}
+    \FlexArchLayer{65}{2. Tầng điều khiển thích ứng}{%
+      Hồ sơ chi phí GPU và ước lượng tỉ lệ chấp nhận nháp\\
+      \texttt{AdaptiveBudgetPlanner} chọn ngân sách $K$}
+
+    \put(73,65){\vector(0,-1){7}}
+    \put(79,58){\vector(0,1){7}}
+    \put(71,61.5){\makebox(0,0)[r]{Ngân sách $K$}}
+    \put(81,61.5){\makebox(0,0)[l]{Trạng thái batch và phản hồi}}
+    \FlexArchLayer{42}{3. Tầng tích hợp vLLM và bộ lập lịch}{%
+      \texttt{AdaptiveAsyncScheduler} và \texttt{LineageUniProcExecutor}\\
+      Áp dụng $K$ và đối khớp nguồn của nháp đã xác thực}
+
+    \put(73,42){\vector(0,-1){7}}
+    \put(79,35){\vector(0,1){7}}
+    \FlexArchLayer{19}{4. Tầng nền tảng thực thi}{%
+      Tiến trình vLLM trên Modal, Colab hoặc GPU cục bộ\\
+      GPU thực thi mô hình và vLLM cung cấp API tương thích OpenAI}
+    \put(76,8){\vector(0,1){11}}
+    \put(80,13.5){\makebox(0,0)[l]{HTTP \texttt{/v1}}}
+    \put(76,5){\makebox(0,0){Ứng dụng gọi API}}
+  \end{picture}
+  \par
+  \endgroup
+  \caption{Kiến trúc bốn tầng của FlexSDS CLI}
+  \label{fig:kien-truc-flexsds-cli}
+\end{figure}
+
+\subsubsection*{Tầng 1. Giao diện dòng lệnh}
+
+\begin{itemize}
+  \item \textbf{Tiếp nhận lệnh và cấu hình.} Mô-đun \texttt{flexsds.cli.main} phân tích tham số và gọi chức năng tương ứng. Menu trong \texttt{flexsds.cli.wizard} hướng dẫn người vận hành chọn nền tảng, GPU, mô hình và giới hạn phục vụ, sau đó lưu cấu hình vào \texttt{serving\_config.json}.
+  \item \textbf{Kiểm tra trước khi khởi chạy.} Mô-đun \texttt{flexsds.core.hardware} cung cấp thông tin GPU và bộ nhớ. Mô-đun \texttt{flexsds.core.compatibility} kiểm tra khả năng ghép cặp mô hình đích với bộ nháp và ước lượng VRAM theo độ dài ngữ cảnh và số yêu cầu đồng thời được cấu hình.
+  \item \textbf{Quản lý thông tin xác thực.} Mô-đun \texttt{modal\_auth} xác minh cặp token Modal và lấy tên không gian làm việc. \texttt{CredentialsManager} lưu hoặc xóa thông tin xác thực trên máy người vận hành và che giá trị bí mật khi hiển thị trạng thái.
+  \item \textbf{Điều phối và giám sát phiên phục vụ.} CLI chọn bộ khởi chạy và hiển thị tiến độ. Menu quản lý endpoint cho phép xem thông tin và dừng bản triển khai Modal. Lệnh \texttt{flexsds monitor} đọc tệp bản ghi để hiển thị thống kê theo yêu cầu hoặc theo bước.
+\end{itemize}
+
+\subsubsection*{Tầng 2. Điều khiển thích ứng}
+
+\begin{itemize}
+  \item \textbf{Hiệu chuẩn và hồ sơ chi phí GPU.} Phân hệ \texttt{calibration} đo thời gian các thành phần suy luận trên GPU cục bộ hoặc Modal. Các mô-đun \texttt{cost\_model} và \texttt{step\_profile} xử lý việc dựng, kiểm tra và tra cứu bảng chi phí $C(K,B)$ theo ngân sách nháp $K$ và kích thước batch $B$.
+  \item \textbf{Trạng thái theo yêu cầu.} \texttt{AdaptiveProposerAdapter} quản lý bộ điều khiển của từng yêu cầu. Lớp \texttt{AdaptiveDraftController} cập nhật ước lượng tỉ lệ chấp nhận từ kết quả xác thực và đưa ngân sách nháp về~0 khi bộ nhớ chịu áp lực.
+  \item \textbf{Lập kế hoạch ngân sách.} \texttt{AdaptiveBudgetPlanner} kết hợp ước lượng tỉ lệ chấp nhận của các yêu cầu với chi phí bước để chọn $K$ cho batch. Các phương án được so sánh theo số token đầu ra kỳ vọng trên một đơn vị thời gian.
+  \item \textbf{Hiệu chỉnh chi phí trong lúc phục vụ.} \texttt{StepCostCorrector} so sánh thời gian bước quan sát được với giá trị tra từ hồ sơ để cập nhật hệ số hiệu chỉnh theo $K$ và nhóm kích thước batch. Bộ lập kế hoạch dùng chi phí đã hiệu chỉnh ở các bước sau.
+\end{itemize}
+
+\subsubsection*{Tầng 3. Tích hợp vLLM và bộ lập lịch}
+
+\begin{itemize}
+  \item \textbf{Bộ lập lịch thích ứng.} \texttt{AdaptiveAsyncScheduler} lấy trạng thái batch, mức sử dụng KV cache và thông tin VRAM nếu có, rồi gọi bộ lập kế hoạch. Bộ lập lịch ghi ngân sách $K$ vào bảng tra cứu \texttt{dynamic\_sd\_lookup} của vLLM và có thể giảm số vị trí dành cho nháp của từng yêu cầu.
+  \item \textbf{Nguồn gốc chuỗi nháp.} \texttt{LineageUniProcExecutor} kiểm tra phiên bản và mã băm các tệp nguồn vLLM liên quan khi khởi tạo. Trong lúc chạy, bộ thực thi phối hợp với \texttt{LineageLedger} để ghi nhận bước tạo nháp và bước đưa chuỗi nháp vào xác thực.
+  \item \textbf{Chuyển phản hồi về bộ điều khiển.} Khi có kết quả thực thi, bộ lập lịch đối chiếu số token nháp và số token được chấp nhận với yêu cầu và quyết định đã sinh chuỗi nháp. Bộ lập lịch gửi phản hồi hợp lệ cùng các mẫu thời gian bước cho bộ lập kế hoạch để cập nhật trạng thái và chi phí.
+\end{itemize}
+
+\subsubsection*{Tầng 4. Nền tảng thực thi}
+
+\begin{itemize}
+  \item \textbf{Modal.} \texttt{ModalServingRunner} chuyển cấu hình vào ứng dụng Modal. Container trên GPU kiểm tra hồ sơ chi phí khi bật chế độ thích ứng rồi khởi chạy vLLM.
+  \item \textbf{Colab.} \texttt{ColabServingRunner} chuẩn bị notebook có cấu hình phục vụ. Người vận hành chạy notebook trên phiên GPU và có thể nhập URL tunnel để CLI kiểm tra kết nối.
+  \item \textbf{GPU cục bộ.} \texttt{LocalServingRunner} dựng lệnh \texttt{vllm serve} và khởi chạy tiến trình trên máy có GPU CUDA. Trên Modal và máy cục bộ, mô-đun \texttt{readiness} kiểm tra sức khỏe máy chủ, lấy danh sách mô hình và gửi yêu cầu sinh thử để xác nhận endpoint sẵn sàng.
+  \item \textbf{Máy chủ và API suy luận.} vLLM quản lý batch và KV cache, thực thi mô hình đích cùng bộ nháp khi bật giải mã suy đoán và trả kết quả cho ứng dụng qua API tương thích OpenAI.
+\end{itemize}
 
 \subsection{Thiết kế các luồng vận cho từng usecase}
 
