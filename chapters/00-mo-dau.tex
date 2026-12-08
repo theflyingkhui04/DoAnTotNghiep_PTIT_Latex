@@ -1,7 +1,7 @@
 \TrangKhongSo{MỞ ĐẦU}
 
-{\color{red}
-Khi sử dụng một dịch vụ LLM, người dùng phải chờ mô hình xử lý đầu vào rồi sinh câu trả lời. Với cách giải mã thông thường, mô hình sinh từng token dựa trên các token đã có. Câu trả lời càng dài thì mô hình càng phải chạy nhiều lượt nối tiếp trên GPU. Giải mã suy đoán có thể giảm số lượt chạy của mô hình đích bằng cách cho một bộ nháp đề xuất trước một chuỗi token. Mô hình đích kiểm tra chuỗi nháp trong một lượt và có thể chấp nhận nhiều token cùng lúc~\cite{leviathan2023speculative}.
+{\color{black}
+Mô hình ngôn ngữ lớn LLM ngày càng được sử dụng rộng rãi. Với những tổ chức cần giữ dữ liệu trong hạ tầng của mình, cách phù hợp là tự triển khai các mô hình mã nguồn mở trên GPU riêng hoặc GPU thuê. Khi sử dụng một dịch vụ LLM, người dùng phải chờ mô hình xử lý đầu vào rồi sinh câu trả lời. Với cách giải mã thông thường, mô hình sinh từng token dựa trên các token đã có. Câu trả lời càng dài thì mô hình càng phải chạy nhiều lượt nối tiếp trên GPU. Giải mã suy đoán có thể giảm số lượt chạy của mô hình đích bằng cách cho một bộ nháp đề xuất trước một chuỗi token. Mô hình đích kiểm tra chuỗi nháp trong một lượt và có thể chấp nhận nhiều token cùng lúc~\cite{leviathan2023speculative}.
 
 Ngân sách nháp là số token tối đa mà bộ nháp được phép đề xuất trong mỗi lượt. Với một cấu hình cố định, người vận hành đặt giới hạn này trước khi khởi chạy máy chủ. Chẳng hạn, nếu đặt ngân sách là bốn token thay cho hai token, bộ nháp có thể đề xuất một chuỗi dài hơn. Hệ thống có thể sinh thêm token trong cùng lượt nếu phần nháp đề xuất thêm được chấp nhận. Việc tạo và xác thực phần nháp đó cũng tốn thêm thời gian. Chi phí này phụ thuộc vào GPU và số yêu cầu được xử lý cùng lúc, nên một ngân sách có lợi ở mức tải thấp có thể làm chậm quá trình sinh khi tải tăng~\cite{liu2025turbospec}.
 \par}

@@ -1,8 +1,8 @@
 \chapter{Phân tích và thiết kế hệ thống}
 \label{chap:thiet-ke}
 
-{\color{red}
-Chương này phân tích yêu cầu của FlexSDS, từ đối tượng sử dụng đến các chức năng cần có để vận hành máy chủ. Phần thiết kế trình bày kiến trúc, các luồng vận hành, hồ sơ chi phí và cách tích hợp bộ điều khiển với vLLM.
+{\color{black}
+Chương này gồm hai phần: đầu tiên phân tích yêu cầu của hệ thống FlexSDS, từ đối tượng sử dụng đến các chức năng cần có để vận hành máy chủ. Tiếp theo là phần thiết kế trình bày kiến trúc, các luồng vận hành, hồ sơ chi phí và cách tích hợp bộ điều khiển với vLLM.
 \par}
 
 %=====================================================================
@@ -12,14 +12,14 @@ Chương này phân tích yêu cầu của FlexSDS, từ đối tượng sử d�
 \subsection{Bối cảnh sử dụng}
 
 {\color{black}
-FlexSDS phục vụ các tổ chức và cá nhân triển khai mô hình ngôn ngữ trên GPU của Modal hoặc Colab. Sau khi máy chủ sẵn sàng, các ứng dụng có thể gọi mô hình qua API tương thích OpenAI. Trong lúc phục vụ, hệ thống tự động chọn số token nháp phù hợp với GPU và số yêu cầu đang xử lý để cải thiện tốc độ sinh token.
+Hệ thống FlexSDS phục vụ các tổ chức và cá nhân triển khai mô hình ngôn ngữ trên GPU của Modal hoặc Colab. Sau khi máy chủ sẵn sàng, các ứng dụng có thể gọi mô hình qua API tương thích OpenAI. Trong lúc phục vụ, hệ thống tự động chọn số token nháp phù hợp với GPU và số yêu cầu đang xử lý để cải thiện tốc độ sinh token.
 \par}
 
 \subsection{Các tác nhân của hệ thống}
 
 \noindent\begin{minipage}{\linewidth}
 
-\captionof{table}{Các tác nhân và cách tương tác với FlexSDS}
+
 \label{tab:tac-nhan-flexsds}
 {\small\color{black}
 \renewcommand{\arraystretch}{1.15}
@@ -28,7 +28,7 @@ FlexSDS phục vụ các tổ chức và cá nhân triển khai mô hình ngôn 
 \hline
 \multicolumn{1}{|c|}{STT} & \multicolumn{1}{c|}{Tác nhân} & \multicolumn{1}{c|}{Mục đích} & \multicolumn{1}{c|}{Mô tả} \\
 \hline
-1 & Người vận hành & Chuẩn bị và quản lý máy chủ suy luận. &
+1 & Người vận hành & Chuẩn bị, quản lý máy chủ suy luận. Test và ghi lại các thông số &
 Cấu hình hoặc xoá thông tin xác thực, kiểm tra tương thích, đo chi phí GPU, khởi chạy máy chủ, xem nhật ký và dừng dịch vụ. \\
 \hline
 2 & Ứng dụng gửi yêu cầu & Sử dụng dịch vụ suy luận. &
@@ -36,6 +36,7 @@ Gửi yêu cầu đến API của máy chủ đã khởi chạy và nhận nội
 \hline
 \end{tabularx}
 }
+\captionof{table}{Các tác nhân trong hệ thống}
 \end{minipage}\par
 
 \subsection{Các thực thể dữ liệu chính}
@@ -43,7 +44,6 @@ Gửi yêu cầu đến API của máy chủ đã khởi chạy và nhận nội
 {\small
 \renewcommand{\arraystretch}{1.15}
 \begin{longtable}{|>{\centering\arraybackslash}m{8mm}|>{\raggedright\arraybackslash}m{44mm}|>{\raggedright\arraybackslash}m{\dimexpr\linewidth-52mm-6\tabcolsep-4\arrayrulewidth\relax}|}
-\caption{Các thực thể dữ liệu chính của FlexSDS}\label{tab:thuc-the-flexsds} \\
 \hline
 \multicolumn{1}{|c|}{STT} & \multicolumn{1}{c|}{Thực thể dữ liệu} & \multicolumn{1}{c|}{Thông tin và vai trò} \\
 \hline
@@ -55,12 +55,12 @@ Gửi yêu cầu đến API của máy chủ đã khởi chạy và nhận nội
 \endfoot
 \endlastfoot
 \multicolumn{3}{|c|}{Kiểm tra cấu hình và thông tin xác thực} \\* \hline
-1 & Thông tin xác thực Modal & Mã token và phần bí mật dùng khi FlexSDS thao tác trên Modal. \\ \hline
-2 & Không gian làm việc Modal & Không gian làm việc liên kết với thông tin xác thực. FlexSDS hiển thị tên sau khi kiểm tra token. \\ \hline
+1 & Thông tin xác thực tài khoản Modal & Mã token và secret key dùng để kết nối hệ thống FlexSDS với platform Modal \\ \hline
+2 & Workspace trên Modal & Không gian làm việc liên kết với thông tin xác thực. Hệ thống chỉ hiển thị tên sau khi kiểm tra token. \\ \hline
 3 & Danh mục GPU & Các loại GPU có thể chọn, cùng dung lượng VRAM, kiến trúc và thông số dùng khi kiểm tra cấu hình. \\ \hline
-4 & Thông tin phần cứng & Tên thiết bị, kiến trúc và dung lượng bộ nhớ dùng để kiểm tra GPU dự kiến hoặc đối chiếu thiết bị thực tế. \\ \hline
+4 & Thông tin phần cứng & Tên thiết bị, kiến trúc và dung lượng bộ nhớ dùng để kiểm tra GPU sẽ mượn \\ \hline
 5 & Mô hình đích & Mã mô hình, phiên bản trọng số và cấu hình của mô hình sinh câu trả lời. \\ \hline
-6 & Bộ nháp & Checkpoint, phiên bản trọng số và phương pháp suy đoán của mô hình đề xuất token. \\ \hline
+6 & Bộ nháp & Mã mô hình, phiên bản trọng số và phương pháp suy đoán của mô hình đề xuất token. \\ \hline
 7 & Kết quả kiểm tra tương thích & Kết quả kiểm tra cặp mô hình, bộ từ vựng, VRAM ước lượng và các lý do chặn khởi chạy nếu có. \\ \hline
 \multicolumn{3}{|c|}{Hiệu chuẩn và hồ sơ chi phí} \\* \hline
 8 & Cấu hình hiệu chuẩn & GPU, cặp mô hình, chế độ đo và các mức ngân sách nháp, kích thước batch cần đo. \\ \hline
@@ -88,6 +88,7 @@ Gửi yêu cầu đến API của máy chủ đã khởi chạy và nhận nội
 28 & Kết quả xác thực & Số token nháp đã đưa vào xác thực và số token được chấp nhận, gắn với quyết định đã sinh chuỗi nháp. \\ \hline
 29 & Dữ liệu hiệu chỉnh chi phí & Thời gian quan sát trong lúc phục vụ và hệ số dùng để hiệu chỉnh chi phí tra từ hồ sơ. \\ \hline
 30 & Nhật ký điều khiển & Bản ghi về kế hoạch, ngân sách đã áp dụng, kết quả xác thực và các lần hiệu chỉnh chi phí. \\ \hline
+\caption{Các thực thể dữ liệu chính của FlexSDS}\label{tab:thuc-the-flexsds} \\
 \end{longtable}
 }
 
@@ -190,12 +191,22 @@ Dùng một giá trị thử để kiểm tra nơi lưu và nội dung hiển th
 \end{longtable}
 }
 
+
 \subsection{Usecase diagram tổng quan cho toàn hệ thống}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.95\textwidth,
+        height=0.75\textheight,
+        keepaspectratio]
+        {assets/diagrams/so_do_tong_quan.png}
+    \caption{Biểu đồ ca sử dụng tổng quan của hệ thống FlexSDS}
+    \label{fig:usecase-overview}
+\end{figure}
+
 
 \subsection{Biểu đồ tuần tự}
 \label{subsec:tuan-tu-flexsds}
-
-Hình~\ref{fig:tuan-tu-flexsds} minh họa cách triển khai và vận hành máy chủ suy luận bằng FlexSDS trên Modal. CLI xác minh token khi người vận hành cấu hình thông tin xác thực và kiểm tra cấu hình, hồ sơ chi phí trước khi khởi chạy. Các giai đoạn dùng chung năm đường sống từ đầu đến cuối biểu đồ.
 
 \definecolor{FlexDiagramBlue}{HTML}{7ACFF5}
 \newcommand{\FlexSeqParticipant}[4]{%
@@ -291,7 +302,7 @@ Hình~\ref{fig:tuan-tu-flexsds} minh họa cách triển khai và vận hành m�
   \label{fig:tuan-tu-flexsds}
 \end{figure}
 
-Khi dùng Colab, CLI chuẩn bị notebook để người vận hành khởi chạy vLLM trên phiên GPU. Người vận hành có thể nhập URL tunnel để CLI kiểm tra kết nối và kết thúc phiên trên Colab. Với GPU cục bộ, CLI khởi chạy tiến trình vLLM trên máy và kiểm tra endpoint sau khi khởi chạy.
+Đối với trường hợp sử dụng server bằng runtime trên Colab, hệ thống chuẩn bị notebook để người vận hành khởi chạy vLLM trên phiên GPU. Người vận hành có thể nhập URL tunnel để hệ thống kiểm tra kết nối và kết thúc phiên trên Colab.
 
 %=====================================================================
 \section{Thiết kế hệ thống}
@@ -300,58 +311,51 @@ Khi dùng Colab, CLI chuẩn bị notebook để người vận hành khởi ch�
 \subsection{Kiến trúc tổng thể}
 \label{sec:kien-truc}
 
-Hình~\ref{fig:kien-truc-flexsds-cli} cho thấy cách công cụ dòng lệnh, bộ điều khiển và máy chủ suy luận phối hợp. Công cụ dòng lệnh chạy trên máy người vận hành. Khi bật chế độ thích ứng, bộ điều khiển và phần tích hợp với bộ lập lịch chạy trong tiến trình vLLM trên máy phục vụ.
-
-\begin{figure}[H]
-  \centering
-  \begingroup
-  \setlength{\unitlength}{1mm}
-  \setlength{\fboxsep}{0pt}
-  \fontsize{10.5}{12.5}\selectfont
-  \color{black}
-  \linethickness{.5pt}
-  \newcommand{\FlexArchLayer}[3]{%
-    \put(3,#1){\makebox(0,0)[lb]{\fcolorbox{blue!30!black}{FlexDiagramBlue}{%
-      \parbox[c][16mm][c]{146mm}{\centering{\bfseries #2}\par\vspace{.7mm}#3}}}}%
-  }
-  \begin{picture}(152,130)
-    \put(76,126){\makebox(0,0){Người vận hành}}
-    \put(76,123){\vector(0,-1){7}}
-    \FlexArchLayer{100}{1. Tầng giao diện dòng lệnh}{%
-      Lệnh và menu tương tác\\
-      Xác thực, kiểm tra cấu hình và quản lý phiên phục vụ}
-
-    \put(76,100){\vector(0,-1){11}}
-    \put(80,94.5){\makebox(0,0)[l]{Cấu hình thích ứng}}
-    \FlexArchLayer{73}{2. Tầng điều khiển thích ứng}{%
-      Hồ sơ chi phí GPU và ước lượng tỉ lệ chấp nhận nháp\\
-      \texttt{AdaptiveBudgetPlanner} chọn ngân sách $K$}
-
-    \put(73,73){\vector(0,-1){11}}
-    \put(79,62){\vector(0,1){11}}
-    \put(71,67.5){\makebox(0,0)[r]{Ngân sách $K$}}
-    \put(81,67.5){\makebox(0,0)[l]{Trạng thái batch và phản hồi}}
-    \FlexArchLayer{46}{3. Tầng tích hợp vLLM và bộ lập lịch}{%
-      \texttt{AdaptiveAsyncScheduler} và \texttt{LineageUniProcExecutor}\\
-      Áp dụng $K$ và đối khớp nguồn của nháp đã xác thực}
-
-    \put(73,46){\vector(0,-1){11}}
-    \put(79,35){\vector(0,1){11}}
-    \put(71,40.5){\makebox(0,0)[r]{Lượt thực thi}}
-    \put(81,40.5){\makebox(0,0)[l]{Kết quả thực thi}}
-    \FlexArchLayer{19}{4. Tầng nền tảng thực thi}{%
-      Tiến trình vLLM trên Modal, Colab hoặc GPU cục bộ\\
-      GPU thực thi mô hình và vLLM cung cấp API tương thích OpenAI}
-    \put(73,8){\vector(0,1){11}}
-    \put(79,19){\vector(0,-1){11}}
-    \put(71,13.5){\makebox(0,0)[r]{Yêu cầu HTTP \texttt{/v1}}}
-    \put(81,13.5){\makebox(0,0)[l]{Kết quả suy luận}}
-    \put(76,5){\makebox(0,0){Ứng dụng gọi API}}
-  \end{picture}
-  \par
-  \endgroup
-  \caption{Kiến trúc bốn tầng của FlexSDS CLI}
-  \label{fig:kien-truc-flexsds-cli}
+\begin{figure}[!htbp]
+\centering
+\resizebox{\linewidth}{!}{
+\begin{tikzpicture}[
+  font=\small,
+  box/.style={draw, rounded corners=2pt, align=center, text width=27mm, minimum height=11mm, inner sep=2pt},
+  core/.style={box, fill=orange!35, very thick},
+  glue/.style={box, fill=orange!12},
+  eng/.style={box, fill=gray!15},
+  file/.style={box, fill=yellow!20, rounded corners=0pt},
+  tool/.style={box, fill=blue!10},
+  arr/.style={-{Stealth}, semithick},
+  both/.style={{Stealth}-{Stealth}, semithick},
+  lab/.style={font=\footnotesize, fill=white, inner sep=1pt, align=center}
+]
+\node[tool] (cli) at (0,5.4) {Công cụ dòng lệnh FlexSDS};
+\node[tool] (client) at (5.2,5.4) {Ứng dụng client};
+\node[tool] (bench) at (9.0,5.4) {Bộ đo};
+\node[eng] (api) at (5.2,2.9) {Máy chủ API tương thích OpenAI};
+\node[glue] (sched) at (9.0,2.9) {Bộ lập lịch mở rộng};
+\node[glue] (exec) at (13.6,2.9) {Bộ thực thi ghi nguồn gốc};
+\node[core] (ctrl) at (9.0,0.5) {Bộ điều khiển ngân sách nháp};
+\node[eng] (model) at (13.6,0.5) {Mô hình đích và đầu nháp};
+\node[file] (prof) at (0,0.5) {Hồ sơ chi phí $C(K,B)$};
+\node[file] (log) at (5.2,-2.4) {Logs};
+\coordinate (sbot) at (3.6,-0.9);
+\begin{scope}[on background layer]
+\node[draw, thick, dashed, rounded corners=4pt, fit=(sbot)(api)(exec)(ctrl)(model), inner xsep=4mm, inner ysep=3mm] (srv) {};
+\end{scope}
+\node[anchor=south west, font=\small\bfseries] at ([xshift=1.5mm, yshift=1mm]srv.south west) {Tiến trình vLLM trên một GPU};
+\draw[arr] (client.south) -- node[lab, pos=0.4] {yêu cầu} (api.north);
+\draw[arr] (bench.south west) -- node[lab, pos=0.35] {yêu cầu đo} (api.north east);
+\draw[arr] (api) -- (sched);
+\draw[both] (sched) -- node[lab] {batch, $K$\\kết quả} (exec);
+\draw[both] (exec) -- node[lab] {thực thi} (model);
+\draw[both] (sched) -- node[lab] {$K$ / phản hồi} (ctrl);
+\draw[arr] (prof) -- node[lab] {nạp khi khởi động} (ctrl);
+\draw[arr] (ctrl.south) |- node[lab, pos=0.75] {ghi mỗi bước} (log.east);
+\draw[arr, dashed] (log.west) -| node[lab, pos=0.75] {dựng hồ sơ\\đo theo bước} (prof.south);
+\draw[arr] (cli.south) -- node[lab] {đo hồ sơ\\khởi đầu} (prof.north);
+\draw[arr] (cli.east) -- node[lab, above, sloped] {khởi chạy} (srv.west |- 0,3.0);
+\end{tikzpicture}
+}
+\caption[]{Kiến trúc chi tiết của lớp điều chỉnh ngân sách nháp thích ứng}
+\label{fig:k-kien-truc}
 \end{figure}
 
 Người vận hành dùng menu hoặc nhập lệnh để chọn nền tảng, GPU, cặp mô hình và giới hạn phục vụ. Trước khi khởi chạy, CLI kiểm tra khả năng ghép cặp giữa mô hình đích và bộ nháp, sau đó đối chiếu dung lượng VRAM của GPU với nhu cầu bộ nhớ ước lượng theo số yêu cầu đồng thời và độ dài ngữ cảnh. Khi dùng Modal, người vận hành có thể xác minh, lưu hoặc xóa thông tin xác thực trên máy đang chạy CLI. CLI che giá trị bí mật khi hiển thị trạng thái xác thực. Sau khi gửi yêu cầu khởi chạy, người vận hành có thể xem tiến độ, theo dõi nhật ký và dừng dịch vụ từ CLI.
@@ -368,13 +372,14 @@ Trên Modal, CLI gửi cấu hình để khởi chạy máy chủ vLLM trên GPU
 Các ca sử dụng dưới đây cụ thể hóa sáu nhóm chức năng trong Bảng~\ref{tab:yeu-cau-chuc-nang}. Mỗi luồng xác định điều kiện bắt đầu, thứ tự tương tác giữa người vận hành, CLI và thành phần liên quan, cùng kết quả trả về. Nhóm quản lý thông tin xác thực gồm hai ca trong cùng một tiểu mục, tương ứng với thao tác cấu hình và thao tác xóa.
 
 \begin{itemize}
-  \item \textbf{UC1. Kiểm tra tương thích phần cứng và mô hình} (Mục~\ref{sec:uc-kiem-tra-tuong-thich}).
-  \item \textbf{UC2. Đo lường chi phí GPU tự động} (Mục~\ref{sec:uc-do-chi-phi}).
-  \item \textbf{Quản lý thông tin xác thực} (Mục~\ref{sec:uc-quan-ly-xac-thuc}).
-        \par \textbf{UC3a.} Cấu hình thông tin xác thực. \textbf{UC3b.} Xóa thông tin xác thực.
-  \item \textbf{UC4. Khởi chạy máy chủ suy luận} (Mục~\ref{sec:uc-khoi-chay}).
-  \item \textbf{UC5. Dừng dịch vụ suy luận đang chạy} (Mục~\ref{sec:uc-dung-dich-vu}).
-  \item \textbf{UC6. Giám sát nhật ký suy luận} (Mục~\ref{sec:uc-giam-sat}).
+  \item {UC1. Kiểm tra tương thích phần cứng và mô hình} (Mục~\ref{sec:uc-kiem-tra-tuong-thich}).
+  \item {UC2. Đo lường chi phí GPU tự động} (Mục~\ref{sec:uc-do-chi-phi}).
+  \item {Quản lý thông tin xác thực} (Mục~\ref{sec:uc-quan-ly-xac-thuc}).
+        \par {UC3a.} Cấu hình thông tin xác thực.
+        \par {UC3b.} Xóa thông tin xác thực.
+  \item {UC4. Khởi chạy máy chủ suy luận} (Mục~\ref{sec:uc-khoi-chay}).
+  \item {UC5. Dừng dịch vụ suy luận đang chạy} (Mục~\ref{sec:uc-dung-dich-vu}).
+  \item {UC6. Giám sát nhật ký suy luận} (Mục~\ref{sec:uc-giam-sat}).
 \end{itemize}
 
 \subsubsection{Kiểm tra tương thích phần cứng và mô hình}
