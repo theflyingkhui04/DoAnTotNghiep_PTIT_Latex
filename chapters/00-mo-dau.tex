@@ -9,15 +9,13 @@ Ngân sách nháp là số token tối đa mà bộ nháp được phép đề x
 Đồ án xây dựng FlexSDS để triển khai và đánh giá cách điều chỉnh số token nháp trong lúc phục vụ. Trước khi phục vụ, công cụ dòng lệnh kiểm tra cặp mô hình và ước lượng lượng bộ nhớ GPU cần dùng. \textcolor{red}{FlexSDS tra hồ sơ chi phí phù hợp với cấu hình đang dùng và có thể đo để tạo hồ sơ khi cần. Trong lúc phục vụ, bộ điều khiển dùng chi phí trong hồ sơ và phản hồi xác thực từ các bước trước để chọn lại ngân sách cho nhóm yêu cầu đang được xử lý cùng lúc. Ở mỗi bước, bộ điều khiển có thể chọn ngân sách lớn hơn nếu dự kiến lượng token sinh thêm đủ bù thời gian xử lý phần nháp.} Người vận hành có thể dùng cùng một quy trình để đo chi phí, khởi chạy và kiểm tra máy chủ trên các GPU được khảo sát. Nhóm đánh giá bộ điều khiển bằng cách đo thời gian sinh mỗi token và số token đầu ra tạo được mỗi giây ở ba chế độ giải mã thường, ngân sách cố định và ngân sách thích ứng.
 
 {\color{red}
-Ngoài phần Mở đầu và Kết luận, đồ án gồm năm chương.
+Ngoài phần Mở đầu và Kết luận, đồ án gồm bốn chương.
 
 Chương~\ref{chap:tong-quan-bai-toan} giới thiệu bài toán chọn số token nháp khi tải và phần cứng thay đổi, phân tích các hướng giải quyết cùng những hạn chế còn tồn tại và nêu hai câu hỏi nghiên cứu của đồ án.
 
 Chương~\ref{chap:tong-quan} trình bày cơ sở về suy luận LLM và giải mã suy đoán, quá trình phát triển của EAGLE và các chỉ số dùng để đánh giá.
 
 Chương~\ref{chap:thiet-ke} xác định yêu cầu và kiến trúc của FlexSDS, sau đó trình bày thiết kế hồ sơ chi phí phần cứng, bộ điều khiển ngân sách nháp, cơ chế tích hợp vào bộ lập lịch và bộ đo.
-
-Chương~\ref{chap:trien-khai} mô tả cách tổ chức mã nguồn, cài đặt và vận hành FlexSDS bằng dòng lệnh. Chương cũng trình bày cách hiện thực hồ sơ chi phí, bộ điều khiển và tầng tích hợp vLLM, cùng các ca kiểm thử chính.
 
 Chương~\ref{chap:thu-nghiem} trình bày thiết lập đo trên ba GPU và so sánh giải mã thường, ngân sách nháp cố định và ngân sách nháp thích ứng. Kết quả về thời gian sinh mỗi token và thông lượng được dùng để trả lời hai câu hỏi nghiên cứu và xác định phạm vi áp dụng của các nhận xét.
 \par}
