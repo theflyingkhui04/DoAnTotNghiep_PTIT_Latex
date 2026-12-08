@@ -67,27 +67,26 @@ Gửi yêu cầu đến API của máy chủ đã khởi chạy và nhận nội
 9 & Mẫu đo hiệu chuẩn & Thời gian thực thi của mô hình đích và bộ nháp trong một lần lặp, kèm cấu hình và trạng thái làm nóng. \\ \hline
 10 & Hồ sơ chi phí thành phần & Kết quả tổng hợp các mẫu đo theo ngân sách nháp và kích thước batch. \\ \hline
 11 & Hồ sơ chi phí bước phục vụ & Bảng chi phí mà bộ điều khiển tra trong lúc chạy. Hồ sơ khởi tạo được dựng từ số đo thành phần. \\ \hline
-12 & Ô chi phí và bằng chứng đo & Giá trị chi phí ứng với một ngân sách và một mốc batch, kèm nguồn dữ liệu hoặc quy tắc ước lượng. \\ \hline
 \multicolumn{3}{|c|}{Triển khai và vận hành máy chủ} \\* \hline
-13 & Cấu hình phục vụ & Nền tảng, GPU, cặp mô hình, giới hạn phục vụ và hồ sơ chi phí đã chọn. FlexSDS lưu cấu hình vào \texttt{serving\_config.json}. \\ \hline
-14 & Phiên khởi chạy & Thông tin của một lần khởi chạy, gồm tiến trình, cấu hình, địa chỉ API và vị trí nhật ký. \\ \hline
-15 & Bản triển khai Modal & Ứng dụng đã triển khai trên Modal, có mã ứng dụng và trạng thái. FlexSDS dùng mã này để xác định bản triển khai cần dừng. \\ \hline
-16 & Điểm truy cập API & Địa chỉ để ứng dụng gửi yêu cầu, kèm tên mô hình được máy chủ cung cấp. \\ \hline
-17 & Kết quả kiểm tra sẵn sàng & Trạng thái kiểm tra sức khoẻ, danh sách mô hình và kết quả của yêu cầu sinh thử trên Modal. \\ \hline
-18 & Notebook Colab & Tệp nhận cấu hình phục vụ để người vận hành chạy trên phiên GPU của Colab. \\ \hline
-19 & Địa chỉ tunnel Colab & Địa chỉ công khai của máy chủ chạy trong notebook, có thể nhập lại để kiểm tra kết nối. \\ \hline
-20 & Nhật ký vận hành & Thông tin khởi chạy, trạng thái máy chủ và lỗi trong quá trình phục vụ. \\ \hline
+12 & Cấu hình phục vụ & Nền tảng, GPU, cặp mô hình, giới hạn phục vụ và hồ sơ chi phí đã chọn. FlexSDS lưu cấu hình vào \texttt{serving\_config.json}. \\ \hline
+13 & Phiên khởi chạy & Thông tin của một lần khởi chạy, gồm tiến trình, cấu hình, địa chỉ API và vị trí nhật ký. \\ \hline
+14 & Bản triển khai Modal & Ứng dụng đã triển khai trên Modal, có mã ứng dụng và trạng thái. FlexSDS dùng mã này để xác định bản triển khai cần dừng. \\ \hline
+15 & Điểm truy cập API & Địa chỉ để ứng dụng gửi yêu cầu, kèm tên mô hình được máy chủ cung cấp. \\ \hline
+16 & Kết quả kiểm tra sẵn sàng & Trạng thái kiểm tra sức khoẻ, danh sách mô hình và kết quả của yêu cầu sinh thử trên Modal. \\ \hline
+17 & Notebook Colab & Tệp nhận cấu hình phục vụ để người vận hành chạy trên phiên GPU của Colab. \\ \hline
+18 & Địa chỉ tunnel Colab & Địa chỉ công khai của máy chủ chạy trong notebook, có thể nhập lại để kiểm tra kết nối. \\ \hline
+19 & Nhật ký vận hành & Thông tin khởi chạy, trạng thái máy chủ và lỗi trong quá trình phục vụ. \\ \hline
 \multicolumn{3}{|c|}{Điều chỉnh ngân sách khi suy luận} \\* \hline
-21 & Yêu cầu suy luận & Yêu cầu ứng dụng gửi vào máy chủ, được theo dõi bằng mã yêu cầu trong quá trình sinh token. \\ \hline
-22 & Trạng thái theo yêu cầu & Ước lượng khả năng chấp nhận token nháp, các bộ đếm xác thực và trạng thái bảo vệ bộ nhớ. \\ \hline
-23 & Batch và lượt lập lịch & Nhóm yêu cầu được xử lý trong một bước, số thứ tự bước và số token được xếp lịch. \\ \hline
-24 & Kế hoạch ngân sách của batch & Ngân sách chung của bước và giới hạn riêng của từng yêu cầu. \\ \hline
-25 & Quyết định theo yêu cầu & Ngân sách nháp, lý do chọn, lợi ích kỳ vọng và chi phí dùng để đánh giá. \\ \hline
-26 & Nguồn gốc chuỗi nháp & Mã yêu cầu, số thứ tự kế hoạch, số thứ tự lượt lập lịch và ngân sách đã sinh chuỗi nháp. \\ \hline
-27 & Lượt thực thi dùng để đối khớp & Bản ghi liên kết một lượt thực thi với chuỗi nháp mà lượt đó sinh ra hoặc đưa vào xác thực. \\ \hline
-28 & Kết quả xác thực & Số token nháp đã đưa vào xác thực và số token được chấp nhận, gắn với quyết định đã sinh chuỗi nháp. \\ \hline
-29 & Dữ liệu hiệu chỉnh chi phí & Thời gian quan sát trong lúc phục vụ và hệ số dùng để hiệu chỉnh chi phí tra từ hồ sơ. \\ \hline
-30 & Nhật ký điều khiển & Bản ghi về kế hoạch, ngân sách đã áp dụng, kết quả xác thực và các lần hiệu chỉnh chi phí. \\ \hline
+20 & Yêu cầu suy luận & Yêu cầu ứng dụng gửi vào máy chủ, được theo dõi bằng mã yêu cầu trong quá trình sinh token. \\ \hline
+21 & Trạng thái theo yêu cầu & Ước lượng khả năng chấp nhận token nháp, các bộ đếm xác thực và trạng thái bảo vệ bộ nhớ. \\ \hline
+22 & Batch và lượt lập lịch & Nhóm yêu cầu được xử lý trong một bước, số thứ tự bước và số token được xếp lịch. \\ \hline
+23 & Kế hoạch ngân sách của batch & Ngân sách chung của bước và giới hạn riêng của từng yêu cầu. \\ \hline
+24 & Quyết định theo yêu cầu & Ngân sách nháp, lý do chọn, lợi ích kỳ vọng và chi phí dùng để đánh giá. \\ \hline
+25 & Nguồn gốc chuỗi nháp & Mã yêu cầu, số thứ tự kế hoạch, số thứ tự lượt lập lịch và ngân sách đã sinh chuỗi nháp. \\ \hline
+26 & Lượt thực thi dùng để đối khớp & Bản ghi liên kết một lượt thực thi với chuỗi nháp mà lượt đó sinh ra hoặc đưa vào xác thực. \\ \hline
+27 & Kết quả xác thực & Số token nháp đã đưa vào xác thực và số token được chấp nhận, gắn với quyết định đã sinh chuỗi nháp. \\ \hline
+28 & Dữ liệu hiệu chỉnh chi phí & Thời gian quan sát trong lúc phục vụ và hệ số dùng để hiệu chỉnh chi phí tra từ hồ sơ. \\ \hline
+29 & Nhật ký điều khiển & Bản ghi về kế hoạch, ngân sách đã áp dụng, kết quả xác thực và các lần hiệu chỉnh chi phí. \\ \hline
 \caption{Các thực thể dữ liệu chính của FlexSDS}\label{tab:thuc-the-flexsds} \\
 \end{longtable}
 }
