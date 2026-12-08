@@ -49,7 +49,7 @@ Gửi yêu cầu đến API của máy chủ đã khởi chạy và nhận nội
 \hline
 \endfirsthead
 \hline
-\multicolumn{1}{|c|}{STT} & \multicolumn{1}{c|}{Thực thể dữ liệu} & \multicolumn{1}{c|}{Thông tin và vai trò} \\
+\multicolumn{1}{|c|}{STT} & \multicolumn{1}{c|}{Thực thể dữ liệu} & \multicolumn{1}{c|}{Mô tả} \\
 \hline
 \endhead
 \endfoot
@@ -65,8 +65,8 @@ Gửi yêu cầu đến API của máy chủ đã khởi chạy và nhận nội
 \multicolumn{3}{|c|}{Hiệu chuẩn và hồ sơ chi phí} \\* \hline
 8 & Cấu hình hiệu chuẩn & GPU, cặp mô hình, chế độ đo và các mức ngân sách nháp, kích thước batch cần đo. \\ \hline
 9 & Mẫu đo hiệu chuẩn & Thời gian thực thi của mô hình đích và bộ nháp trong một lần lặp, kèm cấu hình và trạng thái làm nóng. \\ \hline
-10 & Hồ sơ chi phí thành phần & Kết quả tổng hợp các mẫu đo theo ngân sách nháp và kích thước batch. \\ \hline
-11 & Hồ sơ chi phí bước phục vụ & Bảng chi phí mà bộ điều khiển tra trong lúc chạy. Hồ sơ khởi tạo được dựng từ số đo thành phần. \\ \hline
+10 & Hồ sơ chi phí thành phần & Lưu kết quả hiệu chuẩn trên GPU theo từng ngân sách nháp và kích thước batch. Hệ thống đo riêng thời gian xử lý mô hình đích và bộ nháp, rồi lấy trung vị của tổng hai thời gian qua các lượt đo \\ \hline
+11 & Hồ sơ chi phí bước phục vụ & Lưu bảng chi phí $C(K, B)$ trong đó mỗi ô là thời gian ước lượng của một bước phục vụ với ngân sách nháp K và kích thước batch B. Hệ thống có thể lập bảng từ nhật ký phục vụ hoặc dùng hồ sơ chi phí thành phần để lập bảng ban đầu. Bộ điều khiển tra bảng để chọn ngân sách nháp \\ \hline
 \multicolumn{3}{|c|}{Triển khai và vận hành máy chủ} \\* \hline
 12 & Cấu hình phục vụ & Nền tảng, GPU, cặp mô hình, giới hạn phục vụ và hồ sơ chi phí đã chọn. FlexSDS lưu cấu hình vào \texttt{serving\_config.json}. \\ \hline
 13 & Phiên khởi chạy & Thông tin của một lần khởi chạy, gồm tiến trình, cấu hình, địa chỉ API và vị trí nhật ký. \\ \hline
@@ -313,7 +313,33 @@ Dùng một giá trị thử để kiểm tra nơi lưu và nội dung hiển th
 \subsection{Kiến trúc tổng thể}
 \label{sec:kien-truc}
 
-\begin{figure}[!htbp]
+
+\subsection{Kiến trúc tổng thể}
+\label{sec:kien-truc}
+
+Kiến trúc tổng thể của hệ thống FlexSDS gồm các thành phần
+quản lý vận hành trên máy người vận hành và các thành phần
+thực thi suy luận trên môi trường GPU. Mối quan hệ giữa
+các thành phần được thể hiện trong Hình~\ref{fig:kien-truc-tong-the}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[
+        width=\textwidth,
+        height=0.75\textheight,
+        keepaspectratio
+    ]{assets/diagrams/kien_truc_tong_the.png}
+    \caption{Kiến trúc tổng thể của hệ thống FlexSDS}
+    \label{fig:kien-truc-tong-the}
+\end{figure}
+
+Cơ chế điều chỉnh ngân sách nháp thích ứng được tích hợp
+vào tiến trình vLLM. Kiến trúc chi tiết và mối quan hệ
+giữa bộ điều khiển, bộ lập lịch, bộ thực thi và hồ sơ
+chi phí được trình bày trong Hình~\ref{fig:k-kien-truc}.
+
+
+\begin{figure}[H]
 \centering
 \resizebox{\linewidth}{!}{
 \begin{tikzpicture}[
