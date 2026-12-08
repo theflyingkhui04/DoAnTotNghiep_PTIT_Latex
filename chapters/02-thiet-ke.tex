@@ -300,7 +300,7 @@ Khi dùng Colab, CLI chuẩn bị notebook để người vận hành khởi ch�
 \subsection{Kiến trúc tổng thể}
 \label{sec:kien-truc}
 
-Hình~\ref{fig:kien-truc-flexsds-cli} trình bày bốn tầng của FlexSDS CLI theo chức năng. Công cụ dòng lệnh chạy trên máy người vận hành. Khi khởi chạy chế độ thích ứng trên Modal hoặc GPU cục bộ, CLI truyền hồ sơ chi phí cùng cấu hình bộ lập lịch và bộ thực thi cho vLLM. Bộ điều khiển thích ứng và các lớp tích hợp chạy trong tiến trình vLLM.
+Hình~\ref{fig:kien-truc-flexsds-cli} cho thấy cách công cụ dòng lệnh, bộ điều khiển và máy chủ suy luận phối hợp. Công cụ dòng lệnh chạy trên máy người vận hành. Khi bật chế độ thích ứng, bộ điều khiển và phần tích hợp với bộ lập lịch chạy trong tiến trình vLLM trên máy phục vụ.
 
 \begin{figure}[H]
   \centering
@@ -354,40 +354,13 @@ Hình~\ref{fig:kien-truc-flexsds-cli} trình bày bốn tầng của FlexSDS CLI
   \label{fig:kien-truc-flexsds-cli}
 \end{figure}
 
-\subsubsection*{Tầng 1. Giao diện dòng lệnh}
+Người vận hành dùng menu hoặc nhập lệnh để chọn nền tảng, GPU, cặp mô hình và giới hạn phục vụ. Trước khi khởi chạy, CLI kiểm tra khả năng ghép cặp giữa mô hình đích và bộ nháp, sau đó đối chiếu dung lượng VRAM của GPU với nhu cầu bộ nhớ ước lượng theo số yêu cầu đồng thời và độ dài ngữ cảnh. Khi dùng Modal, người vận hành có thể xác minh, lưu hoặc xóa thông tin xác thực trên máy đang chạy CLI. CLI che giá trị bí mật khi hiển thị trạng thái xác thực. Sau khi gửi yêu cầu khởi chạy, người vận hành có thể xem tiến độ, theo dõi nhật ký và dừng dịch vụ từ CLI.
 
-\begin{itemize}
-  \item \textbf{Tiếp nhận lệnh và cấu hình.} Mô-đun \texttt{flexsds.cli.main} phân tích tham số và gọi chức năng tương ứng. Menu trong \texttt{flexsds.cli.wizard} hướng dẫn người vận hành chọn nền tảng, GPU, mô hình và giới hạn phục vụ, sau đó lưu cấu hình vào \texttt{serving\_config.json}.
-  \item \textbf{Kiểm tra trước khi khởi chạy.} Mô-đun \texttt{flexsds.core.hardware} cung cấp thông tin GPU và bộ nhớ. Mô-đun \texttt{flexsds.core.compatibility} kiểm tra khả năng ghép cặp mô hình đích với bộ nháp và ước lượng VRAM theo độ dài ngữ cảnh và số yêu cầu đồng thời được cấu hình.
-  \item \textbf{Quản lý thông tin xác thực.} Mô-đun \texttt{modal\_auth} xác minh cặp token Modal và lấy tên không gian làm việc. \texttt{CredentialsManager} lưu hoặc xóa thông tin xác thực trên máy người vận hành và che giá trị bí mật khi hiển thị trạng thái.
-  \item \textbf{Điều phối và giám sát phiên phục vụ.} CLI chọn bộ khởi chạy và hiển thị tiến độ. Mục \texttt{Watch log} mở luồng nhật ký của phiên Modal, còn menu quản lý endpoint cho phép dừng bản triển khai theo mã ứng dụng. Lệnh \texttt{flexsds monitor} đọc tệp bản ghi để hiển thị thống kê theo yêu cầu hoặc theo bước.
-\end{itemize}
+Hồ sơ chi phí được lập từ thời gian xử lý đo trên GPU cục bộ hoặc Modal với từng ngân sách nháp $K$ và kích thước batch $B$. Trong lúc phục vụ, bộ điều khiển dùng kết quả xác thực nháp của từng yêu cầu để cập nhật tỉ lệ chấp nhận. Với mỗi giá trị $K$, bộ điều khiển kết hợp tỉ lệ này với thời gian bước tra từ hồ sơ để ước lượng số token đầu ra trên một đơn vị thời gian, từ đó chọn ngân sách cho batch. Khi bộ nhớ còn ít, ngân sách nháp có thể được đưa về~0. Bộ điều khiển dùng thời gian thực tế của các bước đã chạy để hiệu chỉnh chi phí cho các lần chọn sau.
 
-\subsubsection*{Tầng 2. Điều khiển thích ứng}
+Khi khởi tạo phần tích hợp, FlexSDS kiểm tra phiên bản vLLM và mã băm của các tệp nguồn liên quan. Trước mỗi bước giải mã, bộ lập lịch chuyển trạng thái batch và mức sử dụng bộ nhớ cho bộ điều khiển, rồi áp dụng ngân sách nháp đã chọn. Phần tích hợp ghi lại bước sinh từng chuỗi nháp và bước đưa chuỗi đó vào xác thực. Khi có kết quả, bộ lập lịch đối chiếu với thông tin đã ghi để xác định số token được chấp nhận thuộc về yêu cầu và lần sinh nháp nào. Kết quả đối chiếu và thời gian xử lý của bước được chuyển về bộ điều khiển.
 
-\begin{itemize}
-  \item \textbf{Hiệu chuẩn và hồ sơ chi phí GPU.} Phân hệ \texttt{calibration} đo thời gian các thành phần suy luận trên GPU cục bộ hoặc Modal. Các mô-đun \texttt{cost\_model} và \texttt{step\_profile} xử lý việc dựng, kiểm tra và tra cứu bảng chi phí $C(K,B)$ theo ngân sách nháp $K$ và kích thước batch $B$.
-  \item \textbf{Trạng thái theo yêu cầu.} \texttt{AdaptiveProposerAdapter} quản lý bộ điều khiển của từng yêu cầu. Lớp \texttt{AdaptiveDraftController} cập nhật ước lượng tỉ lệ chấp nhận từ kết quả xác thực và đưa ngân sách nháp về~0 khi bộ nhớ chịu áp lực.
-  \item \textbf{Lập kế hoạch ngân sách.} \texttt{AdaptiveBudgetPlanner} kết hợp ước lượng tỉ lệ chấp nhận của các yêu cầu với chi phí bước để chọn $K$ cho batch. Các phương án được so sánh theo số token đầu ra kỳ vọng trên một đơn vị thời gian.
-  \item \textbf{Hiệu chỉnh chi phí trong lúc phục vụ.} \texttt{StepCostCorrector} so sánh thời gian bước quan sát được với giá trị tra từ hồ sơ để cập nhật hệ số hiệu chỉnh theo $K$ và nhóm kích thước batch. Bộ lập kế hoạch dùng chi phí đã hiệu chỉnh ở các bước sau.
-\end{itemize}
-
-\subsubsection*{Tầng 3. Tích hợp vLLM và bộ lập lịch}
-
-\begin{itemize}
-  \item \textbf{Bộ lập lịch thích ứng.} \texttt{AdaptiveAsyncScheduler} lấy trạng thái batch, mức sử dụng KV cache và thông tin VRAM nếu có, rồi gọi bộ lập kế hoạch. Bộ lập lịch ghi ngân sách $K$ vào bảng tra cứu \texttt{dynamic\_sd\_lookup} của vLLM và có thể giảm số vị trí dành cho nháp của từng yêu cầu.
-  \item \textbf{Nguồn gốc chuỗi nháp.} \texttt{LineageUniProcExecutor} kiểm tra phiên bản và mã băm các tệp nguồn vLLM liên quan khi khởi tạo. Trong lúc chạy, bộ thực thi phối hợp với \texttt{LineageLedger} để ghi nhận bước tạo nháp và bước đưa chuỗi nháp vào xác thực.
-  \item \textbf{Chuyển phản hồi về bộ điều khiển.} Khi có kết quả thực thi, bộ lập lịch đối chiếu số token nháp và số token được chấp nhận với yêu cầu và quyết định đã sinh chuỗi nháp. Bộ lập lịch gửi phản hồi hợp lệ cùng các mẫu thời gian bước cho bộ lập kế hoạch để cập nhật trạng thái và chi phí.
-\end{itemize}
-
-\subsubsection*{Tầng 4. Nền tảng thực thi}
-
-\begin{itemize}
-  \item \textbf{Modal.} \texttt{ModalServingRunner} chuyển cấu hình vào ứng dụng Modal. Container trên GPU kiểm tra hồ sơ chi phí khi bật chế độ thích ứng rồi khởi chạy vLLM.
-  \item \textbf{Colab.} Trong menu tương tác, \texttt{ColabServingRunner} ghi cấu hình phục vụ vào notebook. Người vận hành chạy notebook trên phiên GPU và có thể nhập URL tunnel để CLI kiểm tra kết nối. Với phương pháp \texttt{eagle3}, notebook hiện dùng ngân sách nháp cố định.
-  \item \textbf{GPU cục bộ.} \texttt{LocalServingRunner} dựng lệnh \texttt{vllm serve} và khởi chạy tiến trình trên máy có GPU CUDA. Trên Modal và máy cục bộ, mô-đun \texttt{readiness} kiểm tra sức khỏe máy chủ, lấy danh sách mô hình và gửi yêu cầu sinh thử để xác nhận endpoint sẵn sàng.
-  \item \textbf{Máy chủ và API suy luận.} vLLM quản lý batch và KV cache, thực thi mô hình đích cùng bộ nháp khi bật giải mã suy đoán và trả kết quả cho ứng dụng qua API tương thích OpenAI.
-\end{itemize}
+Trên Modal, CLI gửi cấu hình để khởi chạy máy chủ vLLM trên GPU được chọn. Với GPU cục bộ, CLI khởi chạy tiến trình vLLM trên máy người vận hành. Trong cả hai trường hợp, hệ thống gửi yêu cầu sinh thử để xác nhận máy chủ đã sẵn sàng. Khi dùng Colab, người vận hành chạy notebook do CLI chuẩn bị và có thể nhập địa chỉ tunnel để kiểm tra kết nối. Notebook dùng ngân sách nháp cố định khi chạy EAGLE-3.1. Trong lúc phục vụ, vLLM quản lý batch và KV cache, thực thi mô hình trên GPU và trả kết quả cho ứng dụng qua API tương thích OpenAI.
 
 \subsection{Thiết kế luồng xử lý theo ca sử dụng}
 \label{subsec:luong-ca-su-dung}
@@ -407,9 +380,9 @@ Các ca sử dụng dưới đây cụ thể hóa sáu nhóm chức năng trong 
 \subsubsection{Kiểm tra tương thích phần cứng và mô hình}
 \label{sec:uc-kiem-tra-tuong-thich}
 
-UC1 bắt đầu khi người vận hành chọn nền tảng, GPU, mô hình đích, bộ nháp và giới hạn phục vụ. CLI lấy dung lượng VRAM trống đã nhận diện trên máy cục bộ hoặc tra ngân sách VRAM ước lượng của loại GPU đã chọn trên Modal hoặc Colab.
+Sau khi người vận hành chọn nền tảng, GPU, mô hình đích, bộ nháp và giới hạn phục vụ, CLI xác định lượng VRAM có thể dùng. Trên máy cục bộ, CLI đọc dung lượng VRAM còn trống. Với Modal hoặc Colab, CLI dùng ngân sách VRAM ước lượng cho loại GPU đã chọn.
 
-CLI gọi mô-đun \texttt{flexsds.core.compatibility} trong cùng tiến trình. Mô-đun đọc siêu dữ liệu từ checkpoint cục bộ hoặc trên Hugging Face để xác định phương pháp suy đoán, đối chiếu cặp mô hình và kiểm tra bộ từ vựng, tokenizer. Từ kích thước trọng số, số yêu cầu đồng thời và độ dài ngữ cảnh tối đa, hệ thống tính tổng VRAM ước lượng cho trọng số, KV cache và phần bộ nhớ dự phòng. CLI hiển thị kết quả tương thích, ngân sách VRAM và các lỗi hoặc cảnh báo. Hình~\ref{fig:tuan-tu-uc1} trình bày thứ tự kiểm tra và các nhánh kết quả.
+CLI đọc siêu dữ liệu của mô hình trên máy cục bộ hoặc Hugging Face để xác định phương pháp suy đoán và kiểm tra xem mô hình đích có dùng được với bộ nháp hay không. Phép kiểm tra xét cả bộ từ vựng và bộ tách token. CLI dựa vào kích thước trọng số, số yêu cầu đồng thời và độ dài ngữ cảnh tối đa để ước lượng VRAM cần cho trọng số, KV cache và phần bộ nhớ dự phòng. Người vận hành nhận được kết quả tương thích và mức sử dụng VRAM dự kiến sau các bước trong Hình~\ref{fig:tuan-tu-uc1}.
 
 \begin{figure}[H]
   \centering
@@ -460,18 +433,16 @@ CLI gọi mô-đun \texttt{flexsds.core.compatibility} trong cùng tiến trình
   \label{fig:tuan-tu-uc1}
 \end{figure}
 
-\begin{itemize}
-  \item \textbf{Có lỗi chặn.} CLI báo lý do và dừng thiết lập khi cặp mô hình hoặc tokenizer không tương thích, thiếu dữ liệu để xác minh, hoặc máy cục bộ thiếu CUDA.
-  \item \textbf{Chỉ có cảnh báo VRAM.} Nếu nhu cầu ước lượng vượt 95\% ngân sách, CLI cảnh báo nguy cơ hết bộ nhớ. Trong menu tương tác, người vận hành có thể giảm số yêu cầu đồng thời hoặc độ dài ngữ cảnh rồi kiểm tra lại, hủy hoặc xác nhận chấp nhận rủi ro. Khi chạy bằng tham số, cờ \texttt{--allow-oom-risk} ghi nhận lựa chọn chấp nhận rủi ro.
-  \item \textbf{Cấu hình đạt.} CLI cho phép tiếp tục quy trình thiết lập máy chủ. Trạng thái sẵn sàng của endpoint được xác định bằng kiểm tra sau khi khởi chạy ở UC4 (Mục~\ref{sec:uc-khoi-chay}).
-\end{itemize}
+CLI báo lý do và dừng thiết lập nếu cặp mô hình hoặc bộ tách token không tương thích, thiếu dữ liệu để kiểm tra hoặc máy cục bộ thiếu CUDA. Nếu cấu hình chỉ có cảnh báo do nhu cầu ước lượng vượt 95\% ngân sách VRAM, người vận hành có thể giảm số yêu cầu đồng thời hoặc độ dài ngữ cảnh rồi kiểm tra lại. Người vận hành cũng có thể hủy hoặc xác nhận tiếp tục với cấu hình đã chọn. Khi nhập lệnh trực tiếp, người vận hành dùng tùy chọn chấp nhận rủi ro hết bộ nhớ để tiếp tục.
+
+Sau khi qua kiểm tra tương thích, cấu hình được dùng để thiết lập máy chủ. CLI kiểm tra khả năng phục vụ của máy chủ sau khi khởi chạy theo Mục~\ref{sec:uc-khoi-chay}.
 
 \subsubsection{Đo lường chi phí GPU tự động}
 \label{sec:uc-do-chi-phi}
 
-UC2 bắt đầu khi người vận hành chọn đo hồ sơ trong menu hoặc chạy lệnh \texttt{flexsds profile --measure}. Cấu hình đo gồm nền tảng, GPU, mô hình đích, bộ nháp, các kích thước batch cần đo và chế độ đo nhanh hoặc đầy đủ. Bộ hiệu chuẩn kiểm tra điều kiện đo và khả năng ghép cặp mô hình trước khi điều phối phép đo trên GPU Modal hoặc GPU CUDA cục bộ. Phép đo trên Modal cần thông tin xác thực hợp lệ.
+Người vận hành chọn nền tảng, GPU, mô hình đích, bộ nháp và các kích thước batch cần đo, sau đó chọn đo nhanh hoặc đo đầy đủ. CLI kiểm tra điều kiện đo và khả năng ghép cặp mô hình trước khi chạy hiệu chuẩn trên Modal hoặc GPU CUDA cục bộ. Khi đo trên Modal, CLI cần thông tin xác thực hợp lệ.
 
-Với mỗi cặp ngân sách nháp $K$ và kích thước batch $B$ trong lưới đo, worker vLLM chạy các lượt làm nóng rồi ghi thời gian xử lý của mô hình đích và bộ nháp. Bộ hiệu chuẩn kiểm tra GPU, phiên bản mô hình và tính đầy đủ của mẫu trước khi lấy trung vị của tổng thời gian hai thành phần cho từng cặp $(K,B)$. Hình~\ref{fig:tuan-tu-uc2} mô tả thứ tự xử lý từ yêu cầu đo đến khi CLI trả kết quả.
+Với mỗi ngân sách nháp $K$ và kích thước batch $B$ cần đo, vLLM chạy các lượt làm nóng rồi ghi thời gian xử lý của mô hình đích và bộ nháp. Bộ hiệu chuẩn đối chiếu GPU, phiên bản mô hình và kiểm tra xem các mẫu đo đã đủ chưa. Sau đó, bộ hiệu chuẩn cộng thời gian xử lý của hai thành phần trong từng lượt đo và lấy trung vị cho mỗi cặp $(K,B)$. Các bước đo và lưu hồ sơ được thể hiện trong Hình~\ref{fig:tuan-tu-uc2}.
 
 \begin{figure}[H]
   \centering
@@ -528,14 +499,12 @@ Với mỗi cặp ngân sách nháp $K$ và kích thước batch $B$ trong lư�
   \label{fig:tuan-tu-uc2}
 \end{figure}
 
-Khi hiệu chuẩn thành công, hệ thống dựng hồ sơ chi phí bước phục vụ khởi tạo từ số đo thành phần, lưu dưới dạng JSON và hiển thị đường dẫn tệp. Hồ sơ ghi GPU, cặp mô hình, bảng chi phí $C(K,B)$ và các mẫu đo dùng để dựng bảng. CLI có thể tra lại hồ sơ này khi thiết lập phiên phục vụ ở UC4 (Mục~\ref{sec:uc-khoi-chay}). Nếu bước kiểm tra, đo hoặc lưu hồ sơ phát sinh lỗi, CLI báo nguyên nhân và kết thúc ca sử dụng.
+CLI dùng kết quả đo để lập hồ sơ chi phí bước phục vụ ban đầu. Hồ sơ ghi GPU, cặp mô hình, bảng chi phí $C(K,B)$ và các mẫu dùng để lập bảng. CLI lưu hồ sơ dưới dạng JSON và hiển thị đường dẫn để người vận hành có thể dùng lại khi khởi chạy máy chủ theo Mục~\ref{sec:uc-khoi-chay}. Nếu bước kiểm tra, đo hoặc lưu hồ sơ thất bại, CLI báo nguyên nhân và kết thúc phép hiệu chuẩn.
 
 \subsubsection{Quản lý thông tin xác thực}
 \label{sec:uc-quan-ly-xac-thuc}
 
-\textbf{UC3a. Cấu hình thông tin xác thực.} Người vận hành nhập Token ID và Token Secret qua menu hoặc lệnh \texttt{flexsds auth login --provider modal}. CLI xác minh cặp token bằng \texttt{modal token info}. Khi xác minh thành công, CLI hiển thị tên không gian làm việc và lưu cặp token trên máy người vận hành. CLI thông báo hoàn tất sau khi lưu, hoặc báo lỗi khi xác minh hay ghi tệp thất bại.
-
-Hình~\ref{fig:tuan-tu-uc3} trình bày hai luồng cấu hình và xóa thông tin xác thực Modal.
+Khi cấu hình thông tin xác thực Modal, người vận hành nhập mã token và phần bí mật qua menu hoặc lệnh. CLI gửi cặp token để Modal xác minh. Nếu cặp token hợp lệ, CLI hiển thị tên không gian làm việc tương ứng và lưu cặp token trên máy người vận hành. CLI xác nhận sau khi lưu thành công hoặc báo lỗi nếu không xác minh hay không lưu được. Hình~\ref{fig:tuan-tu-uc3} thể hiện cả thao tác cấu hình và thao tác xóa thông tin đã lưu.
 
 \begin{figure}[H]
   \centering
@@ -590,12 +559,12 @@ Hình~\ref{fig:tuan-tu-uc3} trình bày hai luồng cấu hình và xóa thông 
   \label{fig:tuan-tu-uc3}
 \end{figure}
 
-\textbf{UC3b. Xóa thông tin xác thực.} Người vận hành chọn \texttt{Delete Modal token} trong menu hoặc chạy \texttt{flexsds clear modal}. CLI đánh dấu trạng thái đăng xuất, xóa token trong kho thông tin xác thực FlexSDS, gỡ biến môi trường của tiến trình và xóa token khỏi hồ sơ Modal cục bộ đang dùng nếu hồ sơ tồn tại. Sau khi hoàn tất, CLI xác nhận đã xóa và nhắc đăng nhập lại trước khi dùng Modal. Nếu thao tác xóa gặp lỗi, CLI hiển thị nguyên nhân.
+Khi người vận hành yêu cầu xóa thông tin xác thực, CLI ghi nhận trạng thái đăng xuất, xóa cặp token đã lưu và gỡ các biến môi trường dùng để xác thực trong tiến trình hiện tại. Nếu có hồ sơ Modal đang dùng trên máy, CLI cũng xóa token khỏi hồ sơ đó. Sau khi xóa, CLI thông báo kết quả và yêu cầu đăng nhập lại trước lần sử dụng Modal tiếp theo. Nếu thao tác xóa thất bại, CLI báo nguyên nhân.
 
 \subsubsection{Khởi chạy máy chủ suy luận}
 \label{sec:uc-khoi-chay}
 
-UC4 bắt đầu khi người vận hành chọn cấu hình phục vụ đã qua kiểm tra ở UC1. CLI tra hồ sơ chi phí phù hợp với GPU và mô hình. Nếu thiếu hồ sơ, CLI hướng dẫn người vận hành hiệu chuẩn ở UC2 (Mục~\ref{sec:uc-do-chi-phi}) trước khi khởi chạy. Khi khởi chạy chế độ thích ứng trên Modal hoặc GPU cục bộ, CLI đưa hồ sơ đã chọn vào cấu hình của vLLM. Hình~\ref{fig:tuan-tu-uc4} mô tả các nhánh khởi chạy.
+Người vận hành chọn cấu hình đã qua kiểm tra tương thích để khởi chạy máy chủ. Khi chạy chế độ thích ứng trên Modal hoặc GPU cục bộ, CLI tìm hồ sơ chi phí phù hợp với GPU và cặp mô hình rồi đưa hồ sơ đó vào cấu hình vLLM. Nếu chưa có hồ sơ phù hợp, CLI hướng dẫn người vận hành đo theo Mục~\ref{sec:uc-do-chi-phi}. Các bước khởi chạy trên từng nền tảng được thể hiện trong Hình~\ref{fig:tuan-tu-uc4}.
 
 \begin{figure}[H]
   \centering
@@ -649,18 +618,16 @@ UC4 bắt đầu khi người vận hành chọn cấu hình phục vụ đã qu
   \label{fig:tuan-tu-uc4}
 \end{figure}
 
-\begin{itemize}
-  \item \textbf{Modal.} CLI kiểm tra thông tin xác thực và gọi \texttt{modal serve} cho phiên phát triển hoặc \texttt{modal deploy} cho bản triển khai lâu dài. Với bản triển khai lâu dài, CLI chờ Modal công bố thành công trước khi kiểm tra URL. Container GPU khởi chạy tiến trình vLLM.
-  \item \textbf{CUDA cục bộ.} CLI dựng lệnh \texttt{vllm serve} và khởi chạy tiến trình trên máy. Cả nhánh cục bộ và Modal đều kiểm tra sức khỏe, lấy tên mô hình qua \texttt{/v1/models} rồi gửi một yêu cầu sinh thử tới \texttt{/v1/completions}. CLI báo \texttt{Inference verified} sau khi nhận phản hồi sinh thử hợp lệ. CLI báo lỗi nếu tiến trình khởi chạy thất bại hoặc hết thời gian kiểm tra.
-  \item \textbf{Colab.} Menu tương tác ghi cấu hình vào notebook để người vận hành chạy trên phiên GPU. Khi người vận hành nhập URL tunnel, CLI kiểm tra kết nối qua \texttt{/health}. Kết quả của bước này cho biết tunnel có trả lời kiểm tra sức khỏe tại thời điểm gọi.
-\end{itemize}
+Trên Modal, CLI kiểm tra thông tin xác thực trước khi mở phiên phát triển hoặc tạo bản triển khai lâu dài. vLLM chạy trong môi trường có GPU trên Modal. Với bản triển khai lâu dài, CLI chờ Modal triển khai thành công trước khi kiểm tra địa chỉ máy chủ. Nếu dùng GPU cục bộ, CLI khởi chạy tiến trình vLLM trên máy người vận hành.
+
+Trên Modal và máy cục bộ, CLI kiểm tra trạng thái máy chủ, lấy tên mô hình mà máy chủ cung cấp rồi gửi một yêu cầu sinh thử. CLI chỉ báo máy chủ sẵn sàng sau khi nhận phản hồi hợp lệ. Nếu quá trình khởi chạy thất bại hoặc hết thời gian chờ kiểm tra, CLI báo lỗi.
+
+Khi dùng Colab, CLI ghi cấu hình vào notebook để người vận hành chạy trên phiên GPU. Nếu người vận hành nhập địa chỉ tunnel do notebook cung cấp, CLI kiểm tra xem máy chủ có phản hồi qua địa chỉ đó tại thời điểm kiểm tra hay không.
 
 \subsubsection{Dừng dịch vụ suy luận đang chạy}
 \label{sec:uc-dung-dich-vu}
 
-UC5 bắt đầu khi người vận hành muốn kết thúc một phiên suy luận đang chạy. Với bản triển khai lâu dài trên Modal, menu \texttt{Running endpoint} hiển thị danh sách endpoint trong không gian làm việc hiện tại. Người vận hành chọn endpoint, chọn \texttt{Stop deployment} và xác nhận. CLI gửi lệnh dừng theo mã ứng dụng. Thao tác này dừng toàn bộ ứng dụng Modal và các endpoint thuộc ứng dụng đó. CLI báo lỗi khi thao tác với Modal thất bại. Nếu người vận hành hủy xác nhận, menu tiếp tục chờ lựa chọn.
-
-Hình~\ref{fig:tuan-tu-uc5} trình bày luồng dừng trên Modal, trên máy cục bộ và trên Colab.
+Để dừng bản triển khai trên Modal, người vận hành mở danh sách điểm truy cập trong không gian làm việc hiện tại, chọn điểm truy cập của bản triển khai cần dừng rồi xác nhận. CLI dùng mã ứng dụng tương ứng để yêu cầu Modal dừng cả ứng dụng cùng các điểm truy cập của ứng dụng đó. CLI hiển thị kết quả do Modal trả về hoặc báo lỗi nếu thao tác thất bại. Nếu người vận hành hủy ở bước xác nhận, CLI quay lại menu. Hình~\ref{fig:tuan-tu-uc5} thể hiện các bước dừng trên Modal, máy cục bộ và Colab.
 
 \begin{figure}[H]
   \centering
@@ -714,12 +681,12 @@ Hình~\ref{fig:tuan-tu-uc5} trình bày luồng dừng trên Modal, trên máy c
   \label{fig:tuan-tu-uc5}
 \end{figure}
 
-Với phiên nền cục bộ, lệnh \texttt{flexsds stop} đọc mã tiến trình đã lưu, gửi tín hiệu \texttt{SIGTERM} tới nhóm tiến trình và dọn tệp PID. Người vận hành có thể dừng phiên chạy ở tiền cảnh từ terminal đang chạy phiên. Với Colab, người vận hành dừng notebook hoặc kết thúc phiên GPU từ giao diện Colab.
+Khi máy chủ chạy nền trên máy cục bộ, CLI đọc mã tiến trình đã lưu, gửi tín hiệu kết thúc đến nhóm tiến trình và xóa tệp lưu mã tiến trình. Nếu máy chủ đang chạy trong terminal, người vận hành có thể dừng ngay từ terminal đó. Trên Colab, người vận hành có thể dừng notebook hoặc kết thúc phiên GPU từ giao diện Colab.
 
 \subsubsection{Giám sát nhật ký suy luận}
 \label{sec:uc-giam-sat}
 
-UC6 bắt đầu khi máy chủ Modal đã sẵn sàng và người vận hành chọn \texttt{Watch log} trong menu của phiên phục vụ. Với bản triển khai lâu dài, CLI mở tiến trình theo dõi bằng \texttt{modal app logs --follow} cho ứng dụng của phiên. Với phiên phát triển, CLI mở phần xem chi tiết của luồng đầu ra đang thu từ \texttt{modal serve}. Hình~\ref{fig:tuan-tu-uc6} phân biệt hai cách lấy nhật ký và mô tả cách xử lý bản ghi.
+Sau khi máy chủ trên Modal sẵn sàng, người vận hành có thể mở nhật ký từ menu của phiên phục vụ. Với bản triển khai lâu dài, CLI mở luồng nhật ký của ứng dụng trên Modal. Với phiên phát triển, CLI hiển thị chi tiết đầu ra đang thu từ tiến trình khởi chạy. Hai cách lấy nhật ký được thể hiện trong Hình~\ref{fig:tuan-tu-uc6}.
 
 \begin{figure}[H]
   \centering
@@ -768,7 +735,7 @@ UC6 bắt đầu khi máy chủ Modal đã sẵn sàng và người vận hành 
   \label{fig:tuan-tu-uc6}
 \end{figure}
 
-CLI thu các dòng đầu ra vào tệp nhật ký và hiển thị thông tin trạng thái, cảnh báo hoặc lỗi trên terminal. Nếu tiến trình theo dõi lỗi khi mở hoặc kết thúc với mã lỗi, CLI báo nguyên nhân. Với bản triển khai lâu dài, khi người vận hành thoát khỏi chế độ xem, CLI dọn tiến trình theo dõi cục bộ. Việc dừng ứng dụng trên Modal được thực hiện theo UC5 (Mục~\ref{sec:uc-dung-dich-vu}).
+CLI ghi các dòng đầu ra vào tệp nhật ký và hiển thị trạng thái, cảnh báo hoặc lỗi trên terminal. Nếu không mở được luồng nhật ký hoặc tiến trình theo dõi kết thúc với lỗi, CLI báo nguyên nhân. Khi người vận hành thoát khỏi phần xem nhật ký của bản triển khai lâu dài, CLI kết thúc tiến trình theo dõi trên máy cục bộ. Người vận hành có thể dừng ứng dụng trên Modal theo Mục~\ref{sec:uc-dung-dich-vu}.
 
 \subsection{Thiết kế các thành phần cốt lõi}
 
