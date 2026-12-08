@@ -68,25 +68,23 @@ Gửi yêu cầu đến API của máy chủ đã khởi chạy và nhận nội
 10 & Hồ sơ chi phí thành phần & Lưu kết quả hiệu chuẩn trên GPU theo từng ngân sách nháp và kích thước batch. Hệ thống đo riêng thời gian xử lý mô hình đích và bộ nháp, rồi lấy trung vị của tổng hai thời gian qua các lượt đo \\ \hline
 11 & Hồ sơ chi phí bước phục vụ & Lưu bảng chi phí $C(K, B)$ trong đó mỗi ô là thời gian ước lượng của một bước phục vụ với ngân sách nháp K và kích thước batch B. Hệ thống có thể lập bảng từ nhật ký phục vụ hoặc dùng hồ sơ chi phí thành phần để lập bảng ban đầu. Bộ điều khiển tra bảng để chọn ngân sách nháp \\ \hline
 \multicolumn{3}{|c|}{Triển khai và vận hành máy chủ} \\* \hline
-12 & Cấu hình phục vụ & Nền tảng, GPU, cặp mô hình, giới hạn phục vụ và hồ sơ chi phí đã chọn. FlexSDS lưu cấu hình vào \texttt{serving\_config.json}. \\ \hline
-13 & Phiên khởi chạy & Thông tin của một lần khởi chạy, gồm tiến trình, cấu hình, địa chỉ API và vị trí nhật ký. \\ \hline
-14 & Bản triển khai Modal & Ứng dụng đã triển khai trên Modal, có mã ứng dụng và trạng thái. FlexSDS dùng mã này để xác định bản triển khai cần dừng. \\ \hline
-15 & Điểm truy cập API & Địa chỉ để ứng dụng gửi yêu cầu, kèm tên mô hình được máy chủ cung cấp. \\ \hline
-16 & Kết quả kiểm tra sẵn sàng & Trạng thái kiểm tra sức khoẻ, danh sách mô hình và kết quả của yêu cầu sinh thử trên Modal. \\ \hline
-17 & Notebook Colab & Tệp nhận cấu hình phục vụ để người vận hành chạy trên phiên GPU của Colab. \\ \hline
-18 & Địa chỉ tunnel Colab & Địa chỉ công khai của máy chủ chạy trong notebook, có thể nhập lại để kiểm tra kết nối. \\ \hline
-19 & Nhật ký vận hành & Thông tin khởi chạy, trạng thái máy chủ và lỗi trong quá trình phục vụ. \\ \hline
+12 & Cấu hình phục vụ & Ghi nền tảng, GPU, mô hình đích, bộ nháp và các giới hạn như số yêu cầu đồng thời và độ dài ngữ cảnh tối đa. Với chế độ thích ứng, cấu hình còn lưu đường dẫn đến hồ sơ chi phí đã chọn. \\ \hline
+13 & Phiên khởi chạy & Ghi cấu hình và thông tin của một lần khởi chạy máy chủ. Tùy nền tảng, hệ thống dùng thông tin về tiến trình cục bộ hoặc ứng dụng Modal, API URL và vị trí tệp nhật ký để theo dõi phiên. \\ \hline
+14 & Ứng dụng Modal (Modal App) & Ứng dụng chạy trên Modal, có mã ứng dụng (App ID) và trạng thái hoạt động. Khi người vận hành yêu cầu dừng dịch vụ, hệ thống dùng App ID để xác định ứng dụng cần dừng. \\ \hline
+15 & API URL & Địa chỉ để ứng dụng gửi serving request đến API tương thích OpenAI. Với Colab, tunnel cung cấp URL công khai dẫn đến máy chủ đang chạy trong notebook. \\ \hline
+16 & Notebook Colab & Notebook chứa cặp mô hình và các tham số khởi chạy đã chọn. Người vận hành chạy notebook trên phiên GPU của Colab để khởi động vLLM và lấy URL tunnel. \\ \hline
+17 & Nhật ký vận hành & Ghi tiến độ khởi chạy, trạng thái máy chủ, cảnh báo và lỗi. Người vận hành xem nhật ký để theo dõi phiên phục vụ và xác định nguyên nhân khi phiên gặp lỗi. \\ \hline
 \multicolumn{3}{|c|}{Điều chỉnh ngân sách khi suy luận} \\* \hline
-20 & Yêu cầu suy luận & Yêu cầu ứng dụng gửi vào máy chủ, được theo dõi bằng mã yêu cầu trong quá trình sinh token. \\ \hline
-21 & Trạng thái theo yêu cầu & Ước lượng khả năng chấp nhận token nháp, các bộ đếm xác thực và trạng thái bảo vệ bộ nhớ. \\ \hline
-22 & Batch và lượt lập lịch & Nhóm yêu cầu được xử lý trong một bước, số thứ tự bước và số token được xếp lịch. \\ \hline
-23 & Kế hoạch ngân sách của batch & Ngân sách chung của bước và giới hạn riêng của từng yêu cầu. \\ \hline
-24 & Quyết định theo yêu cầu & Ngân sách nháp, lý do chọn, lợi ích kỳ vọng và chi phí dùng để đánh giá. \\ \hline
-25 & Nguồn gốc chuỗi nháp & Mã yêu cầu, số thứ tự kế hoạch, số thứ tự lượt lập lịch và ngân sách đã sinh chuỗi nháp. \\ \hline
-26 & Lượt thực thi dùng để đối khớp & Bản ghi liên kết một lượt thực thi với chuỗi nháp mà lượt đó sinh ra hoặc đưa vào xác thực. \\ \hline
-27 & Kết quả xác thực & Số token nháp đã đưa vào xác thực và số token được chấp nhận, gắn với quyết định đã sinh chuỗi nháp. \\ \hline
-28 & Dữ liệu hiệu chỉnh chi phí & Thời gian quan sát trong lúc phục vụ và hệ số dùng để hiệu chỉnh chi phí tra từ hồ sơ. \\ \hline
-29 & Nhật ký điều khiển & Bản ghi về kế hoạch, ngân sách đã áp dụng, kết quả xác thực và các lần hiệu chỉnh chi phí. \\ \hline
+18 & Serving request & Yêu cầu do ứng dụng gửi đến máy chủ, chứa nội dung đầu vào và các tham số sinh. Hệ thống dùng mã yêu cầu để theo dõi yêu cầu đó qua các bước cho đến khi sinh xong câu trả lời. \\ \hline
+19 & Trạng thái theo yêu cầu & Bộ điều khiển giữ riêng các bộ đếm xác thực và xác suất chấp nhận nháp ước lượng cho mỗi serving request. Ước lượng được cập nhật khi có kết quả xác thực nháp hợp lệ. Hệ thống giải phóng trạng thái khi yêu cầu kết thúc. \\ \hline
+20 & Lượt lập lịch & Một lần bộ lập lịch chọn nhóm yêu cầu để xử lý cùng nhau. Thông tin của lượt gồm số thứ tự bước, danh sách yêu cầu và số token được xếp lịch cho từng yêu cầu. \\ \hline
+21 & Kế hoạch ngân sách của batch & Ghi ngân sách nháp chung cho batch và giới hạn nháp riêng của từng yêu cầu. Bộ lập lịch dùng kế hoạch để đặt ngân sách ở bước sinh nháp và giới hạn số vị trí dành cho lượt xác thực sau. \\ \hline
+22 & Quyết định ngân sách theo yêu cầu & Ghi mức nháp áp dụng cho một yêu cầu tại một bước và lý do chọn mức đó. Chẳng hạn, yêu cầu có thể dùng mức chung của batch hoặc mức thấp hơn khi cần bảo vệ bộ nhớ. \\ \hline
+23 & Nguồn gốc chuỗi nháp & Ghi mã yêu cầu, bước sinh nháp và quyết định ngân sách đã dùng để sinh chuỗi. Hệ thống dùng thông tin này để tìm lại bước đã sinh khi chuỗi nháp được đưa vào xác thực. \\ \hline
+24 & Bản ghi lượt thực thi & Gắn lượt chạy mô hình trên GPU với chuỗi nháp được đưa vào xác thực ở lượt đó, kèm số token nháp đã xếp lịch xác thực. Khi kết quả trả về, bộ lập lịch dùng bản ghi để xác định yêu cầu và bước đã sinh chuỗi nháp. \\ \hline
+25 & Kết quả xác thực nháp & Ghi số token nháp hợp lệ được đưa vào xác thực và số token được chấp nhận. Sau khi đối chiếu với lượt sinh nháp, hệ thống dùng kết quả để cập nhật trạng thái của yêu cầu tương ứng. \\ \hline
+26 & Dữ liệu hiệu chỉnh chi phí & Lưu tỉ số giữa thời gian bước quan sát được và chi phí tra từ hồ sơ theo từng mức ngân sách và nhóm kích thước batch. Khi có đủ mẫu, bộ điều khiển dùng các tỉ số này để tính hệ số hiệu chỉnh chi phí cho các bước sau. \\ \hline
+27 & Nhật ký điều khiển & Ghi ngân sách nháp đã chọn, lý do chọn, ngân sách áp dụng, kết quả xác thực và các lần hiệu chỉnh chi phí. Hệ thống dùng nhật ký để theo dõi quyết định của bộ điều khiển trong quá trình phục vụ. \\ \hline
 \caption{Các thực thể dữ liệu chính của FlexSDS}\label{tab:thuc-the-flexsds} \\
 \end{longtable}
 }
@@ -96,41 +94,112 @@ Gửi yêu cầu đến API của máy chủ đã khởi chạy và nhận nội
 
 {\small\color{black}
 \renewcommand{\arraystretch}{1.15}
-\begin{longtable}{|>{\centering\arraybackslash}m{8mm}|>{\raggedright\arraybackslash}m{35mm}|>{\raggedright\arraybackslash}m{34mm}|>{\raggedright\arraybackslash}m{\dimexpr\linewidth-77mm-8\tabcolsep-5\arrayrulewidth\relax}|}
+\newcommand{\FlexFunctionListLayout}{%
+  \setlength{\leftmargin}{5mm}%
+  \setlength{\labelwidth}{3.5mm}%
+  \setlength{\labelsep}{1.5mm}%
+  \setlength{\topsep}{2pt}%
+  \setlength{\partopsep}{0pt}%
+  \setlength{\itemsep}{1pt}%
+  \setlength{\parsep}{0pt}%
+}
+\newenvironment{FlexFunctionConditions}
+  {\begin{list}{\textbullet}{\FlexFunctionListLayout}}
+  {\end{list}}
+\newenvironment{FlexFunctionSteps}
+  {\begin{list}{\arabic{enumi}.}{\usecounter{enumi}\FlexFunctionListLayout}}
+  {\end{list}}
+\begin{longtable}{|>{\raggedright\arraybackslash}m{35mm}|>{\raggedright\arraybackslash}m{43mm}|>{\raggedright\arraybackslash}m{\dimexpr\linewidth-78mm-6\tabcolsep-4\arrayrulewidth\relax}|}
 \caption{Các chức năng của công cụ dòng lệnh FlexSDS}\label{tab:yeu-cau-chuc-nang} \\
 \hline
-\multicolumn{1}{|c|}{STT} & \multicolumn{1}{c|}{Chức năng} & \multicolumn{1}{c|}{Điều kiện bắt đầu} & \multicolumn{1}{c|}{Luồng xử lý và kết quả} \\
+\multicolumn{1}{|c|}{Chức năng} & \multicolumn{1}{c|}{Điều kiện bắt đầu} & \multicolumn{1}{c|}{Luồng xử lý và kết quả} \\
 \hline
 \endfirsthead
 \hline
-\multicolumn{1}{|c|}{STT} & \multicolumn{1}{c|}{Chức năng} & \multicolumn{1}{c|}{Điều kiện bắt đầu} & \multicolumn{1}{c|}{Luồng xử lý và kết quả} \\
+\multicolumn{1}{|c|}{Chức năng} & \multicolumn{1}{c|}{Điều kiện bắt đầu} & \multicolumn{1}{c|}{Luồng xử lý và kết quả} \\
 \hline
 \endhead
 \endfoot
 \endlastfoot
-1 & Kiểm tra tính tương thích giữa phần cứng và mô hình &
-Người vận hành đã chọn nền tảng và cung cấp cấu hình mô hình. &
-FlexSDS tự nhận diện thông tin phần cứng cần cho bước kiểm tra, đọc cấu hình cặp mô hình và ước lượng VRAM. Công cụ hiển thị kết quả tương thích và báo các điều kiện chưa đạt. \\
+1. Kiểm tra cặp mô hình và dung lượng GPU &
+\begin{FlexFunctionConditions}
+  \item Người vận hành đã chọn nền tảng và GPU.
+  \item Người vận hành đã chọn mô hình đích và bộ nháp.
+  \item Người vận hành đã đặt số yêu cầu đồng thời và độ dài ngữ cảnh tối đa.
+\end{FlexFunctionConditions} &
+\begin{FlexFunctionSteps}
+  \item Hệ thống lấy thông tin VRAM của GPU đã chọn.
+  \item Hệ thống kiểm tra khả năng ghép cặp mô hình đích và bộ nháp.
+  \item Hệ thống ước lượng VRAM cần dùng theo cấu hình phục vụ.
+  \item Hệ thống hiển thị kết quả cùng lỗi hoặc cảnh báo nếu có.
+\end{FlexFunctionSteps} \\
 \hline
-2 & Đo lường chi phí GPU tự động &
-Đã chọn GPU và cặp mô hình, có quyền sử dụng tài nguyên trên Modal. &
-Sau khi người vận hành xác nhận, FlexSDS tự chạy phép hiệu chuẩn, kiểm tra kết quả và lưu hồ sơ. Nếu phép đo không hoàn tất, công cụ báo lỗi. \\
+2. Hiệu chuẩn GPU khi thiếu hồ sơ chi phí &
+\begin{FlexFunctionConditions}
+  \item Người vận hành đang thiết lập máy chủ trên Modal.
+  \item Người vận hành đã cấu hình token truy cập Modal.
+  \item Hệ thống chưa tìm thấy hồ sơ phù hợp với GPU và cặp mô hình đã chọn.
+\end{FlexFunctionConditions} &
+\begin{FlexFunctionSteps}
+  \item Hệ thống đề nghị hiệu chuẩn GPU.
+  \item Người vận hành xác nhận hiệu chuẩn.
+  \item Người vận hành chọn chế độ đo nhanh hoặc đo đầy đủ.
+  \item Hệ thống tự chạy phép đo trên GPU đã chọn.
+  \item Hệ thống lưu hồ sơ sau khi đo thành công.
+  \item Hệ thống dùng hồ sơ mới để tiếp tục thiết lập.
+  \item Hệ thống dừng thiết lập nếu người vận hành từ chối hoặc phép đo thất bại.
+\end{FlexFunctionSteps} \\
 \hline
-3 & Quản lý thông tin xác thực &
-Cấu hình khi có thông tin xác thực Modal. Xoá khi máy đã lưu thông tin xác thực. &
-Khi cấu hình, FlexSDS lưu và hiển thị trạng thái xác thực. Khi xoá, công cụ gỡ thông tin đã lưu trên máy và yêu cầu đăng nhập lại cho lần sử dụng sau. \\
+3. Cấu hình hoặc xóa token truy cập Modal &
+\begin{FlexFunctionConditions}
+  \item Để cấu hình, người vận hành có Token ID và Token Secret.
+  \item Để xóa, máy đã lưu token Modal.
+\end{FlexFunctionConditions} &
+\begin{FlexFunctionSteps}
+  \item Khi cấu hình, hệ thống xác minh cặp token với Modal.
+  \item Hệ thống lưu cặp token hợp lệ trên máy.
+  \item Hệ thống hiển thị tên workspace tương ứng.
+  \item Khi xóa, hệ thống gỡ token Modal đã lưu trên máy.
+  \item Hệ thống thông báo kết quả xóa.
+\end{FlexFunctionSteps} \\
 \hline
-4 & Khởi chạy máy chủ suy luận &
-Cấu hình đã qua kiểm tra và có hồ sơ chi phí phù hợp. &
-Trên Modal, FlexSDS khởi chạy máy chủ và kiểm tra bằng một yêu cầu sinh thử trước khi báo sẵn sàng. Nếu không xác nhận được máy chủ, công cụ báo lỗi. Trên Colab, FlexSDS chuẩn bị notebook để người vận hành chạy trên phiên GPU. \\
+4. Khởi chạy máy chủ phục vụ mô hình &
+\begin{FlexFunctionConditions}
+  \item Cấu hình phục vụ đã qua kiểm tra tương thích.
+  \item Hệ thống đã tìm thấy hồ sơ chi phí phù hợp.
+\end{FlexFunctionConditions} &
+\begin{FlexFunctionSteps}
+  \item Trên Modal, hệ thống khởi chạy máy chủ vLLM.
+  \item Hệ thống gửi một yêu cầu sinh thử đến máy chủ.
+  \item Hệ thống báo sẵn sàng sau khi nhận phản hồi hợp lệ.
+  \item Trên Colab, hệ thống chuẩn bị notebook theo cấu hình đã chọn.
+  \item Người vận hành chạy notebook trên phiên GPU của Colab.
+\end{FlexFunctionSteps} \\
 \hline
-5 & Dừng dịch vụ suy luận đang chạy &
-Có bản triển khai Modal đang chạy và người vận hành có quyền dừng. &
-Người vận hành chọn bản triển khai và xác nhận. FlexSDS gửi yêu cầu dừng và thông báo kết quả. Trên Colab, người vận hành kết thúc phiên từ giao diện của nền tảng. \\
+5. Dừng máy chủ đang phục vụ &
+\begin{FlexFunctionConditions}
+  \item Có máy chủ đang chạy trên Modal hoặc Colab.
+  \item Trên Modal, người vận hành có quyền dừng ứng dụng.
+\end{FlexFunctionConditions} &
+\begin{FlexFunctionSteps}
+  \item Trên Modal, người vận hành chọn Modal App cần dừng.
+  \item Người vận hành xác nhận thao tác dừng.
+  \item Hệ thống gửi yêu cầu dừng theo App ID.
+  \item Hệ thống thông báo kết quả.
+  \item Trên Colab, người vận hành dừng notebook hoặc kết thúc phiên GPU.
+\end{FlexFunctionSteps} \\
 \hline
-6 & Giám sát nhật ký suy luận &
-Đã có phiên phục vụ trên Modal để theo dõi. &
-FlexSDS hiển thị các bản ghi của phiên phục vụ. Nếu không mở được luồng nhật ký, công cụ hiển thị thông báo lỗi. \\
+6. Xem nhật ký máy chủ trên Modal &
+\begin{FlexFunctionConditions}
+  \item Có một phiên phục vụ trên Modal.
+  \item Người vận hành chọn xem nhật ký của phiên.
+\end{FlexFunctionConditions} &
+\begin{FlexFunctionSteps}
+  \item Với Modal App đã triển khai, hệ thống mở luồng nhật ký của ứng dụng.
+  \item Với phiên phát triển, hệ thống lấy nhật ký từ đầu ra của tiến trình khởi chạy.
+  \item Hệ thống hiển thị các dòng nhật ký mới trên terminal.
+  \item Hệ thống báo lỗi nếu không đọc được luồng nhật ký.
+\end{FlexFunctionSteps} \\
 \hline
 \end{longtable}
 }
