@@ -380,9 +380,9 @@ Các ca sử dụng dưới đây cụ thể hóa sáu nhóm chức năng trong 
 \subsubsection{Kiểm tra tương thích phần cứng và mô hình}
 \label{sec:uc-kiem-tra-tuong-thich}
 
-Sau khi người vận hành chọn nền tảng, GPU, mô hình đích, bộ nháp và giới hạn phục vụ, CLI xác định lượng VRAM có thể dùng. Trên máy cục bộ, CLI đọc dung lượng VRAM còn trống. Với Modal hoặc Colab, CLI dùng ngân sách VRAM ước lượng cho loại GPU đã chọn.
+Sau khi người vận hành chọn nền tảng, GPU, mô hình đích, bộ nháp và giới hạn phục vụ, hệ thống xác định lượng VRAM có thể dùng. Trên máy cục bộ, giá trị này được lấy từ dung lượng VRAM còn trống. Với Modal hoặc Colab, hệ thống dùng ngân sách VRAM ước lượng cho loại GPU đã chọn.
 
-CLI đọc siêu dữ liệu của mô hình trên máy cục bộ hoặc Hugging Face để xác định phương pháp suy đoán và kiểm tra xem mô hình đích có dùng được với bộ nháp hay không. Phép kiểm tra xét cả bộ từ vựng và bộ tách token. CLI dựa vào kích thước trọng số, số yêu cầu đồng thời và độ dài ngữ cảnh tối đa để ước lượng VRAM cần cho trọng số, KV cache và phần bộ nhớ dự phòng. Người vận hành nhận được kết quả tương thích và mức sử dụng VRAM dự kiến sau các bước trong Hình~\ref{fig:tuan-tu-uc1}.
+Hệ thống đọc siêu dữ liệu của mô hình trên máy cục bộ hoặc Hugging Face để xác định phương pháp suy đoán và kiểm tra xem mô hình đích có dùng được với bộ nháp hay không. Phép kiểm tra xét cả bộ từ vựng và bộ tách token. Hệ thống dựa vào kích thước trọng số, số yêu cầu đồng thời và độ dài ngữ cảnh tối đa để ước lượng VRAM cần cho trọng số, KV cache và phần bộ nhớ dự phòng. Người vận hành nhận được kết quả tương thích và mức sử dụng VRAM dự kiến sau các bước trong Hình~\ref{fig:tuan-tu-uc1}.
 
 \begin{figure}[H]
   \centering
@@ -433,14 +433,14 @@ CLI đọc siêu dữ liệu của mô hình trên máy cục bộ hoặc Huggin
   \label{fig:tuan-tu-uc1}
 \end{figure}
 
-CLI báo lý do và dừng thiết lập nếu cặp mô hình hoặc bộ tách token không tương thích, thiếu dữ liệu để kiểm tra hoặc máy cục bộ thiếu CUDA. Nếu cấu hình chỉ có cảnh báo do nhu cầu ước lượng vượt 95\% ngân sách VRAM, người vận hành có thể giảm số yêu cầu đồng thời hoặc độ dài ngữ cảnh rồi kiểm tra lại. Người vận hành cũng có thể hủy hoặc xác nhận tiếp tục với cấu hình đã chọn. Khi nhập lệnh trực tiếp, người vận hành dùng tùy chọn chấp nhận rủi ro hết bộ nhớ để tiếp tục.
+Hệ thống báo lý do và dừng thiết lập nếu cặp mô hình hoặc bộ tách token không tương thích, thiếu dữ liệu để kiểm tra hoặc máy cục bộ thiếu CUDA. Nếu cấu hình chỉ có cảnh báo do nhu cầu ước lượng vượt 95\% ngân sách VRAM, người vận hành có thể giảm số yêu cầu đồng thời hoặc độ dài ngữ cảnh rồi kiểm tra lại. Người vận hành cũng có thể hủy hoặc xác nhận tiếp tục với cấu hình đã chọn. Khi nhập lệnh trực tiếp, người vận hành dùng tùy chọn chấp nhận rủi ro hết bộ nhớ để tiếp tục.
 
-Sau khi qua kiểm tra tương thích, cấu hình được dùng để thiết lập máy chủ. CLI kiểm tra khả năng phục vụ của máy chủ sau khi khởi chạy theo Mục~\ref{sec:uc-khoi-chay}.
+Sau khi qua kiểm tra tương thích, cấu hình được dùng để thiết lập máy chủ. Hệ thống kiểm tra khả năng phục vụ của máy chủ sau khi khởi chạy theo Mục~\ref{sec:uc-khoi-chay}.
 
 \subsubsection{Đo lường chi phí GPU tự động}
 \label{sec:uc-do-chi-phi}
 
-Người vận hành chọn nền tảng, GPU, mô hình đích, bộ nháp và các kích thước batch cần đo, sau đó chọn đo nhanh hoặc đo đầy đủ. CLI kiểm tra điều kiện đo và khả năng ghép cặp mô hình trước khi chạy hiệu chuẩn trên Modal hoặc GPU CUDA cục bộ. Khi đo trên Modal, CLI cần thông tin xác thực hợp lệ.
+Người vận hành chọn nền tảng, GPU, mô hình đích, bộ nháp và các kích thước batch cần đo, sau đó chọn đo nhanh hoặc đo đầy đủ. Hệ thống kiểm tra điều kiện đo và khả năng ghép cặp mô hình trước khi chạy hiệu chuẩn trên Modal hoặc GPU CUDA cục bộ. Khi đo trên Modal, hệ thống cần thông tin xác thực hợp lệ.
 
 Với mỗi ngân sách nháp $K$ và kích thước batch $B$ cần đo, vLLM chạy các lượt làm nóng rồi ghi thời gian xử lý của mô hình đích và bộ nháp. Bộ hiệu chuẩn đối chiếu GPU, phiên bản mô hình và kiểm tra xem các mẫu đo đã đủ chưa. Sau đó, bộ hiệu chuẩn cộng thời gian xử lý của hai thành phần trong từng lượt đo và lấy trung vị cho mỗi cặp $(K,B)$. Các bước đo và lưu hồ sơ được thể hiện trong Hình~\ref{fig:tuan-tu-uc2}.
 
@@ -499,12 +499,12 @@ Với mỗi ngân sách nháp $K$ và kích thước batch $B$ cần đo, vLLM c
   \label{fig:tuan-tu-uc2}
 \end{figure}
 
-CLI dùng kết quả đo để lập hồ sơ chi phí bước phục vụ ban đầu. Hồ sơ ghi GPU, cặp mô hình, bảng chi phí $C(K,B)$ và các mẫu dùng để lập bảng. CLI lưu hồ sơ dưới dạng JSON và hiển thị đường dẫn để người vận hành có thể dùng lại khi khởi chạy máy chủ theo Mục~\ref{sec:uc-khoi-chay}. Nếu bước kiểm tra, đo hoặc lưu hồ sơ thất bại, CLI báo nguyên nhân và kết thúc phép hiệu chuẩn.
+Hệ thống dùng kết quả đo để lập hồ sơ chi phí bước phục vụ ban đầu và lưu dưới dạng JSON. Hồ sơ ghi GPU, cặp mô hình, bảng chi phí $C(K,B)$ và các mẫu dùng để lập bảng. Đường dẫn được hiển thị để người vận hành có thể dùng lại hồ sơ khi khởi chạy máy chủ theo Mục~\ref{sec:uc-khoi-chay}. Nếu bước kiểm tra, đo hoặc lưu hồ sơ thất bại, hệ thống báo nguyên nhân và kết thúc phép hiệu chuẩn.
 
 \subsubsection{Quản lý thông tin xác thực}
 \label{sec:uc-quan-ly-xac-thuc}
 
-Khi cấu hình thông tin xác thực Modal, người vận hành nhập mã token và phần bí mật qua menu hoặc lệnh. CLI gửi cặp token để Modal xác minh. Nếu cặp token hợp lệ, CLI hiển thị tên không gian làm việc tương ứng và lưu cặp token trên máy người vận hành. CLI xác nhận sau khi lưu thành công hoặc báo lỗi nếu không xác minh hay không lưu được. Hình~\ref{fig:tuan-tu-uc3} thể hiện cả thao tác cấu hình và thao tác xóa thông tin đã lưu.
+Khi cấu hình thông tin xác thực Modal, người vận hành nhập mã token và phần bí mật qua menu hoặc lệnh. Hệ thống gửi cặp token để Modal xác minh. Nếu cặp token hợp lệ, hệ thống hiển thị tên không gian làm việc tương ứng, lưu cặp token trên máy người vận hành rồi thông báo hoàn tất. Nếu không xác minh hay không lưu được, hệ thống báo lỗi. Hình~\ref{fig:tuan-tu-uc3} thể hiện cả thao tác cấu hình và thao tác xóa thông tin đã lưu.
 
 \begin{figure}[H]
   \centering
@@ -559,12 +559,12 @@ Khi cấu hình thông tin xác thực Modal, người vận hành nhập mã to
   \label{fig:tuan-tu-uc3}
 \end{figure}
 
-Khi người vận hành yêu cầu xóa thông tin xác thực, CLI ghi nhận trạng thái đăng xuất, xóa cặp token đã lưu và gỡ các biến môi trường dùng để xác thực trong tiến trình hiện tại. Nếu có hồ sơ Modal đang dùng trên máy, CLI cũng xóa token khỏi hồ sơ đó. Sau khi xóa, CLI thông báo kết quả và yêu cầu đăng nhập lại trước lần sử dụng Modal tiếp theo. Nếu thao tác xóa thất bại, CLI báo nguyên nhân.
+Khi người vận hành yêu cầu xóa thông tin xác thực, hệ thống ghi nhận trạng thái đăng xuất, xóa cặp token đã lưu và gỡ các biến môi trường dùng để xác thực trong tiến trình hiện tại. Nếu có hồ sơ Modal đang dùng trên máy, hệ thống cũng xóa token khỏi hồ sơ đó. Sau khi xóa, hệ thống thông báo kết quả và yêu cầu đăng nhập lại trước lần sử dụng Modal tiếp theo. Nếu thao tác xóa thất bại, hệ thống báo nguyên nhân.
 
 \subsubsection{Khởi chạy máy chủ suy luận}
 \label{sec:uc-khoi-chay}
 
-Người vận hành chọn cấu hình đã qua kiểm tra tương thích để khởi chạy máy chủ. Khi chạy chế độ thích ứng trên Modal hoặc GPU cục bộ, CLI tìm hồ sơ chi phí phù hợp với GPU và cặp mô hình rồi đưa hồ sơ đó vào cấu hình vLLM. Nếu chưa có hồ sơ phù hợp, CLI hướng dẫn người vận hành đo theo Mục~\ref{sec:uc-do-chi-phi}. Các bước khởi chạy trên từng nền tảng được thể hiện trong Hình~\ref{fig:tuan-tu-uc4}.
+Người vận hành chọn cấu hình đã qua kiểm tra tương thích để khởi chạy máy chủ. Khi chạy chế độ thích ứng trên Modal hoặc GPU cục bộ, hệ thống tìm hồ sơ chi phí phù hợp với GPU và cặp mô hình rồi đưa hồ sơ đó vào cấu hình vLLM. Nếu chưa có hồ sơ phù hợp, hệ thống hướng dẫn người vận hành đo theo Mục~\ref{sec:uc-do-chi-phi}. Các bước khởi chạy trên từng nền tảng được thể hiện trong Hình~\ref{fig:tuan-tu-uc4}.
 
 \begin{figure}[H]
   \centering
@@ -618,16 +618,16 @@ Người vận hành chọn cấu hình đã qua kiểm tra tương thích để
   \label{fig:tuan-tu-uc4}
 \end{figure}
 
-Trên Modal, CLI kiểm tra thông tin xác thực trước khi mở phiên phát triển hoặc tạo bản triển khai lâu dài. vLLM chạy trong môi trường có GPU trên Modal. Với bản triển khai lâu dài, CLI chờ Modal triển khai thành công trước khi kiểm tra địa chỉ máy chủ. Nếu dùng GPU cục bộ, CLI khởi chạy tiến trình vLLM trên máy người vận hành.
+Trên Modal, hệ thống kiểm tra thông tin xác thực trước khi mở phiên phát triển hoặc tạo bản triển khai lâu dài. vLLM chạy trong môi trường có GPU trên Modal. Với bản triển khai lâu dài, hệ thống chờ Modal triển khai thành công trước khi kiểm tra địa chỉ máy chủ. Nếu dùng GPU cục bộ, hệ thống khởi chạy tiến trình vLLM trên máy người vận hành.
 
-Trên Modal và máy cục bộ, CLI kiểm tra trạng thái máy chủ, lấy tên mô hình mà máy chủ cung cấp rồi gửi một yêu cầu sinh thử. CLI chỉ báo máy chủ sẵn sàng sau khi nhận phản hồi hợp lệ. Nếu quá trình khởi chạy thất bại hoặc hết thời gian chờ kiểm tra, CLI báo lỗi.
+Trên Modal và máy cục bộ, hệ thống kiểm tra trạng thái máy chủ, lấy tên mô hình mà máy chủ cung cấp rồi gửi một yêu cầu sinh thử. Hệ thống chỉ báo máy chủ sẵn sàng sau khi nhận phản hồi hợp lệ. Nếu quá trình khởi chạy thất bại hoặc hết thời gian chờ kiểm tra, hệ thống báo lỗi.
 
-Khi dùng Colab, CLI ghi cấu hình vào notebook để người vận hành chạy trên phiên GPU. Nếu người vận hành nhập địa chỉ tunnel do notebook cung cấp, CLI kiểm tra xem máy chủ có phản hồi qua địa chỉ đó tại thời điểm kiểm tra hay không.
+Khi dùng Colab, hệ thống ghi cấu hình vào notebook để người vận hành chạy trên phiên GPU. Nếu người vận hành nhập địa chỉ tunnel do notebook cung cấp, hệ thống kiểm tra xem máy chủ có phản hồi qua địa chỉ đó tại thời điểm kiểm tra hay không.
 
 \subsubsection{Dừng dịch vụ suy luận đang chạy}
 \label{sec:uc-dung-dich-vu}
 
-Để dừng bản triển khai trên Modal, người vận hành mở danh sách điểm truy cập trong không gian làm việc hiện tại, chọn điểm truy cập của bản triển khai cần dừng rồi xác nhận. CLI dùng mã ứng dụng tương ứng để yêu cầu Modal dừng cả ứng dụng cùng các điểm truy cập của ứng dụng đó. CLI hiển thị kết quả do Modal trả về hoặc báo lỗi nếu thao tác thất bại. Nếu người vận hành hủy ở bước xác nhận, CLI quay lại menu. Hình~\ref{fig:tuan-tu-uc5} thể hiện các bước dừng trên Modal, máy cục bộ và Colab.
+Để dừng bản triển khai trên Modal, người vận hành mở danh sách điểm truy cập trong không gian làm việc hiện tại, chọn điểm truy cập của bản triển khai cần dừng rồi xác nhận. Hệ thống dùng mã ứng dụng tương ứng để yêu cầu Modal dừng cả ứng dụng cùng các điểm truy cập của ứng dụng đó. Hệ thống hiển thị kết quả do Modal trả về hoặc báo lỗi nếu thao tác thất bại. Nếu người vận hành hủy ở bước xác nhận, hệ thống quay lại menu. Hình~\ref{fig:tuan-tu-uc5} thể hiện các bước dừng trên Modal, máy cục bộ và Colab.
 
 \begin{figure}[H]
   \centering
@@ -681,12 +681,12 @@ Khi dùng Colab, CLI ghi cấu hình vào notebook để người vận hành ch
   \label{fig:tuan-tu-uc5}
 \end{figure}
 
-Khi máy chủ chạy nền trên máy cục bộ, CLI đọc mã tiến trình đã lưu, gửi tín hiệu kết thúc đến nhóm tiến trình và xóa tệp lưu mã tiến trình. Nếu máy chủ đang chạy trong terminal, người vận hành có thể dừng ngay từ terminal đó. Trên Colab, người vận hành có thể dừng notebook hoặc kết thúc phiên GPU từ giao diện Colab.
+Khi máy chủ chạy nền trên máy cục bộ, hệ thống đọc mã tiến trình đã lưu, gửi tín hiệu kết thúc đến nhóm tiến trình và xóa tệp lưu mã tiến trình. Nếu máy chủ đang chạy trong terminal, người vận hành có thể dừng ngay từ terminal đó. Trên Colab, người vận hành có thể dừng notebook hoặc kết thúc phiên GPU từ giao diện Colab.
 
 \subsubsection{Giám sát nhật ký suy luận}
 \label{sec:uc-giam-sat}
 
-Sau khi máy chủ trên Modal sẵn sàng, người vận hành có thể mở nhật ký từ menu của phiên phục vụ. Với bản triển khai lâu dài, CLI mở luồng nhật ký của ứng dụng trên Modal. Với phiên phát triển, CLI hiển thị chi tiết đầu ra đang thu từ tiến trình khởi chạy. Hai cách lấy nhật ký được thể hiện trong Hình~\ref{fig:tuan-tu-uc6}.
+Sau khi máy chủ trên Modal sẵn sàng, người vận hành có thể mở nhật ký từ menu của phiên phục vụ. Với bản triển khai lâu dài, hệ thống mở luồng nhật ký của ứng dụng trên Modal. Với phiên phát triển, hệ thống hiển thị chi tiết đầu ra đang thu từ tiến trình khởi chạy. Hai cách lấy nhật ký được thể hiện trong Hình~\ref{fig:tuan-tu-uc6}.
 
 \begin{figure}[H]
   \centering
@@ -735,16 +735,73 @@ Sau khi máy chủ trên Modal sẵn sàng, người vận hành có thể mở 
   \label{fig:tuan-tu-uc6}
 \end{figure}
 
-CLI ghi các dòng đầu ra vào tệp nhật ký và hiển thị trạng thái, cảnh báo hoặc lỗi trên terminal. Nếu không mở được luồng nhật ký hoặc tiến trình theo dõi kết thúc với lỗi, CLI báo nguyên nhân. Khi người vận hành thoát khỏi phần xem nhật ký của bản triển khai lâu dài, CLI kết thúc tiến trình theo dõi trên máy cục bộ. Người vận hành có thể dừng ứng dụng trên Modal theo Mục~\ref{sec:uc-dung-dich-vu}.
+Hệ thống ghi các dòng đầu ra vào tệp nhật ký và hiển thị trạng thái, cảnh báo hoặc lỗi trên terminal. Nếu không mở được luồng nhật ký hoặc tiến trình theo dõi kết thúc với lỗi, hệ thống báo nguyên nhân. Khi người vận hành thoát khỏi phần xem nhật ký của bản triển khai lâu dài, hệ thống kết thúc tiến trình theo dõi trên máy cục bộ. Người vận hành có thể dừng ứng dụng trên Modal theo Mục~\ref{sec:uc-dung-dich-vu}.
 
 \subsection{Thiết kế các thành phần cốt lõi}
 
-\CanBoSung{Giải thích cơ chế điều chỉnh ngân sách nháp trong lúc phục vụ, từ dữ liệu chi phí đầu vào đến quy tắc chọn ngân sách và cách vLLM áp dụng quyết định.}
+Số yêu cầu được xử lý cùng nhau và số token nháp được chấp nhận có thể thay đổi sau mỗi bước giải mã. Trước bước tiếp theo, bộ điều khiển dùng thời gian xử lý tra từ hồ sơ chi phí và kết quả xác thực nháp của các bước trước để chọn ngân sách cho nhóm yêu cầu đang được xử lý. Bộ lập lịch của vLLM áp dụng ngân sách đã chọn rồi chuyển kết quả xác thực về bộ điều khiển để dùng ở những bước sau.
 
 \subsubsection{Thiết kế hồ sơ chi phí phần cứng}
 \label{sec:ho-so}
 
-\CanBoSung{Giải thích cách hồ sơ cung cấp chi phí để so sánh các ngân sách nháp. Trình bày dữ liệu đo, cách biểu diễn chi phí theo ngân sách nháp và kích thước batch, điều kiện để hồ sơ khớp với môi trường chạy và quy tắc tra cứu.}
+Khi chọn ngân sách nháp cho một batch, bộ điều khiển cần biết mỗi mức ngân sách sẽ tốn bao lâu trên GPU đang dùng. Hệ thống lưu thời gian ước lượng của một bước phục vụ trong bảng $C(K,B)$, tính bằng mili giây. Mỗi ô ứng với ngân sách nháp $K$ và số yêu cầu $B$ được xử lý cùng nhau. Bảng có năm mức $K$ từ 0 đến 4 và sáu mốc $B$ bằng 1, 2, 4, 8, 16 và 32. Mức $K=0$ ứng với bước không đề xuất token nháp. Hình~\ref{fig:luu-do-ho-so-chi-phi} trình bày các bước lập, nạp và tra hồ sơ.
+
+\begin{figure}[H]
+  \centering
+  \begingroup
+  \setlength{\unitlength}{1mm}
+  \setlength{\fboxsep}{0pt}
+  \fontsize{10.5}{12.5}\selectfont
+  \color{black}
+  \linethickness{.5pt}
+  \definecolor{FlexProfileEdge}{HTML}{28536D}
+  \newcommand{\FlexProfileBox}[5]{%
+    \put(#1,#2){\makebox(0,0){\fcolorbox{FlexProfileEdge}{FlexDiagramBlue}{%
+      \parbox[c][#4mm][c]{#3mm}{\centering #5}}}}%
+  }
+  \begin{picture}(152,154)
+    \put(76,151){\makebox(0,0){\fontsize{12}{14}\selectfont Lập hồ sơ chi phí}}
+    \FlexProfileBox{37}{137}{66}{11}{Số đo khi hiệu chuẩn GPU}
+    \FlexProfileBox{115}{137}{66}{11}{Nhật ký bước phục vụ nếu có}
+    \put(37,131){\vector(0,-1){6}}
+    \put(115,131){\vector(0,-1){6}}
+
+    \FlexProfileBox{37}{118}{66}{13}{Tính trung vị của tổng thời gian\\mô hình đích và bộ nháp}
+    \FlexProfileBox{115}{118}{66}{13}{Lọc các khoảng thời gian ổn định\\và tổng hợp theo $K$ và $B$}
+    \put(37,111.2){\line(0,-1){3.4}}
+    \put(115,111.2){\line(0,-1){3.4}}
+    \put(37,107.8){\line(1,0){78}}
+    \put(76,107.8){\vector(0,-1){4}}
+
+    \FlexProfileBox{76}{97}{104}{13}{Ước lượng ô còn thiếu và điều chỉnh\\để chi phí không giảm khi tăng $K$}
+    \put(76,90.3){\vector(0,-1){6}}
+    \FlexProfileBox{76}{78}{104}{12}{Lưu bảng $C(K,B)$, cấu hình và nguồn số liệu}
+
+    \multiput(3,67)(4,0){37}{\color{FlexProfileEdge!50}\line(1,0){2}}
+    \put(76,61){\makebox(0,0){\fontsize{12}{14}\selectfont Nạp và tra hồ sơ}}
+
+    \FlexProfileBox{54}{47}{82}{12}{Có hồ sơ hợp lệ cho GPU\\và cặp mô hình đã chọn?}
+    \put(95.4,47){\vector(1,0){13}}
+    \put(101.5,50){\makebox(0,0){\fontsize{8}{10}\selectfont Không}}
+    \FlexProfileBox{129}{47}{41}{12}{Hướng dẫn\\hiệu chuẩn}
+    \put(54,40.8){\vector(0,-1){7}}
+    \put(57,37.5){\makebox(0,0)[l]{\fontsize{8}{10}\selectfont Có}}
+
+    \FlexProfileBox{54}{27.8}{82}{11.5}{Nạp hồ sơ vào bộ điều khiển}
+    \put(54,21.8){\vector(0,-1){7}}
+    \FlexProfileBox{54}{8.2}{82}{13}{Với mỗi mức $K$, lấy chi phí tại mốc $B$\\gần nhất với batch hiện tại}
+  \end{picture}
+  \par
+  \endgroup
+  \caption{Lưu đồ lập, nạp và tra hồ sơ chi phí phần cứng}
+  \label{fig:luu-do-ho-so-chi-phi}
+\end{figure}
+
+Khi hiệu chuẩn GPU, hệ thống đo thời gian xử lý của mô hình đích và bộ nháp ở các cặp $(K,B)$ có thể chạy được. Sau khi bỏ các lượt làm nóng, hệ thống cộng thời gian của hai thành phần trong từng lượt và lấy trung vị cho mỗi cặp. Các giá trị đó được dùng để lập hồ sơ ban đầu. Khi có nhật ký phục vụ, hệ thống có thể dùng khoảng thời gian giữa hai lượt lập lịch liên tiếp để ước lượng thời gian của cả bước. Hệ thống lọc các khoảng đo ổn định rồi tổng hợp theo ngân sách nháp và kích thước batch.
+
+Nếu một ô còn thiếu và có hai giá trị đã biết ở hai phía, hệ thống có thể dùng nội suy tuyến tính. Chẳng hạn, trong hồ sơ NVIDIA A10 tại $B=8$, chi phí ở $K=1$ và $K=3$ lần lượt là $23{,}12$ ms và $26{,}04$ ms. Ô $K=2$ được nội suy thành $24{,}58$ ms. Khi thiếu mốc ở một phía, hệ thống có thể dùng chênh lệch chi phí từ số đo hiệu chuẩn hoặc ngoại suy theo kích thước batch. Sau khi điền bảng, hệ thống điều chỉnh các ô có thứ tự chi phí bị đảo để tại cùng một mốc $B$, chi phí không giảm khi tăng $K$. Hồ sơ lưu bảng cùng thông tin về GPU, cặp mô hình và nguồn của từng giá trị.
+
+Trước khi khởi chạy chế độ thích ứng, hệ thống kiểm tra xem hồ sơ có phù hợp với GPU và cặp mô hình đã chọn hay không. Nếu chưa có hồ sơ hợp lệ, hệ thống hướng dẫn người vận hành hiệu chuẩn. Trong lúc phục vụ, bộ điều khiển tra từng mức $K$ tại mốc $B$ gần nhất trong bảng. Nếu hai mốc cách đều, bộ điều khiển dùng mốc nhỏ hơn. Ví dụ, khi batch có 6 yêu cầu, bộ điều khiển lấy các giá trị tại mốc $B=4$ để so sánh các mức ngân sách.
 
 \subsubsection{Thiết kế bộ điều khiển ngân sách nháp}
 \label{sec:bo-dieu-khien}
