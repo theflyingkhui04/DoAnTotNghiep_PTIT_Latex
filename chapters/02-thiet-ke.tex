@@ -323,53 +323,69 @@ Dùng token thử để kiểm tra nơi lưu và cách hệ thống che Token Se
   \linethickness{.45pt}
   % Tọa độ x là tâm cột, tọa độ y giảm theo thứ tự thông điệp.
   \newcommand{\FlexSeqMainParticipant}[2]{%
-    \FlexSeqParticipant{#1}{164}{28}{#2}%
-    \multiput(#1,4)(0,2.4){65}{\color{black!45}\line(0,1){1.2}}%
+    \FlexSeqParticipant{#1}{211}{28}{#2}%
+    \multiput(#1,2)(0,2.4){85}{\color{black!45}\line(0,1){1.2}}%
   }
-  \begin{picture}(154,170)(-1,0)
+  \newcommand{\FlexSeqMainCheck}[2]{%
+    \put(44,\numexpr#1+4\relax){\line(1,0){4}}%
+    \put(48,#1){\line(0,1){4}}%
+    \put(48,#1){\vector(-1,0){4}}%
+    \put(49,\numexpr#1+2\relax){\makebox(0,0)[l]{\colorbox{white}{#2}}}%
+  }
+  \begin{picture}(154,217)(-1,0)
     \FlexSeqMainParticipant{14}{Người vận hành}
-    \FlexSeqMainParticipant{44}{FlexSDS}
+    \FlexSeqMainParticipant{44}{FlexSDS CLI}
     \FlexSeqMainParticipant{75}{Nền tảng Modal}
     \FlexSeqMainParticipant{106}{Máy chủ vLLM}
     \FlexSeqMainParticipant{137}{Ứng dụng\\gọi API}
 
-    \FlexSeqPhase{0}{152}{152}{Chuẩn bị và khởi chạy máy chủ}
-    \FlexSeqCall{14}{44}{147}{Chọn cấu hình}
-    \FlexSeqCall{44}{75}{141}{Xác minh token}
-    \FlexSeqReply{75}{44}{135}{Trạng thái xác thực}
-    \put(44,130){\line(1,0){4}}
-    \put(48,130){\line(0,-1){5}}
-    \put(48,125){\vector(-1,0){4}}
-    \put(49,127.5){\makebox(0,0)[l]{\shortstack[l]{Kiểm tra mô hình,\\GPU và hồ sơ}}}
-    \FlexSeqCall{44}{75}{118}{Triển khai ứng dụng}
-    \FlexSeqCall{75}{106}{112}{Khởi chạy vLLM}
-    \FlexSeqCall{44}{106}{106}{Kiểm tra sức khỏe, mô hình và sinh thử}
-    \FlexSeqReply{106}{44}{100}{Kết quả sinh thử}
-    \FlexSeqReply{44}{14}{94}{URL và tên mô hình}
+    \FlexSeqPhase{0}{199}{152}{Chuẩn bị và khởi chạy máy chủ}
+    \FlexSeqCall{14}{44}{194}{Chọn cấu hình}
+    \FlexSeqMainCheck{185}{Kiểm tra cặp mô hình và VRAM}
+    \FlexSeqFrame{2}{159}{89}{24}{opt [Cần cấu hình token Modal]}
+    \FlexSeqCall{14}{44}{174}{Nhập cặp token}
+    \FlexSeqCall{44}{75}{168}{Xác minh token}
+    \FlexSeqReply{75}{44}{162}{Trạng thái xác thực}
+    \FlexSeqMainCheck{151}{Tra hồ sơ theo GPU và cặp mô hình}
 
-    \FlexSeqPhase{0}{85}{152}{Phục vụ yêu cầu suy luận}
-    \FlexSeqCall{137}{106}{80}{Gửi yêu cầu suy luận}
-    \FlexSeqReply{106}{137}{74}{Trả token đầu ra}
+    \FlexSeqFrame{2}{113}{89}{36}{opt [Thiếu hồ sơ chi phí phù hợp]}
+    \FlexSeqReply{44}{14}{140}{Đề nghị hiệu chuẩn}
+    \FlexSeqCall{14}{44}{134}{Xác nhận và chọn chế độ đo}
+    \FlexSeqCall{44}{75}{128}{Chạy phép đo trên GPU}
+    \FlexSeqReply{75}{44}{122}{Trả kết quả đo}
+    \FlexSeqMainCheck{115}{Lưu hồ sơ chi phí}
 
-    \FlexSeqPhase{0}{65}{152}{Giám sát nhật ký suy luận}
-    \FlexSeqCall{14}{44}{60}{Yêu cầu xem nhật ký}
-    \FlexSeqCall{44}{75}{54}{Mở luồng nhật ký}
-    \FlexSeqReply{75}{44}{48}{Trả bản ghi mới}
-    \FlexSeqReply{44}{14}{42}{Hiển thị nhật ký}
+    \FlexSeqCall{44}{75}{108}{Triển khai Modal App}
+    \FlexSeqCall{75}{106}{102}{Khởi chạy vLLM}
+    \FlexSeqCall{44}{106}{96}{Kiểm tra sức khỏe, mô hình và sinh thử}
+    \FlexSeqReply{106}{44}{90}{Kết quả sinh thử}
+    \FlexSeqReply{44}{14}{84}{API URL và tên mô hình}
 
-    \FlexSeqPhase{0}{33}{152}{Dừng bản triển khai API}
-    \FlexSeqCall{14}{44}{28}{Chọn và xác nhận}
-    \FlexSeqCall{44}{75}{22}{Dừng theo App ID}
-    \FlexSeqReply{75}{44}{16}{Trả trạng thái dừng}
-    \FlexSeqReply{44}{14}{10}{Thông báo kết quả}
+    \FlexSeqPhase{0}{76}{152}{Phục vụ mô hình qua API}
+    \FlexSeqCall{137}{106}{71}{Gửi serving request}
+    \FlexSeqReply{106}{137}{65}{Trả token đầu ra}
+
+    \FlexSeqPhase{0}{57}{152}{Xem nhật ký Modal App}
+    \FlexSeqCall{14}{44}{52}{Yêu cầu xem nhật ký}
+    \FlexSeqCall{44}{75}{46}{Mở luồng nhật ký}
+    \FlexSeqReply{75}{44}{40}{Trả bản ghi mới}
+    \FlexSeqReply{44}{14}{34}{Hiển thị nhật ký}
+
+    \FlexSeqPhase{0}{26}{152}{Dừng Modal App}
+    \FlexSeqCall{14}{44}{21}{Chọn ứng dụng và xác nhận dừng}
+    \FlexSeqCall{44}{75}{15}{Dừng theo App ID}
+    \FlexSeqReply{75}{44}{9}{Trả trạng thái dừng}
+    \FlexSeqReply{44}{14}{3}{Thông báo kết quả}
   \end{picture}
   \par
   \endgroup
-  \caption{Biểu đồ tuần tự triển khai và vận hành FlexSDS CLI}
+  \caption{Biểu đồ tuần tự triển khai và vận hành máy chủ trên Modal}
   \label{fig:tuan-tu-flexsds}
 \end{figure}
 
-Đối với trường hợp sử dụng server bằng runtime trên Colab, hệ thống chuẩn bị notebook để người vận hành khởi chạy vLLM trên phiên GPU. Người vận hành có thể nhập URL tunnel để hệ thống kiểm tra kết nối và kết thúc phiên trên Colab.
+Khi thiếu hồ sơ chi phí phù hợp, hệ thống dừng thiết lập nếu người vận hành từ chối hiệu chuẩn hoặc phép đo thất bại.
+
+Trên Colab, hệ thống chuẩn bị notebook để người vận hành khởi chạy vLLM trên phiên GPU. Người vận hành có thể nhập URL tunnel để hệ thống kiểm tra kết nối. Khi muốn dừng máy chủ, người vận hành dừng notebook hoặc kết thúc phiên GPU trên Colab.
 
 %=====================================================================
 \section{Thiết kế hệ thống}
