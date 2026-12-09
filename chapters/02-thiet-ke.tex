@@ -495,37 +495,58 @@ Hình~\ref{fig:luu-do-ho-so-chi-phi} thể hiện hai nguồn số liệu dùng 
     \put(#1,#2){\makebox(0,0){\fcolorbox{FlexProfileEdge}{FlexDiagramBlue}{%
       \parbox[c][#4mm][c]{#3mm}{\centering #5}}}}%
   }
-  \begin{picture}(152,154)
+  \newcommand{\FlexProfileLabel}[3]{%
+    \put(#1,#2){\makebox(0,0){\fontsize{9}{10}\selectfont #3}}%
+  }
+  \begin{picture}(152,173)(0,-19)
     \put(76,151){\makebox(0,0){\fontsize{12}{14}\selectfont Lập hồ sơ chi phí}}
     \FlexProfileBox{37}{137}{66}{11}{Số đo khi hiệu chuẩn GPU}
-    \FlexProfileBox{115}{137}{66}{11}{Nhật ký bước phục vụ nếu có}
+    \FlexProfileBox{115}{137}{66}{11}{Nhật ký bước phục vụ}
     \put(37,131){\vector(0,-1){6}}
-    \put(115,131){\vector(0,-1){6}}
+    \multiput(115,131)(0,-2.4){2}{\line(0,-1){1.4}}
+    \put(115,126.2){\vector(0,-1){1.5}}
+    \FlexProfileLabel{130}{128}{Khi có nhật ký}
 
     \FlexProfileBox{37}{118}{66}{13}{Tính trung vị của tổng thời gian\\mô hình đích và bộ nháp}
     \FlexProfileBox{115}{118}{66}{13}{Lọc các khoảng thời gian ổn định\\và tổng hợp theo $K$ và $B$}
-    \put(37,111.2){\line(0,-1){3.4}}
-    \put(115,111.2){\line(0,-1){3.4}}
-    \put(37,107.8){\line(1,0){78}}
-    \put(76,107.8){\vector(0,-1){4}}
+    \put(37,111.2){\vector(0,-1){7.5}}
+    \multiput(115,111.2)(0,-2.8){2}{\line(0,-1){1.7}}
+    \put(115,105.6){\vector(0,-1){1.9}}
 
-    \FlexProfileBox{76}{97}{104}{13}{Ước lượng ô còn thiếu và điều chỉnh\\để chi phí không giảm khi tăng $K$}
+    \FlexProfileBox{76}{97}{104}{13}{Ước lượng các ô còn thiếu và điều chỉnh để chi phí\\không giảm theo $K$ ở cùng một mốc $B$}
     \put(76,90.3){\vector(0,-1){6}}
     \FlexProfileBox{76}{78}{104}{12}{Lưu bảng $C(K,B)$, cấu hình và nguồn số liệu}
 
     \multiput(3,67)(4,0){37}{\color{FlexProfileEdge!50}\line(1,0){2}}
     \put(76,61){\makebox(0,0){\fontsize{12}{14}\selectfont Nạp và tra hồ sơ}}
 
-    \FlexProfileBox{54}{47}{82}{12}{Có hồ sơ hợp lệ cho GPU\\và cặp mô hình đã chọn?}
-    \put(95.4,47){\vector(1,0){13}}
-    \put(101.5,50){\makebox(0,0){\fontsize{8}{10}\selectfont Không}}
-    \FlexProfileBox{129}{47}{41}{12}{Hướng dẫn\\hiệu chuẩn}
-    \put(54,40.8){\vector(0,-1){7}}
-    \put(57,37.5){\makebox(0,0)[l]{\fontsize{8}{10}\selectfont Có}}
+    \FlexProfileBox{36}{43}{62}{12}{Có hồ sơ hợp lệ cho GPU\\và cặp mô hình đã chọn?}
+    \FlexProfileBox{110}{43}{56}{12}{Người vận hành đồng ý\\hiệu chuẩn GPU?}
+    \put(67.2,43){\vector(1,0){14.6}}
+    \FlexProfileLabel{74.5}{46}{Không}
 
-    \FlexProfileBox{54}{27.8}{82}{11.5}{Nạp hồ sơ vào bộ điều khiển}
-    \put(54,21.8){\vector(0,-1){7}}
-    \FlexProfileBox{54}{8.2}{82}{13}{Với mỗi mức $K$, lấy chi phí tại mốc $B$\\gần nhất với batch hiện tại}
+    \put(36,36.8){\vector(0,-1){13.6}}
+    \FlexProfileLabel{40}{30}{Có}
+    \FlexProfileBox{36}{18}{62}{10}{Nạp hồ sơ vào bộ điều khiển}
+    \put(36,12.8){\vector(0,-1){16.6}}
+    \FlexProfileBox{36}{-10}{66}{12}{Với mỗi $K$, tra chi phí tại mốc $B$\\gần nhất với batch hiện tại}
+
+    \put(110,36.8){\vector(0,-1){12.6}}
+    \FlexProfileLabel{118}{30}{Đồng ý}
+    \FlexProfileBox{110}{18}{56}{12}{Hiệu chuẩn GPU và lưu hồ sơ}
+    \put(81.8,18){\line(-1,0){8.8}}
+    \put(73,18){\line(0,1){13}}
+    \put(73,31){\line(-1,0){17}}
+    \put(56,31){\vector(0,1){5.8}}
+    \FlexProfileLabel{61}{27.7}{Thành công}
+
+    \FlexProfileBox{110}{-10}{56}{10}{Dừng thiết lập}
+    \put(110,11.8){\vector(0,-1){16.6}}
+    \FlexProfileLabel{119}{3}{Thất bại}
+    \put(138.2,43){\line(1,0){11.8}}
+    \put(150,43){\line(0,-1){53}}
+    \put(150,-10){\vector(-1,0){11.8}}
+    \FlexProfileLabel{144}{46}{Từ chối}
   \end{picture}
   \par
   \endgroup
@@ -547,26 +568,20 @@ Từ hồ sơ chi phí thành phần, hệ thống lập bảng chi phí bước
 
 \noindent\textit{c) Ước lượng chi phí bước giải mã từ nhật ký phục vụ}\par\nopagebreak
 
-Gọi $t_j$ là thời điểm bộ lập lịch bắt đầu bước thứ $j$. Từ nhật ký phục vụ, hệ thống lấy khoảng thời gian $\Delta t_j=t_{j+1}-t_j$ làm một mẫu chi phí của bước đó. Khoảng thời gian này bao gồm cả việc chạy mô hình, lấy mẫu token và lập lịch. Để gắn mẫu với một cặp $(K,B)$, hệ thống chọn những bước có cùng ngân sách với bước trước, cùng kích thước batch với bước sau và loại các khoảng thời gian bị gián đoạn.
+Gọi $t_j$ là thời điểm ghi nhận lượt lập lịch thứ $j$ trong nhật ký phục vụ. Hệ thống dùng khoảng thời gian $\Delta t_j=t_{j+1}-t_j$ giữa hai lượt liên tiếp để ước lượng chi phí của một bước. Khoảng thời gian này phản ánh cả việc chạy mô hình, lấy mẫu token và lập lịch. Để gắn mẫu với một cặp $(K,B)$, hệ thống chọn những bước có cùng ngân sách với bước trước, cùng kích thước batch với bước sau và loại các khoảng thời gian bị gián đoạn.
 
 Hệ thống tổng hợp các mẫu đủ điều kiện theo từng mức $K$ và từng mốc $B$. Với các ô thiếu số liệu, hệ thống có thể nội suy giữa các mốc đã có, dùng chênh lệch chi phí thành phần hoặc ngoại suy theo kích thước batch. Ở cùng một mốc $B$, hệ thống điều chỉnh bảng để chi phí không giảm khi $K$ tăng. Hồ sơ lưu các số liệu dùng để lập bảng cùng cách ước lượng từng ô còn thiếu.
 
 \noindent\textit{d) Kiểm tra và tra cứu hồ sơ khi phục vụ}\par\nopagebreak
 
-Trước khi khởi chạy ở chế độ thích ứng, hệ thống đối chiếu loại GPU, kiến trúc GPU, mô hình đích và bộ nháp trong hồ sơ với cấu hình đã chọn. Hệ thống cũng dựng lại bảng chi phí từ số liệu lưu kèm để kiểm tra các giá trị trong hồ sơ. Khi chưa có hồ sơ phù hợp, hệ thống đề nghị hiệu chuẩn và bắt đầu đo sau khi người vận hành xác nhận.
+Trước khi khởi chạy ở chế độ thích ứng, hệ thống đối chiếu loại GPU, kiến trúc GPU, mô hình đích và bộ nháp trong hồ sơ với cấu hình đã chọn. Hệ thống cũng dựng lại bảng chi phí từ số liệu lưu kèm để kiểm tra các giá trị trong hồ sơ. Khi chưa có hồ sơ phù hợp, hệ thống đề nghị hiệu chuẩn. Nếu người vận hành đồng ý, hệ thống chạy phép đo, lưu hồ sơ mới rồi kiểm tra lại để tiếp tục thiết lập. Nếu người vận hành từ chối hoặc hiệu chuẩn thất bại, hệ thống dừng thiết lập.
 
 Khi máy chủ khởi động, hệ thống nạp hồ sơ đã kiểm tra vào bộ điều khiển. Ở mỗi bước giải mã, bộ điều khiển tra chi phí của từng mức $K$ tại mốc $B$ gần nhất với kích thước batch hiện tại. Nếu hai mốc cách đều, bộ điều khiển chọn mốc nhỏ hơn. Thời gian tra được và số token đầu ra kỳ vọng là hai đại lượng dùng để so sánh các ngân sách ở Mục~\ref{sec:bo-dieu-khien}.
 
 \subsubsection{Thiết kế bộ điều khiển ngân sách nháp}
 \label{sec:bo-dieu-khien}
 
-Hồ sơ chi phí cho biết mỗi ngân sách nháp tốn bao lâu trên GPU đang dùng. Để chọn ngân sách, bộ điều khiển còn cần ước lượng số token đầu ra mà mỗi yêu cầu có thể sinh trong khoảng thời gian đó. Cùng một ngân sách có thể giúp một yêu cầu tiến thêm nhiều token nhưng đem lại ít lợi ích cho yêu cầu khác. Bộ điều khiển vì vậy theo dõi khả năng chấp nhận nháp riêng cho từng yêu cầu và dùng các ước lượng này để chọn một ngân sách chung cho batch.
-
-Sau mỗi lượt xác thực nháp, bộ điều khiển cập nhật ước lượng từ số token được chấp nhận và số vị trí đã kiểm tra, tính cả vị trí bị bác bỏ đầu tiên nếu có. Các lượt gần đây có trọng số lớn hơn để ước lượng theo kịp nội dung đang sinh. Theo mô hình ở Mục~\ref{subsec:phan-tich-tang-toc}, nếu xác suất chấp nhận có điều kiện của yêu cầu $i$ được ước lượng là $\hat{\alpha}_i$, số token đầu ra kỳ vọng khi dùng ngân sách $K$ là $1+\sum_{j=1}^{K}\hat{\alpha}_i^j$.
-
-Với mỗi mức $K>0$, bộ điều khiển cộng số token đầu ra kỳ vọng của các yêu cầu trong batch rồi chia cho chi phí bước tương ứng. Chi phí lấy từ hồ sơ phần cứng và có thể được hiệu chỉnh theo thời gian quan sát trong lúc phục vụ. Bộ điều khiển chọn mức có số token kỳ vọng trên một đơn vị thời gian cao nhất trong các mức đạt lợi ích tối thiểu so với giải mã không sinh nháp. Nếu chưa có phương án đạt điều kiện, hệ thống chọn $K=0$. Nếu ngân sách đang dùng vẫn đạt điều kiện và phương án mới chỉ cải thiện ít, bộ điều khiển giữ mức hiện tại để hạn chế việc đổi ngân sách liên tục.
-
-Khi KV cache gần đầy hoặc VRAM còn trống xuống dưới ngưỡng, quy tắc bảo vệ bộ nhớ có thể đưa ngân sách về~0 cho đến khi bộ nhớ hồi phục. Nếu hệ thống đã chạy nhiều bước với $K=0$ vì lợi ích dự kiến thấp, bộ điều khiển có thể thử lại một mức nháp khi bộ nhớ cho phép và chi phí trong hồ sơ cho thấy mức đó có khả năng hòa vốn. Kết quả xác thực của lượt thử cung cấp dữ liệu mới cho các lần chọn tiếp theo. Hình~\ref{fig:luu-do-chon-ngan-sach} thể hiện các bước từ khi nhận dữ liệu đầu vào đến khi gửi ngân sách cho bộ lập lịch.
+Hồ sơ chi phí cho biết mỗi ngân sách nháp tốn bao lâu trên GPU đang dùng. Để chọn ngân sách, bộ điều khiển còn cần ước lượng số token đầu ra mà mỗi yêu cầu có thể sinh trong khoảng thời gian đó. Cùng một ngân sách có thể giúp một yêu cầu tiến thêm nhiều token nhưng đem lại ít lợi ích cho yêu cầu khác. Bộ điều khiển vì vậy theo dõi khả năng chấp nhận nháp riêng cho từng yêu cầu và dùng các ước lượng này để chọn một ngân sách chung cho batch. Hình~\ref{fig:luu-do-chon-ngan-sach} thể hiện cách bộ điều khiển kết hợp phản hồi xác thực với chi phí bước trước khi chuyển ngân sách đã chọn cho bộ lập lịch.
 
 \begin{figure}[H]
   \centering
@@ -614,18 +629,58 @@ Khi KV cache gần đầy hoặc VRAM còn trống xuống dưới ngưỡng, qu
   \label{fig:luu-do-chon-ngan-sach}
 \end{figure}
 
+\noindent\textit{a) Ước lượng xác suất chấp nhận của từng yêu cầu}\par\nopagebreak
+
+Với mỗi yêu cầu $i$, hệ thống ước lượng xác suất một token nháp được chấp nhận khi các token đứng trước nó đã được chấp nhận. Sau mỗi lượt xác thực có token nháp hợp lệ, hệ thống ghi nhận số token được chấp nhận $a_t$ và số vị trí đã kiểm tra $n_t$. Chẳng hạn, nếu bộ nháp đề xuất bốn token, hai token đầu được chấp nhận và token thứ ba bị bác bỏ, hệ thống ghi $a_t=2$ và $n_t=3$. Token thứ tư bị loại cùng phần còn lại của chuỗi nên không cung cấp thêm thông tin về khả năng chấp nhận. Khi cả chuỗi được chấp nhận, $n_t=a_t$.
+
+Hệ thống tích lũy số token được chấp nhận và số vị trí đã kiểm tra vào hai bộ đếm có trọng số $A_t$ và $N_t$. Sau lượt xác thực thứ $t$ của yêu cầu $i$, hệ thống cập nhật
+\[
+ A_t=\beta A_{t-1}+a_t,\qquad N_t=\beta N_{t-1}+n_t,\qquad
+ \hat{\alpha}_{i,t}=\frac{A_t}{N_t}.
+\]
+Với cấu hình mặc định, $\beta=0{,}9$. Hai bộ đếm khởi tạo ở $A_0=1{,}6$ và $N_0=2$, tương ứng với ước lượng ban đầu $0{,}8$ khi yêu cầu chưa có phản hồi. Do dữ liệu cũ được nhân với $\beta$ sau mỗi lượt, các lượt gần đây có ảnh hưởng lớn hơn đến $\hat{\alpha}_{i,t}$. Dùng ước lượng mới nhất $\hat{\alpha}_i$ trong công thức~\eqref{eq:tau-ky-vong}, số token đầu ra kỳ vọng của yêu cầu $i$ ở mức $K$ là $\widehat{\tau}_i(K)=1+\sum_{j=1}^{K}\hat{\alpha}_i^{\,j}$.
+
+\noindent\textit{b) Hiệu chỉnh chi phí bước giải mã}\par\nopagebreak
+
+Hai bước có cùng ngân sách $K$ và kích thước batch $B$ vẫn có thể mất thời gian khác nhau khi độ dài ngữ cảnh thay đổi. Để cập nhật ước lượng trong lúc phục vụ, hệ thống so sánh thời gian quan sát $c$ giữa hai lần bộ lập lịch xử lý kết quả liên tiếp với chi phí tra từ hồ sơ. Gọi $b$ là mốc gần nhất với $B$ trong bảng ở Mục~\ref{sec:ho-so}. Với mỗi bước có mẫu hợp lệ, hệ thống ghi nhận tỉ số $r=c/C(K,b)$. Các bước có xử lý đầu vào và các khoảng thời gian dài bất thường được loại khỏi phép tính.
+
+Với mỗi cặp $(K,b)$, hệ thống giữ tối đa 32 tỉ số gần nhất. Khi có ít nhất tám mẫu, hệ thống lấy trung vị, giới hạn kết quả trong đoạn $[0{,}5;\,4]$ và chỉ áp dụng hệ số nếu nó lệch khỏi 1 quá $25\%$. Một mức $K>0$ còn thiếu mẫu có thể dùng hệ số của mức dương gần nhất đã đủ mẫu ở cùng mốc $b$. Mức $K=0$ chỉ dùng số liệu của chính nó. Gọi $h(K,b)$ là hệ số được áp dụng, bằng 1 khi tiếp tục dùng giá trị trong hồ sơ. Chi phí dùng để so sánh các phương án ở bước hiện tại là
+\[
+ \widetilde C(K,B)=h(K,b)\,C(K,b).
+\]
+
+\noindent\textit{c) Chọn ngân sách nháp cho cả batch}\par\nopagebreak
+
+Gọi $\mathcal D$ là tập yêu cầu đang ở pha giải mã và $\mathcal K$ là tập ngân sách được phép dùng ở bước hiện tại, gồm cả $K=0$. Số yêu cầu đang chạy $B$ dùng để tra chi phí có thể bao gồm cả yêu cầu đang xử lý đầu vào. Từ quan hệ giữa số token kỳ vọng và thời gian một vòng trong công thức~\eqref{eq:speedup}, hệ thống tính tốc độ sinh token cho cả batch bằng cách cộng số token kỳ vọng của các yêu cầu trong $\mathcal D$ rồi chia cho thời gian ước lượng của bước. Điểm $J$ dùng để so sánh các mức ngân sách, tính bằng token/ms, được xác định theo công thức
+\[
+ J(K)=\frac{\sum_{i\in\mathcal D}\widehat{\tau}_i(K)}{\widetilde C(K,B)}
+ \quad (K>0),\qquad
+ J(0)=\frac{|\mathcal D|}{\min_{k\in\mathcal K}\widetilde C(k,B)}.
+\]
+Ở mức $K=0$, mỗi yêu cầu được tính một token. Hệ thống dùng chi phí nhỏ nhất trong các mức đang xét làm mẫu số của điểm tham chiếu $J(0)$. Sau khi hiệu chỉnh, chi phí của một mức $K>0$ có thể thấp hơn chi phí tại $K=0$. Cách chọn mẫu số này tránh việc đánh giá quá cao lợi ích của sinh nháp chỉ vì chi phí ước lượng tại $K=0$ lớn.
+
+Theo cấu hình mặc định, một mức $K>0$ được xét khi $J(K)\geq 1{,}05\,J(0)$. Nếu không có mức nào đạt ngưỡng, hệ thống chọn $K=0$. Khi có nhiều mức đạt ngưỡng, hệ thống xét mức có điểm cao nhất. Khi quyết định có đổi mức hay không, hệ thống so với ngân sách của lần chọn gần nhất, bỏ qua các bước chạy thử. Nếu mức cũ vẫn đạt điều kiện và điểm mới cải thiện dưới $5\%$ so với điểm của mức cũ ở bước hiện tại, hệ thống giữ mức cũ. Ngưỡng thứ nhất yêu cầu sinh nháp đem lại lợi ích so với bước không sinh nháp. Ngưỡng thứ hai hạn chế việc đổi ngân sách liên tục khi hai phương án có điểm gần nhau.
+
+\noindent\textit{d) Thử lại và giới hạn ngân sách khi thiếu bộ nhớ}\par\nopagebreak
+
+Khi $K=0$, hệ thống tiếp tục sinh token nhưng không có chuỗi nháp mới để cập nhật xác suất chấp nhận. Nếu nội dung đang sinh thay đổi, ước lượng cũ có thể khiến hệ thống tiếp tục chọn $K=0$ dù sinh nháp đã có lợi trở lại. Hệ thống vì vậy đếm các lần quy tắc chọn $K=0$ trong khi bộ nhớ cho phép thử. Với cấu hình mặc định, hệ thống bắt đầu xét thử một mức $K>0$ ngay khi bộ đếm đạt 20. Bộ đếm trở về 0 sau một lần thử hoặc khi quy tắc chọn được ngân sách dương. Hệ thống dùng chi phí gốc trong hồ sơ để tìm xác suất chấp nhận tối thiểu mà mỗi mức cần đạt để vượt ngưỡng lợi ích. Mức cần xác suất thấp nhất được thử nếu xác suất đó không vượt quá $0{,}8$. Phản hồi từ lần thử được dùng cho quyết định tiếp theo.
+
+Khi mức sử dụng bộ nhớ đệm KV vượt ngưỡng cao, hệ thống tạm đặt ngân sách của yêu cầu về 0. Nếu bật theo dõi VRAM, hệ thống áp dụng cùng quy tắc khi lượng VRAM trống xuống dưới ngưỡng cho phép. Việc thử lại cũng tạm dừng khi còn yêu cầu chịu giới hạn. Hệ thống cho phép sinh nháp trở lại sau số bước giữ tối thiểu, khi mức sử dụng bộ nhớ đệm KV đã xuống dưới ngưỡng phục hồi và VRAM đáp ứng điều kiện nếu được theo dõi. Hai ngưỡng bộ nhớ khác nhau giúp tránh bật tắt sinh nháp liên tục khi bộ nhớ dao động. Hệ thống chuyển cho bộ lập lịch giới hạn của từng yêu cầu cùng ngân sách chung, bằng giá trị lớn nhất trong các giới hạn đó.
+
 \subsubsection{Tích hợp vào bộ lập lịch của vLLM}
 \label{sec:tich-hop}
 
-Khi lập lịch bất đồng bộ, vLLM có thể chuẩn bị bước tiếp theo trong lúc kết quả của bước trước chưa được xử lý. Chuỗi nháp sinh ở bước $s$ có thể được đưa vào xác thực ở bước $t>s$, khi bộ điều khiển đã chọn một ngân sách khác. Để dùng kết quả xác thực cho lần chọn tiếp theo, hệ thống cần xác định chuỗi nháp thuộc yêu cầu nào và được sinh theo quyết định nào. Bộ lập lịch và bộ thực thi chia sẻ bản ghi nguồn nháp trong tiến trình phục vụ. Trước khi bật chế độ thích ứng, hệ thống kiểm tra phiên bản vLLM, mã băm SHA-256 của các tệp nguồn liên quan và cấu hình lập lịch bất đồng bộ trên một GPU.
+Để áp dụng ngân sách nháp đã chọn theo Mục~\ref{sec:bo-dieu-khien}, hệ thống mở rộng bộ lập lịch và bộ thực thi của vLLM. Bộ lập lịch đưa ngân sách vào từng bước giải mã. Bộ thực thi theo dõi chuỗi nháp mà GPU sinh cho từng yêu cầu và xác định chuỗi nào được đưa vào xác thực ở bước sau. Cơ chế này phụ thuộc vào cách vLLM sắp xếp dữ liệu trong batch. Vì vậy, khi khởi động, hệ thống kiểm tra phiên bản vLLM, mã băm của các tệp liên quan và cấu hình lập lịch bất đồng bộ trên một GPU.
 
-Ở đầu mỗi lượt lập lịch, bộ lập lịch chuyển cho bộ điều khiển danh sách yêu cầu đang ở pha giải mã, kích thước nhóm đang chạy và tình trạng bộ nhớ. Bộ điều khiển trả ngân sách chung $K_s$ cùng giới hạn của từng yêu cầu. Bộ lập lịch ghi $K_s$ vào bảng ngân sách của vLLM để bộ nháp dùng khi sinh chuỗi mới ở bước $s$. Hệ thống cũng có thể giảm số vị trí dành cho nháp của từng yêu cầu theo giới hạn riêng, để lượt xác thực sau chỉ dùng số vị trí đã được dành cho yêu cầu đó.
+\noindent\textit{a) Áp dụng ngân sách vào lượt lập lịch}\par\nopagebreak
 
-Trước khi gửi một lượt thực thi, bộ lập lịch lưu mã yêu cầu, dấu nhận diện lần xử lý hiện tại, số thứ tự quyết định và lượt lập lịch cùng các giới hạn nháp. Khi bộ nháp sinh chuỗi, bộ thực thi gắn thông tin nguồn với hàng tương ứng của yêu cầu trong batch. Ở lượt xác thực sau, bộ thực thi đối chiếu vị trí của yêu cầu trong batch với hàng nháp ở bước sinh và ghi số token nháp được xếp lịch xác thực. Hình~\ref{fig:tuan-tu-tich-hop-vllm} minh họa hai thời điểm này với cùng một chuỗi nháp.
+Ở đầu bước $s$, bộ lập lịch chuyển cho bộ điều khiển danh sách yêu cầu đang giải mã, số yêu cầu đang chạy và tình trạng bộ nhớ. Bộ điều khiển tra thời gian ước lượng trong bảng chi phí $C(K,B)$ của hồ sơ phần cứng, áp dụng quy tắc ở Mục~\ref{sec:bo-dieu-khien} rồi trả về ngân sách chung $K_s$ cùng giới hạn nháp của từng yêu cầu.
 
-Khi vLLM trả kết quả xác thực, bộ lập lịch đối chiếu yêu cầu, lần xử lý và số token nháp với bản ghi của lượt xác thực. Các vị trí nháp không hợp lệ được trừ khỏi số token dùng để cập nhật. Nếu phản hồi khớp và có token nháp hợp lệ, bộ điều khiển nhận số token đã xác thực, số token được chấp nhận và thông tin về quyết định đã sinh nháp. Bộ lập lịch loại phản hồi của yêu cầu đã kết thúc hoặc của lượt xử lý đã mất hiệu lực sau khi yêu cầu bị tạm ngắt.
+vLLM tra bảng ngân sách nháp theo số yêu cầu thực sự được xếp vào bước $s$. Trong khi đó, tại thời điểm chọn $K_s$, bộ điều khiển mới biết số yêu cầu đang chạy. Hai số này có thể khác nhau. Vì vậy, bộ lập lịch ghi cùng giá trị $K_s$ vào mọi mục ứng với kích thước batch từ một yêu cầu trở lên trong bảng ngân sách của vLLM. Dù vLLM xếp bao nhiêu yêu cầu vào bước này, bộ nháp vẫn nhận được ngân sách đã chọn. Sau khi xếp lịch, nếu số vị trí dành cho token nháp của một yêu cầu vượt giới hạn riêng, bộ lập lịch giảm số vị trí xuống bằng giới hạn đó. Số vị trí còn lại quyết định yêu cầu này có thể đưa tối đa bao nhiêu token nháp vào xác thực ở bước sau.
 
-Để hiệu chỉnh chi phí trong lúc phục vụ, hệ thống lưu ngân sách, kích thước batch và số token prefill theo từng lượt lập lịch. Khi xử lý kết quả, bộ lập lịch lấy khoảng thời gian từ lúc xử lý kết quả liền trước và gắn mẫu này với thông tin đã lưu của lượt vừa trả kết quả. Hệ thống lọc các lượt có prefill và các mẫu bất thường, rồi lấy trung vị của tỉ số giữa thời gian quan sát và chi phí tra bảng theo ngân sách và nhóm kích thước batch. Khi có đủ mẫu, bộ điều khiển dùng hệ số này để hiệu chỉnh chi phí cho các lần chọn sau.
+\noindent\textit{b) Theo dõi chuỗi nháp từ lúc sinh đến lúc xác thực}\par\nopagebreak
+
+Giả sử ở bước $s$, bộ nháp sinh ba token cho một yêu cầu. Ở bước $t>s$, mô hình đích xác thực cả ba token và chấp nhận hai token đầu. Do vLLM lập lịch bất đồng bộ, khi kết quả về tới bộ lập lịch, bộ điều khiển có thể đã chọn ngân sách một token cho lượt nháp mới của cùng yêu cầu. Chỉ dựa vào mã yêu cầu thì chưa đủ để biết phản hồi thuộc lượt nào. Trong ví dụ này, hệ thống cần ghi nhận hai trong ba token đã được chấp nhận cho lượt sinh ở bước $s$. Hình~\ref{fig:tuan-tu-tich-hop-vllm} minh họa cách hệ thống theo dõi chuỗi nháp từ bước sinh đến bước xác thực.
 
 \begin{figure}[H]
   \centering
@@ -674,6 +729,16 @@ Khi vLLM trả kết quả xác thực, bộ lập lịch đối chiếu yêu c�
   \caption{Biểu đồ tuần tự áp dụng ngân sách và tiếp nhận phản hồi xác thực trong vLLM}
   \label{fig:tuan-tu-tich-hop-vllm}
 \end{figure}
+
+Sau khi xếp lịch bước $s$, bộ lập lịch lưu mã yêu cầu, bước sinh, quyết định ngân sách và số vị trí dành cho chuỗi nháp của từng yêu cầu được xếp lịch giải mã. Hệ thống đánh dấu riêng từng lần tạo yêu cầu để vẫn phân biệt được hai yêu cầu dùng lại cùng một mã. Khi bộ nháp sinh xong, bộ thực thi ghi nhận hàng chứa chuỗi nháp của từng yêu cầu trong batch và gắn hàng đó với thông tin đã lưu ở bước $s$.
+
+Thứ tự yêu cầu trong batch có thể thay đổi trước bước $t$. Khi vLLM lấy token nháp để xác thực, bộ thực thi lần theo đúng hàng mà vLLM đã lấy ở bước sinh. Nếu hàng đó thuộc cùng yêu cầu và số token được xếp xác thực nằm trong giới hạn đã lưu, hệ thống gắn lượt xác thực $t$ với nguồn nháp ở bước $s$. Nhờ vậy, ngay cả khi yêu cầu chuyển sang một hàng khác, hệ thống vẫn xác định được quyết định đã sinh chuỗi nháp.
+
+\noindent\textit{c) Kiểm tra và chuyển phản hồi về bộ điều khiển}\par\nopagebreak
+
+Khi nhận kết quả của bước $t$, bộ lập lịch kiểm tra chuỗi nháp có thuộc đúng yêu cầu đang hoạt động và số token nháp mà vLLM báo về có bằng số token đã xếp xác thực hay không. Sau khi trừ các vị trí nháp không hợp lệ, bộ lập lịch kiểm tra số token được chấp nhận có nằm trong khoảng từ 0 đến số token nháp hợp lệ hay không. Nếu các điều kiện đều thỏa và còn ít nhất một token nháp hợp lệ, hệ thống chuyển số token hợp lệ, số token được chấp nhận và thông tin bước $s$ cho bộ điều khiển. Bộ điều khiển dùng phản hồi này để cập nhật xác suất chấp nhận nháp của yêu cầu. Nếu kết quả không khớp, thiếu thông tin nguồn, yêu cầu đã kết thúc hoặc lượt thực thi đã mất hiệu lực sau khi yêu cầu bị tạm ngắt, hệ thống bỏ qua phản hồi và ghi lại lý do.
+
+Bộ điều khiển còn cần biết bước xác thực $t$ tốn bao lâu để hiệu chỉnh chi phí ở Mục~\ref{sec:bo-dieu-khien}. Khi có kết quả của bước trước và thông tin lập lịch của bước $t$, bộ lập lịch lấy khoảng thời gian giữa hai lần xử lý kết quả liên tiếp làm mẫu. Hệ thống gắn mẫu thời gian với ngân sách, kích thước batch dùng khi chọn ngân sách và số token đầu vào được xử lý ở bước $t$.
 
 \subsection{Thiết kế luồng xử lý theo ca sử dụng}
 \label{subsec:luong-ca-su-dung}
