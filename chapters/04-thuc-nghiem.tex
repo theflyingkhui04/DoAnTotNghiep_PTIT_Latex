@@ -145,7 +145,7 @@ Ngoài cách chọn ngân sách, ba cấu hình giữ giống nhau mọi thiết
 \label{sec:workload}
 
 {\color{red}
-Bảng~\ref{tab:workload} mô tả ba tác vụ độc lập được dùng làm tải đo. Các tác vụ khác nhau về dạng đầu ra và giới hạn số token. Mỗi workload dùng lại các mẫu đầu vào theo vòng vì mỗi lần lặp gửi 32 yêu cầu. Gói tải đo được giữ cố định và được đối chiếu bằng mã băm SHA-256.
+Ba workload lấy từ ba bước của một quy trình xử lý hoá đơn: trích xuất thông tin từ văn bản hoá đơn, chuyển câu hỏi thành truy vấn SQL và viết phân tích từ số liệu đã tổng hợp (Bảng~\ref{tab:workload}). Ba bước này cho ba dạng đầu ra với mức ràng buộc giảm dần. Đầu ra JSON của W1 theo một lược đồ cố định và lặp lại tên trường, truy vấn SQL của W2 theo cú pháp chặt nhưng ngắn, còn văn xuôi của W3 gần như không bị ràng buộc. Số token nháp được chấp nhận phụ thuộc vào mức dễ đoán của đầu ra, nên ba workload cho phép đánh giá giải mã suy đoán ở các mức lợi ích khác nhau.
 \par}
 
 \begin{table}[htbp]
@@ -165,14 +165,18 @@ W3 & Viết phân tích nghiệp vụ dạng văn xuôi & 12 & 768 token \\
 \end{table}
 
 {\color{red}
-Cả ba tác vụ thuộc miền hoá đơn. W1 dùng văn bản hoá đơn của bộ dữ liệu MC-OCR~\cite{vu2021mcocr}, W2 sinh truy vấn SQL trên các view dữ liệu hoá đơn, còn W3 viết nhận định nghiệp vụ từ các số liệu tổng hợp về hoá đơn. Ba workload được chọn để đặt bộ điều khiển vào các điều kiện khác nhau về hai đại lượng quyết định lợi ích của giải mã suy đoán ở Mục~\ref{subsec:phan-tich-tang-toc}: số token chấp nhận mỗi vòng và chi phí một bước. Trong đợt đo, prompt của W1 dài trung bình khoảng 1\,994 token và đầu ra dài trung bình khoảng 1\,415 token, nên mỗi yêu cầu giữ một ngữ cảnh dài trong KV cache. W2 có prompt khoảng 369 token nhưng đầu ra chỉ khoảng 82 token. W3 có prompt ngắn nhất, khoảng 182 token, và đầu ra trung bình khoảng 501 token. Tỉ lệ chấp nhận cũng khác nhau giữa các workload: ở làn cố định, tỉ lệ này khoảng $0{,}41$ với W1 và $0{,}26$--$0{,}27$ với W2, W3 (Mục~\ref{subsec:tn-hoa-von}). Một khả năng là đầu ra JSON của W1 chứa nhiều chuỗi lặp lại như tên trường, nên bộ nháp dễ đoán đúng hơn.
+Đầu vào của W1 là văn bản nhận dạng ký tự quang học từ ảnh hoá đơn của bộ dữ liệu MC-OCR~\cite{vu2021mcocr}, đã bỏ dấu tiếng Việt, và mô hình phải trả về JSON theo lược đồ hoá đơn của hệ thống. Câu hỏi của W2 do nhóm soạn, bao gồm các dạng truy vấn lọc, tổng hợp, nhóm, sắp xếp, kết bảng và tính tỉ lệ trên ba view dữ liệu hoá đơn. Tình huống của W3 cũng do nhóm soạn, gồm phân tích xu hướng, mức độ tập trung, cơ cấu mặt hàng, rủi ro và đối soát. Số yêu cầu trong một lần lặp nhiều hơn số mẫu của mỗi workload, nên các mẫu được dùng lại theo vòng. Dữ liệu của ba workload được đóng gói cố định trước đợt đo và dùng chung cho mọi ô đo.
+\par}
+
+{\color{red}
+Độ dài prompt và đầu ra khác nhau nhiều giữa ba workload. Tính trên toàn bộ yêu cầu của đợt đo, prompt của W1 dài trung bình khoảng 1\,994 token và đầu ra khoảng 1\,416 token, nên mỗi yêu cầu giữ một ngữ cảnh dài trong KV cache. W2 có prompt khoảng 369 token và đầu ra ngắn nhất, trung bình 82 token; khoảng 57\% yêu cầu dừng khi chạm giới hạn 96 token. W3 có prompt ngắn nhất, khoảng 182 token, và đầu ra trung bình khoảng 500 token. Trong cùng một workload, độ dài đầu ra trung bình của ba chế độ chênh nhau không quá 1\%, nên TPOT của ba chế độ được so trên cùng lượng token sinh ra.
 \par}
 
 \subsection{Kịch bản đo và chỉ số}
 \label{subsec:tn-kich-ban}
 
 {\color{red}
-Một hàng đo gồm ba chế độ trên cùng một loại GPU, một workload và một mức đồng thời trong tập 1, 8 và 32 yêu cầu. Mỗi chế độ tương ứng với một ô đo, gồm 3 yêu cầu làm nóng và 5 lần lặp, mỗi lần 32 yêu cầu. Đợt đo được thực hiện bằng lệnh \texttt{flexsds benchmark} trong hai ngày 01--02/12/2026, với cùng phiên bản mã nguồn \texttt{6a65151}. Các hàng được chia thành 14 chiến dịch. Ba cấu hình của mỗi hàng chạy lần lượt trong cùng container, dùng chung GPU và tải đầu vào. Bảng~\ref{tab:chien-dich} tổng hợp đợt đo.
+Mỗi điều kiện đo tương ứng với một hàng gồm ba ô, mỗi ô là một chế độ phục vụ. Trong một hàng, ba chế độ chạy lần lượt theo thứ tự giải mã thường, ngân sách cố định, ngân sách thích ứng, trên cùng một GPU vật lý; mỗi chế độ khởi động một máy chủ riêng với cấu hình tương ứng. Các hàng được chạy trong 14 chiến dịch, mỗi chiến dịch thuê một GPU trên Modal và chạy một hoặc nhiều hàng trên GPU đó. Toàn bộ đợt đo dùng lệnh \texttt{flexsds benchmark} của công cụ với cùng một phiên bản mã nguồn (Bảng~\ref{tab:chien-dich}).
 \par}
 
 \begin{table}[htbp]
@@ -189,13 +193,18 @@ NVIDIA A10 & 9 & 4 & 01--02/12/2026 & 27/27 \\
 NVIDIA A100-SXM4-80GB & 9 & 5 & 01--02/12/2026 & 27/27 \\
 \bottomrule
 \end{tabular}
-
-\vspace{2pt}
-{\footnotesize \textcolor{red}{Mỗi chiến dịch gồm một hoặc nhiều hàng. Ba làn của mỗi hàng dùng chung GPU được cấp cho chiến dịch.}}
 \end{table}
 
 {\color{red}
-Ba mức đồng thời đại diện cho ba vùng tải. Theo phân tích ở Mục~\ref{subsec:bang-thong}, mức 1 là trường hợp thuận lợi nhất cho giải mã suy đoán, khi bước giải mã chủ yếu bị giới hạn bởi băng thông bộ nhớ. Mức 32 bằng số chuỗi tối đa máy chủ xử lý cùng lúc, nên là tải cao nhất trong cấu hình phục vụ đã chọn. Mức 8 nằm giữa hai mức trên. Trong mỗi lần lặp, công cụ gửi 32 yêu cầu và giữ tối đa $c$ yêu cầu được xử lý cùng lúc, với $c$ là mức đồng thời của ô. TPOT, thông lượng và hệ số tăng tốc được tính theo định nghĩa ở Mục~\ref{sec:chi-so}; hệ số tăng tốc của một làn là tỉ số TPOT trung vị theo công thức~\eqref{eq:speedup-do}.
+Mỗi ô gồm 3 yêu cầu làm nóng, sau đó là 5 lần lặp đo, mỗi lần gửi 32 yêu cầu. Tải được tạo theo vòng kín: công cụ giữ tối đa $c$ yêu cầu đang xử lý, với $c$ là mức đồng thời của ô, và gửi yêu cầu tiếp theo ngay khi một yêu cầu hoàn tất. Ở mức 32, cả 32 yêu cầu của một lần lặp được gửi cùng lúc, nên số yêu cầu đang xử lý giảm dần khi các yêu cầu lần lượt hoàn tất.
+\par}
+
+{\color{red}
+Ba mức đồng thời đại diện cho ba vùng tải. Ở mức 1, mỗi bước chỉ xử lý một yêu cầu, bước giải mã bị giới hạn bởi băng thông bộ nhớ và GPU còn nhiều dư địa tính toán để xác thực token nháp, nên đây là trường hợp thuận lợi nhất cho giải mã suy đoán. Mức 32 bằng số chuỗi tối đa máy chủ xử lý cùng lúc, nên là tải cao nhất trong cấu hình đã chọn. Mức 8 nằm giữa hai mức trên.
+\par}
+
+{\color{red}
+Chỉ số chính là TPOT của mỗi ô. Hệ số tăng tốc của một chế độ bằng TPOT của giải mã thường chia cho TPOT của chế độ đó. Thông lượng của một lần lặp là tổng số token đầu ra chia cho thời gian của lần lặp. Mọi tỉ số về TPOT và thông lượng đều được tính giữa hai chế độ trong cùng một hàng.
 \par}
 
 \subsection{Thu thập và kiểm định dữ liệu thực nghiệm}
@@ -208,7 +217,7 @@ Bộ đo ghi nhận TTFT đến sự kiện SSE đầu tiên có \texttt{choices
 Khi kiểm định, bộ đo kiểm tra số token được chấp nhận có vượt số token nháp hay không. Ngoại lệ là lỗi đếm của vLLM 0.30.0 với đầu ra ràng buộc JSON, khi token sau điểm dừng có thể được tính trước khi đầu ra bị cắt. Các bản ghi phù hợp dấu hiệu này được loại khỏi phép tính tỉ lệ chấp nhận và số token trung bình mỗi bước. Dữ liệu thời gian vẫn được dùng nếu hợp lệ.
 
 {\color{red}
-Cả 81 ô qua bước kiểm định của bộ đo. Các ô không bị gắn cờ biến thiên và không có bản ghi bị loại theo quy tắc xử lý lỗi đếm với ràng buộc JSON nêu trên. Hệ số tăng tốc được tính bằng TPOT của giải mã thường chia cho TPOT của làn đang xét trong cùng hàng. Tỉ lệ thay đổi thông lượng được tính riêng từ số token đầu ra mỗi giây của hai làn cần so sánh. Các phép so sánh theo GPU và tải sử dụng các cặp kết quả trong cùng hàng.
+Cả 12\,960 yêu cầu đo của 81 ô đều hoàn tất và có đủ số liệu thời gian, nên không ô nào phải đo lại. Biên độ TPOT trung vị giữa năm lần lặp của một ô có trung vị $3{,}1\%$ và lớn nhất $13{,}2\%$, dưới ngưỡng $15\%$, nên không ô nào bị gắn cờ. Không bản ghi nào có số token được chấp nhận vượt số token nháp, nên quy tắc loại bản ghi ở trên không phải áp dụng.
 \par}
 
 %=====================================================================
