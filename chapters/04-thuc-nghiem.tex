@@ -78,35 +78,43 @@ NVIDIA A100 80~GB & 80 & Ampere & 2,50 \\
 \end{table}
 
 {\color{red}
-Đợt đo dùng ba GPU trong danh mục: T4, A10 và A100-SXM4-80GB. Bảng~\ref{tab:gpu-thong-so} trình bày các thông số liên quan đến giải mã theo công bố của NVIDIA~\cite{nvidia-t4,nvidia-a10,nvidia-a100}. Băng thông bộ nhớ quyết định thời gian đọc trọng số ở pha decode, còn năng lực tính toán FP16 quyết định khi nào bước phục vụ chuyển sang giới hạn tính toán (Mục~\ref{subsec:bang-thong}). Cột cuối áp dụng cách ước lượng ở Mục~\ref{subsec:bang-thong} cho bộ trọng số $5\,570\,747\,392$ byte của Qwen2.5-7B-Instruct-AWQ. Đây là thời gian tối thiểu để đọc toàn bộ trọng số một lần ở băng thông danh định, chưa tính tính toán và truy cập KV cache. T4 không hỗ trợ bfloat16 và kernel AWQ Marlin của vLLM, nên chạy ở float16 với kernel AWQ thông thường; A10 và A100 chạy ở bfloat16 với kernel AWQ Marlin. Phần mềm phục vụ và cặp mô hình được mô tả cùng ba chế độ so sánh ở Mục~\ref{subsec:tn-che-do}.
+Đợt đo dùng ba GPU trong danh mục là T4, A10 và A100 80~GB. Ba GPU này đại diện cho dòng phổ thông, dòng tầm trung và dòng cao cấp, với băng thông bộ nhớ và năng lực tính toán chênh nhau nhiều lần (Bảng~\ref{tab:gpu-thong-so}). Ở pha decode, mỗi bước phải đọc toàn bộ trọng số của mô hình đích từ bộ nhớ GPU, nên băng thông bộ nhớ quyết định thời gian tối thiểu của một bước. Năng lực tính toán quyết định GPU còn bao nhiêu dư địa để kiểm tra thêm token nháp trước khi bước giải mã bị chậm đi. Cả 27 ô đo trên A100 đều chạy trên biến thể SXM4, cùng biến thể đã dùng để lập hồ sơ chi phí.
 \par}
 
 \begin{table}[htbp]
 \centering
-\caption[Thông số của ba GPU trong đợt đo]{\textcolor{red}{Thông số của ba GPU trong đợt đo}}
+\caption[Thông số liên quan đến giải mã của ba GPU]{\textcolor{red}{Thông số liên quan đến giải mã của ba GPU~\cite{nvidia-t4,nvidia-a10,nvidia-a100}}}
 \label{tab:gpu-thong-so}
 \small\color{red}
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{@{}llrrrr@{}}
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}llrrr@{}}
 \toprule
-GPU & Kiến trúc & VRAM & Băng thông & FP16 & Đọc \\
- & & & bộ nhớ & Tensor Core & trọng số \\
+GPU & Loại & Băng thông & FP16 & Thời gian \\
+ & bộ nhớ & bộ nhớ & Tensor Core & đọc trọng số \\
 \midrule
-T4 & Turing & 16~GB GDDR6 & 320~GB/s & 65~TFLOPS & 17{,}4~ms \\
-A10 & Ampere & 24~GB GDDR6 & 600~GB/s & 125~TFLOPS & 9{,}3~ms \\
-A100-SXM4-80GB & Ampere & 80~GB HBM2e & 2\,039~GB/s & 312~TFLOPS & 2{,}7~ms \\
+T4 & GDDR6 & 320~GB/s & 65~TFLOPS & 17{,}4~ms \\
+A10 & GDDR6 & 600~GB/s & 125~TFLOPS & 9{,}3~ms \\
+A100-SXM4-80GB & HBM2e & 2\,039~GB/s & 312~TFLOPS & 2{,}7~ms \\
 \bottomrule
 \end{tabular}
 
 \vspace{2pt}
-{\footnotesize Năng lực FP16 là giá trị đỉnh không dùng tính thưa. Cột cuối là thời gian đọc $5\,570\,747\,392$ byte trọng số ở băng thông danh định.}
+{\footnotesize Năng lực FP16 là giá trị đỉnh khi không dùng tính thưa. Thời gian đọc trọng số là dung lượng $5{,}57$~GB trọng số của mô hình đích chia cho băng thông danh định, chưa tính thời gian tính toán và truy cập KV cache.}
 \end{table}
+
+{\color{red}
+T4 không hỗ trợ kiểu số bfloat16 và kernel AWQ Marlin của vLLM, nên chạy ở float16 với kernel AWQ thông thường. A10 và A100 chạy ở bfloat16 với kernel AWQ Marlin. Do khác kiểu số và kernel, các chế độ chỉ được so sánh với nhau trên cùng một GPU.
+\par}
+
+{\color{red}
+Phần mềm được giữ giống nhau trên mọi máy chủ. Image của máy chủ dựa trên Ubuntu 22.04 với CUDA 13.0 và Python 3.11, cài PyTorch 2.13.0 và vLLM 0.30.0. Bản vLLM này được vá thêm một sửa lỗi từ phiên bản mới hơn của vLLM, để máy chủ không làm mất số liệu về token nháp khi gộp các đoạn đầu ra trả về theo luồng. Mô hình đích là Qwen2.5-7B-Instruct được lượng tử hoá 4 bit bằng AWQ. Hai chế độ suy đoán dùng chung một bộ nháp EAGLE-3.1 được huấn luyện cho mô hình này. Driver GPU trên cả ba loại GPU là phiên bản 620.70.06.
+\par}
 
 \subsection{Các chế độ so sánh}
 \label{subsec:tn-che-do}
 
 {\color{red}
-Bảng~\ref{tab:lan} trình bày ba cấu hình thực nghiệm. Mọi phép đo dùng cùng phiên bản trọng số Qwen2.5-7B-Instruct-AWQ. Hai cấu hình suy đoán dùng cùng checkpoint EAGLE-3.1 \path{duckhoi/qwen2.5-7b-eagle3.1-speculator}. Cả ba cấu hình dùng vLLM 0.30.0, giải mã tham lam với nhiệt độ 0 và hạt giống 42. Máy chủ xử lý tối đa 32 chuỗi đồng thời. Giới hạn ngữ cảnh là 4\,096 token cho W2 và W3, còn W1 dùng 8\,192 token.
+Bảng~\ref{tab:lan} trình bày ba cấu hình thực nghiệm. Cả ba cấu hình dùng giải mã tham lam với nhiệt độ 0 và hạt giống 42. Máy chủ xử lý tối đa 32 chuỗi đồng thời. Giới hạn ngữ cảnh là 4\,096 token cho W2 và W3, còn W1 dùng 8\,192 token.
 \par}
 
 \begin{table}[htbp]
@@ -164,7 +172,7 @@ Cả ba tác vụ thuộc miền hoá đơn. W1 dùng văn bản hoá đơn củ
 \label{subsec:tn-kich-ban}
 
 {\color{red}
-Đợt đo dùng NVIDIA T4, NVIDIA A10 và NVIDIA A100-SXM4-80GB. Một hàng đo gồm ba chế độ trên cùng một loại GPU, một workload và một mức đồng thời trong tập 1, 8 và 32 yêu cầu. Mỗi chế độ tương ứng với một ô đo, gồm 3 yêu cầu làm nóng và 5 lần lặp, mỗi lần 32 yêu cầu. Đợt đo được thực hiện bằng lệnh \texttt{flexsds benchmark} trong hai ngày 01--02/12/2026, với cùng phiên bản mã nguồn \texttt{6a65151} và vLLM 0.30.0 kèm bản vá 55708. Các hàng được chia thành 14 chiến dịch. Ba cấu hình của mỗi hàng chạy lần lượt trong cùng container, dùng chung GPU và tải đầu vào. Bảng~\ref{tab:chien-dich} tổng hợp đợt đo.
+Một hàng đo gồm ba chế độ trên cùng một loại GPU, một workload và một mức đồng thời trong tập 1, 8 và 32 yêu cầu. Mỗi chế độ tương ứng với một ô đo, gồm 3 yêu cầu làm nóng và 5 lần lặp, mỗi lần 32 yêu cầu. Đợt đo được thực hiện bằng lệnh \texttt{flexsds benchmark} trong hai ngày 01--02/12/2026, với cùng phiên bản mã nguồn \texttt{6a65151}. Các hàng được chia thành 14 chiến dịch. Ba cấu hình của mỗi hàng chạy lần lượt trong cùng container, dùng chung GPU và tải đầu vào. Bảng~\ref{tab:chien-dich} tổng hợp đợt đo.
 \par}
 
 \begin{table}[htbp]
@@ -200,7 +208,7 @@ Bộ đo ghi nhận TTFT đến sự kiện SSE đầu tiên có \texttt{choices
 Khi kiểm định, bộ đo kiểm tra số token được chấp nhận có vượt số token nháp hay không. Ngoại lệ là lỗi đếm của vLLM 0.30.0 với đầu ra ràng buộc JSON, khi token sau điểm dừng có thể được tính trước khi đầu ra bị cắt. Các bản ghi phù hợp dấu hiệu này được loại khỏi phép tính tỉ lệ chấp nhận và số token trung bình mỗi bước. Dữ liệu thời gian vẫn được dùng nếu hợp lệ.
 
 {\color{red}
-Cả 81 ô qua bước kiểm định của bộ đo. Các ô không bị gắn cờ biến thiên và không có bản ghi bị loại theo quy tắc xử lý lỗi đếm với ràng buộc JSON nêu trên. Các phép đo dùng gói A100 80~GB đều chạy trên biến thể SXM4, phù hợp với hồ sơ chi phí. Hệ số tăng tốc được tính bằng TPOT của giải mã thường chia cho TPOT của làn đang xét trong cùng hàng. Tỉ lệ thay đổi thông lượng được tính riêng từ số token đầu ra mỗi giây của hai làn cần so sánh. Các phép so sánh theo GPU và tải sử dụng các cặp kết quả trong cùng hàng.
+Cả 81 ô qua bước kiểm định của bộ đo. Các ô không bị gắn cờ biến thiên và không có bản ghi bị loại theo quy tắc xử lý lỗi đếm với ràng buộc JSON nêu trên. Hệ số tăng tốc được tính bằng TPOT của giải mã thường chia cho TPOT của làn đang xét trong cùng hàng. Tỉ lệ thay đổi thông lượng được tính riêng từ số token đầu ra mỗi giây của hai làn cần so sánh. Các phép so sánh theo GPU và tải sử dụng các cặp kết quả trong cùng hàng.
 \par}
 
 %=====================================================================
