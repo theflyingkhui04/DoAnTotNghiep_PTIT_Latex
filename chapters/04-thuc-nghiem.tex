@@ -283,11 +283,11 @@ Ngân sách cố định có lợi rõ ở tải thấp và mất dần lợi th
 \label{subsec:tn-hoa-von}
 
 {\color{red}
-Ở làn ngân sách cố định, tỉ lệ chấp nhận khoảng $0{,}41$ với W1 và $0{,}26$--$0{,}27$ với W2 và W3 trên ba GPU. Dù tỉ lệ của mỗi workload khá gần nhau giữa các GPU, hệ số tăng tốc của cùng workload vẫn thay đổi rõ theo GPU và tải. Vì vậy, phân tích hiệu năng cần xem xét cả lượng nháp được chấp nhận và chi phí của bước phục vụ.
+Ở làn ngân sách cố định, số token sinh ra trung bình mỗi vòng suy đoán $\tau$ gần như không đổi theo GPU và mức tải: khoảng $2{,}1$ với W1 và $1{,}8$ với W2, W3. Lượng nháp được chấp nhận phụ thuộc chủ yếu vào nội dung cần sinh, trong khi mọi hàng của cùng một workload dùng chung mẫu đầu vào và giải mã tham lam. Vì vậy, hệ số tăng tốc thay đổi theo GPU và tải chủ yếu do chi phí của một vòng suy đoán thay đổi.
 \par}
 
 {\color{red}
-Theo công thức~\eqref{eq:speedup}, hệ số tăng tốc là tỉ số giữa số token đầu ra mỗi vòng và chi phí của một vòng suy đoán tính theo đơn vị một bước giải mã thường. Để tách hai đại lượng này từ số liệu đo, nhóm ước lượng thời gian một vòng của làn cố định bằng TPOT của làn nhân với $\tau$ ở công thức~\eqref{eq:alpha-tau}, rồi chia cho TPOT của giải mã thường trong cùng hàng. Gọi kết quả là chi phí tương đối của một vòng, ký hiệu $r$:
+Để tách chi phí này từ số liệu đo, thời gian một vòng của làn cố định được ước lượng bằng TPOT của làn nhân với $\tau$, rồi chia cho TPOT của giải mã thường trong cùng hàng. Kết quả là chi phí tương đối của một vòng so với một bước giải mã thường, ký hiệu $r$:
 \par}
 
 \begin{equation}
@@ -298,7 +298,7 @@ S_{\text{đo}}=\frac{\tau}{r}.
 \end{equation}
 
 {\color{red}
-Cách tách này dựa trên xấp xỉ rằng mỗi vòng của làn cố định sinh trung bình $\tau$ token cho mỗi yêu cầu. Ngân sách cố định có lợi khi và chỉ khi $r<\tau$. Bảng~\ref{tab:tach-tang-toc} trình bày $r$ của 27 hàng.
+Phép tách này coi mỗi vòng sinh đúng $\tau$ token cho mỗi yêu cầu. Ngân sách cố định có lợi khi $r<\tau$, tức một vòng suy đoán tốn ít thời gian hơn số bước giải mã thường cần để sinh cùng lượng token. Bảng~\ref{tab:tach-tang-toc} trình bày $r$ của 27 hàng.
 \par}
 
 \begin{table}[htbp]
@@ -331,11 +331,15 @@ A100 & 1 & 1{,}33 & 1{,}19 & 1{,}14 \\
 \end{table}
 
 {\color{red}
-Bảng~\ref{tab:tach-tang-toc} cho thấy $\tau$ gần như không đổi theo GPU và mức tải, nên sự thay đổi của hệ số tăng tốc chủ yếu đến từ $r$. Trên T4, $r$ tăng từ $1{,}26$--$1{,}68$ ở mức 1 lên $1{,}90$--$2{,}25$ ở mức 8, vượt $\tau$ của cả ba workload, nên điểm hoà vốn nằm giữa mức 1 và 8. Trên A10, $r$ ở mức 8 vẫn nhỏ hơn $\tau$ nhưng tăng lên $2{,}41$--$3{,}73$ ở mức 32, nên điểm hoà vốn nằm giữa mức 8 và 32. Trên A100, $r$ chỉ nằm trong khoảng $1{,}14$--$1{,}45$ ở cả ba mức, luôn nhỏ hơn $\tau$, nên ngân sách cố định vẫn có lợi ở mức 32. Xu hướng này khớp với dự đoán từ hồ sơ chi phí ở Mục~\ref{subsec:kq-ho-so}. Giá trị $r$ lớn nhất, $3{,}73$, thuộc W1 trên A10 ở mức 32. W1 có ngữ cảnh dài nên chi phí xác thực tăng mạnh hơn hai workload còn lại; ở Mục~\ref{subsec:tn-hanh-vi}, đây cũng là workload có thời gian bước thực tế cao hơn hồ sơ.
+Ở mức 1, một vòng suy đoán chỉ tốn khoảng $1{,}1$ đến $1{,}7$ bước giải mã thường, nên ngân sách cố định có lợi trên cả ba GPU. Khi tải tăng, $r$ trên T4 vượt $\tau$ ngay từ mức 8, còn trên A10 chỉ vượt $\tau$ ở mức 32. Điểm hoà vốn của T4 vì vậy nằm giữa mức 1 và 8, còn của A10 nằm giữa mức 8 và 32. Trên A100, $r$ không vượt $1{,}45$ ở cả ba mức, nên điểm hoà vốn chưa xuất hiện trong miền tải đã đo.
 \par}
 
 {\color{red}
-Trên T4, chính giải mã thường cũng chậm đi nhiều khi tải tăng: với W1, TPOT đo được là $29{,}50$~ms tại mức 1 và $149{,}39$~ms tại mức 32. Các phép đo thời gian này chưa xác định được phần chi phí do tính toán hay do truy cập bộ nhớ.
+Diễn biến của $r$ cho thấy giả định thời gian xác thực một chuỗi nháp xấp xỉ một bước giải mã thường chỉ gần đúng ở tải thấp. Ở tải cao, mỗi bước của làn cố định phải xác thực thêm 3 token nháp cho mỗi yêu cầu. Trên T4 và A10, phần tính thêm này đưa $r$ ở mức 32 lên khoảng $2{,}3$--$2{,}8$, gần với tỉ số chi phí $2{,}4$--$2{,}5$ lần giữa bước có ngân sách 3 và bước có ngân sách 0 trong hồ sơ chi phí ở batch 32. Riêng W1 trên A10 có $r$ lên tới $3{,}73$; W1 có ngữ cảnh dài nhất, nên chi phí xác thực có thể còn tăng theo độ dài ngữ cảnh, yếu tố mà hồ sơ chi phí không tính đến. Trên A100, $r$ ở mức 32 cao hơn ước lượng từ hồ sơ nhưng vẫn nhỏ hơn $\tau$.
+\par}
+
+{\color{red}
+Như vậy, ngân sách cố định mất lợi thế ở tải cao vì chi phí xác thực tăng, không phải vì lượng nháp được chấp nhận giảm. Hiện tượng giải mã suy đoán làm tăng độ trễ khi tải cao cũng được ghi nhận trong nghiên cứu về hệ thống phục vụ mô hình ngôn ngữ~\cite{liu2025turbospec}.
 \par}
 
 \subsection{Trả lời câu hỏi RQ1}
