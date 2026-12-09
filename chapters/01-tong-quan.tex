@@ -425,7 +425,36 @@ Giải mã suy đoán được dự đoán có lợi khi $S(K)>1$. Với $K=1$, 
 
 Với $K>0$ cố định, ngưỡng hoà vốn $\alpha_{\mathrm{cond}}^\ast(K)$ là nghiệm của phương trình $S(K)=1$ trên đoạn $[0,1]$, nếu nghiệm tồn tại. Giải mã suy đoán có thể làm giảm hiệu năng khi xác suất chấp nhận thấp, chi phí sinh nháp lớn hoặc chi phí xác thực tăng theo kích thước batch và độ dài nháp.
 
-Mô hình trên chưa phản ánh toàn bộ chi phí của hệ thống phục vụ thực tế, đặc biệt khi tải thay đổi. Bên cạnh việc lựa chọn ngân sách nháp phù hợp, khả năng tăng tốc còn phụ thuộc vào kiến trúc bộ nháp, vốn quyết định chi phí sinh nháp và khả năng dự đoán token của mô hình đích.
+Mô hình trên chưa phản ánh toàn bộ chi phí của hệ thống phục vụ thực tế, đặc biệt khi tải thay đổi.
+
+\definecolor{MauBoSungLyThuyet}{HTML}{17365D}
+{\color{MauBoSungLyThuyet}
+Xét một bước chỉ gồm $B$ yêu cầu đang sinh token trên cùng một GPU và cùng một cặp mô hình. Gọi $C(K,B)$ là thời gian trung bình của một bước khi dùng ngân sách nháp $K$, tính bằng mili giây. Ngoài thời gian sinh và xác thực nháp trong công thức~\eqref{eq:thoi-gian-vong}, một bước phục vụ còn có thời gian xếp lịch và lấy mẫu token. Ngay cả khi giữ nguyên $K$, việc xếp nhiều yêu cầu hơn vào cùng một bước cũng làm thay đổi lượng tính toán và lượng dữ liệu cần đọc từ bộ nhớ đệm KV. Vì vậy, để so sánh hai ngân sách, cần xét chi phí của chúng ở cùng kích thước batch.
+
+Trong bước đó, các yêu cầu có thể sinh được số token khác nhau. Gọi $\mathbb{E}[\tau_i(K)]$ là số token đầu ra kỳ vọng của yêu cầu thứ $i$, tính theo công thức~\eqref{eq:tau-ky-vong} với xác suất chấp nhận có điều kiện của yêu cầu này. Tốc độ sinh token kỳ vọng của cả batch, tính bằng token/ms, là
+\[
+ R(K,B)=\frac{\sum_{i=1}^{B}\mathbb{E}[\tau_i(K)]}{C(K,B)}.
+\]
+
+Khi tắt giải mã suy đoán, mỗi yêu cầu sinh một token trong một bước. Nếu bước này mất trung bình $C_0(B)$ mili giây thì tốc độ của cả batch là $B/C_0(B)$. Gọi $\bar{\tau}(K)$ là số token đầu ra kỳ vọng trong một bước, tính trung bình trên $B$ yêu cầu. So sánh hai tốc độ cho thấy giải mã suy đoán hoà vốn khi $\bar{\tau}(K)=C(K,B)/C_0(B)$ và có lợi khi $\bar{\tau}(K)$ vượt tỉ số này. Chẳng hạn, nếu một bước suy đoán mất thời gian gấp đôi một bước giải mã thường, mỗi yêu cầu cần sinh trung bình hai token để hoà vốn. Khi mức trung bình vượt hai token, cả batch sinh được nhiều token hơn trong cùng khoảng thời gian.
+\par}
+
+{\color{MauBoSungLyThuyet}
+\subsection{Lựa chọn ngân sách nháp theo phần cứng, mức tải và nội dung}
+\label{subsec:ngan-sach-phan-cung-tai-noi-dung}
+
+Điều kiện hoà vốn cho biết dùng một ngân sách $K$ có lợi hay không. Khi nhiều mức ngân sách cùng có lợi, vẫn cần so sánh tốc độ sinh token giữa các mức đó. Với batch đang xét, gọi $\mathcal K$ là tập ngân sách được phép sử dụng, gồm cả mức $K=0$ để tạm dừng đề xuất token nháp. Theo mô hình ở Mục~\ref{subsec:phan-tich-tang-toc}, một ngân sách cho tốc độ kỳ vọng cao nhất là
+\[
+ K^\star \in \operatorname*{arg\,max}_{K\in\mathcal K} R(K,B).
+\]
+Ở đây, $C(0,B)$ là chi phí của bước dùng ngân sách bằng 0 trong cấu hình suy đoán. Chi phí tham chiếu $C_0(B)$ ở phép so hoà vốn được xác định riêng trong cấu hình giải mã thường.
+
+Loại GPU và kích thước batch ảnh hưởng đến thời gian bỏ ra để sinh và xác thực nháp. Chẳng hạn, khi GPU còn khả năng xử lý song song, xác thực thêm một vị trí nháp có thể chỉ làm thời gian của bước tăng ít. Khi nhiều yêu cầu cùng được xử lý, chính vị trí nháp thêm vào đó phải được xác thực cho từng yêu cầu. Mức tăng chi phí khi đổi $K$ vì vậy còn phụ thuộc vào tải ở bước đang xét.
+
+Ngay trên cùng GPU và cùng kích thước batch, ngân sách có lợi nhất vẫn có thể thay đổi theo nội dung đang sinh. Nếu bộ nháp thường dự đoán đúng các token kế tiếp, tăng $K$ cho phép mỗi yêu cầu tiến thêm nhiều token sau một lượt xác thực. Nếu bộ nháp thường đoán sai ở đầu chuỗi, các token nháp phía sau bị loại dù hệ thống đã mất thời gian sinh chúng. Vì vậy, để chọn ngân sách trong lúc phục vụ, hệ thống cần cả thời gian ước lượng từ hồ sơ chi phí ở Mục~\ref{sec:ho-so} và xác suất chấp nhận ước lượng từ các lượt xác thực gần đây của từng yêu cầu ở Mục~\ref{sec:bo-dieu-khien}.
+\par}
+
+Bên cạnh việc lựa chọn ngân sách nháp phù hợp, khả năng tăng tốc còn phụ thuộc vào kiến trúc bộ nháp, vốn quyết định chi phí sinh nháp và khả năng dự đoán token của mô hình đích.
 
 %=====================================================================
 \section{Quá trình phát triển và kiến trúc EAGLE}
@@ -528,6 +557,23 @@ trong đó $p50$ là trung vị và \texttt{eval} là làn đang được đánh
 Khi $S_{\text{đo}}>1$, tốc độ sinh token được cải thiện; khi $S_{\text{đo}}=1$, tốc độ không thay đổi; còn khi $S_{\text{đo}}<1$, làn đang đánh giá chậm hơn giải mã thông thường. Ví dụ, nếu TPOT của làn \texttt{vanilla} là $30$~ms/token và TPOT của làn đang đánh giá là $20$~ms/token thì hệ số tăng tốc bằng $1{,}5$.
 
 Khác với hệ số tăng tốc lý thuyết tại~\eqref{eq:speedup} và hệ số tăng tốc ước lượng của bộ điều khiển, $S_{\text{đo}}$ được xác định từ kết quả thực nghiệm. Chỉ số này phản ánh tốc độ sinh token theo TPOT trung vị, không thay thế cho thông lượng hoặc độ trễ đầu--cuối.
+
+{\color{MauBoSungLyThuyet}
+\subsection{Mức độ trùng khớp và chất lượng đầu ra}
+\label{subsec:chi-so-chat-luong-dau-ra}
+
+Mục~\ref{subsec:lossless} đã trình bày tính bảo toàn phân phối của giải mã suy đoán. Trong thực nghiệm với giải mã tham lam, có thể đối chiếu trực tiếp hai văn bản sinh từ cùng một prompt. Trên cùng GPU và cùng mức đồng thời, gọi $N$ là số prompt đem so sánh và $N_{\text{khớp}}$ là số prompt mà chế độ suy đoán trả về văn bản trùng từng ký tự với giải mã thường. Tỉ lệ trùng khớp nguyên văn được tính bằng
+\[
+ M=\frac{N_{\text{khớp}}}{N}.
+\]
+Chỉ cần một ký tự khác nhau, prompt đó đã được tính là không khớp. Để biết mức sai khác có thể xuất hiện ngay trong giải mã thường, Mục~\ref{subsec:kq-lossless} còn áp dụng cùng phép so cho đầu ra của giải mã thường ở hai mức đồng thời trên cùng GPU. Phép đối chiếu này cung cấp mốc tham khảo khi đọc $M$. Riêng giá trị $M$ chưa đủ để xác định nguyên nhân sai khác hay kiểm chứng tính bảo toàn phân phối.
+
+Trong tác vụ trích xuất hoá đơn, hai văn bản có thể khác cách trình bày nhưng vẫn ghi đúng cùng một số tiền. Vì vậy, đồ án đếm số đầu ra đọc được theo cú pháp JSON trên tổng số hoá đơn, sau đó đối chiếu giá trị trích xuất với nhãn của bộ dữ liệu MC-OCR~\cite{vu2021mcocr}. Với mỗi trường $f$ trong bốn trường người bán, địa chỉ, thời gian và tổng tiền, gọi $N_f$ là số hoá đơn có giá trị trường đó khớp nhãn. Độ chính xác của trường $f$ trên tổng số $N_{\text{hđ}}$ hoá đơn được đánh giá là
+\[
+ A_f=\frac{N_f}{N_{\text{hđ}}}.
+\]
+Một đầu ra có thể đúng cú pháp JSON nhưng ghi sai tổng tiền. Khi đó, hoá đơn vẫn được tính vào số đầu ra JSON hợp lệ, còn trường tổng tiền được tính là sai. Mục~\ref{subsec:kq-chat-luong} trình bày kết quả theo từng trường để người đọc thấy phần nội dung nào bị ảnh hưởng.
+\par}
 
 %=====================================================================
 \section{Khoảng trống nghiên cứu và định hướng của đồ án}

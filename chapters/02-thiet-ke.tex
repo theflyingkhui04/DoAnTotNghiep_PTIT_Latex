@@ -691,38 +691,38 @@ Giả sử ở bước $s$, bộ nháp sinh ba token cho một yêu cầu. Ở b
   \color{black}
   \linethickness{.45pt}
   \newcommand{\FlexIntegrationParticipant}[2]{%
-    \FlexSeqParticipant{#1}{158}{28}{#2}%
-    \multiput(#1,21)(0,2.4){55}{\color{black!45}\line(0,1){1.2}}%
+    \FlexSeqParticipant{#1}{178}{28}{#2}%
+    \multiput(#1,4)(0,2.4){71}{\color{black!45}\line(0,1){1.2}}%
   }
-  \begin{picture}(154,147)(-1,20)
+  \begin{picture}(154,185)(-1,0)
     \FlexIntegrationParticipant{14}{Bộ điều khiển\\ngân sách}
     \FlexIntegrationParticipant{44}{Bộ lập lịch\\vLLM}
     \FlexIntegrationParticipant{75}{Lõi vLLM}
     \FlexIntegrationParticipant{106}{Bộ thực thi\\vLLM}
     \FlexIntegrationParticipant{137}{Bản ghi\\nguồn nháp}
 
-    \FlexSeqPhase{0}{146}{152}{Lập lịch và sinh nháp ở bước $s$}
-    \FlexSeqCall{75}{44}{141}{Yêu cầu lập lịch bước $s$}
-    \FlexSeqCall{44}{14}{134}{Gửi batch và tình trạng bộ nhớ}
-    \FlexSeqReply{14}{44}{127}{Trả ngân sách và giới hạn}
-    \put(44,122){\line(1,0){4}}
-    \put(48,122){\line(0,-1){5}}
-    \put(48,117){\vector(-1,0){4}}
-    \put(49,119.5){\makebox(0,0)[l]{\colorbox{white}{Áp dụng ngân sách $K_s$ và giới hạn riêng}}}
-    \FlexSeqCall{44}{137}{111}{Lưu quyết định và thông tin lập lịch bước $s$}
-    \FlexSeqReply{44}{75}{104}{Trả thông tin bước $s$}
-    \FlexSeqCall{75}{106}{97}{Thực thi bước $s$}
-    \FlexSeqCall{106}{137}{90}{Ghi nguồn của nháp đã sinh}
+    \FlexSeqPhase{0}{166}{152}{Lập lịch và sinh nháp ở bước $s$}
+    \FlexSeqCall{75}{44}{157}{\shortstack{Yêu cầu lập lịch\\bước $s$}}
+    \FlexSeqCall{44}{14}{147}{\shortstack{Gửi batch và\\tình trạng bộ nhớ}}
+    \FlexSeqReply{14}{44}{137}{\shortstack{Trả ngân sách\\và giới hạn}}
+    \put(44,132){\line(1,0){4}}
+    \put(48,132){\line(0,-1){7}}
+    \put(48,125){\vector(-1,0){4}}
+    \put(49,128.5){\makebox(0,0)[l]{\colorbox{white}{\shortstack[l]{Áp dụng $K_s$ và\\giới hạn riêng}}}}
+    \FlexSeqCall{44}{137}{115}{\shortstack{Lưu quyết định\\và lịch bước $s$}}
+    \FlexSeqReply{44}{75}{108}{Trả thông tin bước $s$}
+    \FlexSeqCall{75}{106}{101}{Thực thi bước $s$}
+    \FlexSeqCall{106}{137}{91}{\shortstack{Ghi nguồn của\\nháp đã sinh}}
 
-    \FlexSeqPhase{0}{80}{152}{Xác thực chuỗi nháp đó ở bước $t>s$}
-    \FlexSeqCall{75}{106}{75}{Thực thi bước $t$}
-    \FlexSeqCall{106}{137}{68}{Gắn nháp bước $s$ với lượt xác thực $t$}
-    \FlexSeqReply{106}{75}{61}{Trả kết quả bước $t$}
-    \FlexSeqCall{75}{44}{54}{Chuyển kết quả bước $t$}
-    \FlexSeqCall{44}{14}{47}{Gửi mẫu thời gian bước $t$ nếu có}
-    \FlexSeqCall{44}{137}{40}{Tra nguồn nháp của lượt xác thực $t$}
-    \FlexSeqReply{137}{44}{33}{Trả thông tin bước sinh và số token nháp đã xếp lịch}
-    \FlexSeqCall{44}{14}{26}{Cập nhật nếu khớp nguồn $s$}
+    \FlexSeqPhase{0}{82}{152}{Xác thực chuỗi nháp đó ở bước $t>s$}
+    \FlexSeqCall{75}{106}{76}{Thực thi bước $t$}
+    \FlexSeqCall{106}{137}{66}{\shortstack{Gắn nháp bước $s$\\với lượt xác thực $t$}}
+    \FlexSeqReply{106}{75}{59}{Trả kết quả bước $t$}
+    \FlexSeqCall{75}{44}{49}{\shortstack{Chuyển kết quả\\bước $t$}}
+    \FlexSeqCall{44}{14}{39}{\shortstack{Gửi mẫu thời gian\\bước $t$ nếu có}}
+    \FlexSeqCall{44}{137}{29}{\shortstack{Tra nguồn nháp\\của lượt xác thực $t$}}
+    \FlexSeqReply{137}{44}{19}{\shortstack{Trả bước sinh và số\\token nháp xếp lịch}}
+    \FlexSeqCall{44}{14}{9}{\shortstack{Cập nhật nếu\\khớp nguồn $s$}}
   \end{picture}
   \par
   \endgroup
