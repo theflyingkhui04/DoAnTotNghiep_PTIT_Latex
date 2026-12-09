@@ -69,22 +69,23 @@ Gửi yêu cầu đến API của máy chủ đã khởi chạy và nhận nội
 11 & Hồ sơ chi phí bước phục vụ & Lưu bảng chi phí $C(K, B)$ trong đó mỗi ô là thời gian ước lượng của một bước phục vụ với ngân sách nháp K và kích thước batch B. Hệ thống có thể lập bảng từ nhật ký phục vụ hoặc dùng hồ sơ chi phí thành phần để lập bảng ban đầu. Bộ điều khiển tra bảng để chọn ngân sách nháp \\ \hline
 \multicolumn{3}{|c|}{Triển khai và vận hành máy chủ} \\* \hline
 12 & Cấu hình phục vụ & Ghi nền tảng, GPU, mô hình đích, bộ nháp và các giới hạn như số yêu cầu đồng thời và độ dài ngữ cảnh tối đa. Với chế độ thích ứng, cấu hình còn lưu đường dẫn đến hồ sơ chi phí đã chọn. \\ \hline
-13 & Phiên khởi chạy & Ghi cấu hình và thông tin của một lần khởi chạy máy chủ. Tùy nền tảng, hệ thống dùng thông tin về tiến trình cục bộ hoặc ứng dụng Modal, API URL và vị trí tệp nhật ký để theo dõi phiên. \\ \hline
-14 & Ứng dụng Modal (Modal App) & Ứng dụng chạy trên Modal, có mã ứng dụng (App ID) và trạng thái hoạt động. Khi người vận hành yêu cầu dừng dịch vụ, hệ thống dùng App ID để xác định ứng dụng cần dừng. \\ \hline
-15 & API URL & Địa chỉ để ứng dụng gửi serving request đến API tương thích OpenAI. Với Colab, tunnel cung cấp URL công khai dẫn đến máy chủ đang chạy trong notebook. \\ \hline
-16 & Notebook Colab & Notebook chứa cặp mô hình và các tham số khởi chạy đã chọn. Người vận hành chạy notebook trên phiên GPU của Colab để khởi động vLLM và lấy URL tunnel. \\ \hline
-17 & Nhật ký vận hành & Ghi tiến độ khởi chạy, trạng thái máy chủ, cảnh báo và lỗi. Người vận hành xem nhật ký để theo dõi phiên phục vụ và xác định nguyên nhân khi phiên gặp lỗi. \\ \hline
+13 & Chế độ thích ứng & Ghi lựa chọn bật hoặc tắt khi cấu hình máy chủ. Khi bật, hệ thống dùng hồ sơ chi phí và kết quả xác thực để chọn số token nháp tối đa ở từng bước giải mã. Khi tắt, các bước giải mã suy đoán dùng ngân sách nháp cố định. \\ \hline
+14 & Phiên khởi chạy & Ghi cấu hình và thông tin của một lần khởi chạy máy chủ. Tùy nền tảng, hệ thống dùng thông tin về tiến trình cục bộ hoặc ứng dụng Modal, API URL và vị trí tệp nhật ký để theo dõi phiên. \\ \hline
+15 & Ứng dụng Modal (Modal App) & Ứng dụng chạy trên Modal, có mã ứng dụng (App ID) và trạng thái hoạt động. Khi người vận hành yêu cầu dừng dịch vụ, hệ thống dùng App ID để xác định ứng dụng cần dừng. \\ \hline
+16 & API URL & Địa chỉ để ứng dụng gửi serving request đến API tương thích OpenAI. Với Colab, tunnel cung cấp URL công khai dẫn đến máy chủ đang chạy trong notebook. \\ \hline
+17 & Notebook Colab & Notebook chứa cặp mô hình và các tham số khởi chạy đã chọn. Người vận hành chạy notebook trên phiên GPU của Colab để khởi động vLLM và lấy URL tunnel. \\ \hline
+18 & Nhật ký vận hành & Ghi tiến độ khởi chạy, trạng thái máy chủ, cảnh báo và lỗi. Người vận hành xem nhật ký để theo dõi phiên phục vụ và xác định nguyên nhân khi phiên gặp lỗi. \\ \hline
 \multicolumn{3}{|c|}{Điều chỉnh ngân sách khi suy luận} \\* \hline
-18 & Serving request & Yêu cầu do ứng dụng gửi đến máy chủ, chứa nội dung đầu vào và các tham số sinh. Hệ thống dùng mã yêu cầu để theo dõi yêu cầu đó qua các bước cho đến khi sinh xong câu trả lời. \\ \hline
-19 & Trạng thái theo yêu cầu & Bộ điều khiển giữ riêng các bộ đếm xác thực và xác suất chấp nhận nháp ước lượng cho mỗi serving request. Ước lượng được cập nhật khi có kết quả xác thực nháp hợp lệ. Hệ thống giải phóng trạng thái khi yêu cầu kết thúc. \\ \hline
-20 & Lượt lập lịch & Một lần bộ lập lịch chọn nhóm yêu cầu để xử lý cùng nhau. Thông tin của lượt gồm số thứ tự bước, danh sách yêu cầu và số token được xếp lịch cho từng yêu cầu. \\ \hline
-21 & Kế hoạch ngân sách của batch & Ghi ngân sách nháp chung cho batch và giới hạn nháp riêng của từng yêu cầu. Bộ lập lịch dùng kế hoạch để đặt ngân sách ở bước sinh nháp và giới hạn số vị trí dành cho lượt xác thực sau. \\ \hline
-22 & Quyết định ngân sách theo yêu cầu & Ghi mức nháp áp dụng cho một yêu cầu tại một bước và lý do chọn mức đó. Chẳng hạn, yêu cầu có thể dùng mức chung của batch hoặc mức thấp hơn khi cần bảo vệ bộ nhớ. \\ \hline
-23 & Nguồn gốc chuỗi nháp & Ghi mã yêu cầu, bước sinh nháp và quyết định ngân sách đã dùng để sinh chuỗi. Hệ thống dùng thông tin này để tìm lại bước đã sinh khi chuỗi nháp được đưa vào xác thực. \\ \hline
-24 & Bản ghi lượt thực thi & Gắn lượt chạy mô hình trên GPU với chuỗi nháp được đưa vào xác thực ở lượt đó, kèm số token nháp đã xếp lịch xác thực. Khi kết quả trả về, bộ lập lịch dùng bản ghi để xác định yêu cầu và bước đã sinh chuỗi nháp. \\ \hline
-25 & Kết quả xác thực nháp & Ghi số token nháp hợp lệ được đưa vào xác thực và số token được chấp nhận. Sau khi đối chiếu với lượt sinh nháp, hệ thống dùng kết quả để cập nhật trạng thái của yêu cầu tương ứng. \\ \hline
-26 & Dữ liệu hiệu chỉnh chi phí & Lưu tỉ số giữa thời gian bước quan sát được và chi phí tra từ hồ sơ theo từng mức ngân sách và nhóm kích thước batch. Khi có đủ mẫu, bộ điều khiển dùng các tỉ số này để tính hệ số hiệu chỉnh chi phí cho các bước sau. \\ \hline
-27 & Nhật ký điều khiển & Ghi ngân sách nháp đã chọn, lý do chọn, ngân sách áp dụng, kết quả xác thực và các lần hiệu chỉnh chi phí. Hệ thống dùng nhật ký để theo dõi quyết định của bộ điều khiển trong quá trình phục vụ. \\ \hline
+19 & Serving request & Yêu cầu do ứng dụng gửi đến máy chủ, chứa nội dung đầu vào và các tham số sinh. Hệ thống dùng mã yêu cầu để theo dõi yêu cầu đó qua các bước cho đến khi sinh xong câu trả lời. \\ \hline
+20 & Trạng thái theo yêu cầu & Bộ điều khiển giữ riêng các bộ đếm xác thực và xác suất chấp nhận nháp ước lượng cho mỗi serving request. Ước lượng được cập nhật khi có kết quả xác thực nháp hợp lệ. Hệ thống giải phóng trạng thái khi yêu cầu kết thúc. \\ \hline
+21 & Lượt lập lịch & Một lần bộ lập lịch chọn nhóm yêu cầu để xử lý cùng nhau. Thông tin của lượt gồm số thứ tự bước, danh sách yêu cầu và số token được xếp lịch cho từng yêu cầu. \\ \hline
+22 & Kế hoạch ngân sách của batch & Ghi ngân sách nháp chung cho batch và giới hạn nháp riêng của từng yêu cầu. Bộ lập lịch dùng kế hoạch để đặt ngân sách ở bước sinh nháp và giới hạn số vị trí dành cho lượt xác thực sau. \\ \hline
+23 & Quyết định ngân sách theo yêu cầu & Ghi mức nháp áp dụng cho một yêu cầu tại một bước và lý do chọn mức đó. Chẳng hạn, yêu cầu có thể dùng mức chung của batch hoặc mức thấp hơn khi cần bảo vệ bộ nhớ. \\ \hline
+24 & Nguồn gốc chuỗi nháp & Ghi mã yêu cầu, bước sinh nháp và quyết định ngân sách đã dùng để sinh chuỗi. Hệ thống dùng thông tin này để tìm lại bước đã sinh khi chuỗi nháp được đưa vào xác thực. \\ \hline
+25 & Bản ghi lượt thực thi & Gắn lượt chạy mô hình trên GPU với chuỗi nháp được đưa vào xác thực ở lượt đó, kèm số token nháp đã xếp lịch xác thực. Khi kết quả trả về, bộ lập lịch dùng bản ghi để xác định yêu cầu và bước đã sinh chuỗi nháp. \\ \hline
+26 & Kết quả xác thực nháp & Ghi số token nháp hợp lệ được đưa vào xác thực và số token được chấp nhận. Sau khi đối chiếu với lượt sinh nháp, hệ thống dùng kết quả để cập nhật trạng thái của yêu cầu tương ứng. \\ \hline
+27 & Dữ liệu hiệu chỉnh chi phí & Lưu tỉ số giữa thời gian bước quan sát được và chi phí tra từ hồ sơ theo từng mức ngân sách và nhóm kích thước batch. Khi có đủ mẫu, bộ điều khiển dùng các tỉ số này để tính hệ số hiệu chỉnh chi phí cho các bước sau. \\ \hline
+28 & Nhật ký điều khiển & Ghi ngân sách nháp đã chọn, lý do chọn, ngân sách áp dụng, kết quả xác thực và các lần hiệu chỉnh chi phí. Hệ thống dùng nhật ký để theo dõi quyết định của bộ điều khiển trong quá trình phục vụ. \\ \hline
 \caption{Các thực thể dữ liệu chính của FlexSDS}\label{tab:thuc-the-flexsds} \\
 \end{longtable}
 }
@@ -140,6 +141,7 @@ Gửi yêu cầu đến API của máy chủ đã khởi chạy và nhận nội
   \item Người vận hành đã cấu hình token truy cập Modal.
   \item Hệ thống chưa tìm thấy hồ sơ phù hợp với GPU và cặp mô hình đã chọn.
 \end{FlexFunctionConditions} &
+Khi hiệu chuẩn GPU, hệ thống đo thời gian chạy mô hình đích và bộ nháp với các mức ngân sách nháp và kích thước batch khác nhau. Từ các số đo này, hệ thống lập hồ sơ để ước lượng thời gian của một bước giải mã. Khi phục vụ, hệ thống so sánh thời gian thực tế với ước lượng trong hồ sơ để hiệu chỉnh chi phí dùng cho các lần chọn ngân sách nháp sau.\par
 \begin{FlexFunctionSteps}
   \item Hệ thống đề nghị hiệu chuẩn GPU.
   \item Người vận hành xác nhận hiệu chuẩn.
@@ -470,15 +472,15 @@ Số yêu cầu được xử lý cùng nhau và số token nháp được chấ
 \subsubsection{Thiết kế hồ sơ chi phí phần cứng}
 \label{sec:ho-so}
 
-Phân tích ở Mục~\ref{subsec:phan-tich-tang-toc} cho thấy giải mã suy đoán có lợi khi số token sinh thêm đủ bù thời gian tạo và xác thực nháp. Trong lúc phục vụ, thời gian xử lý của cùng một ngân sách nháp có thể thay đổi theo GPU và số yêu cầu được xử lý cùng nhau. Bộ điều khiển vì vậy cần ước lượng được thời gian của từng phương án trước khi chọn ngân sách. Nếu phải chạy thử các phương án ở mỗi bước, hệ thống sẽ chiếm thêm thời gian GPU trong lúc các yêu cầu đang chờ được xử lý.
+Trước mỗi bước giải mã, hệ thống cần ước lượng thời gian xử lý của từng mức ngân sách nháp để chọn mức phù hợp. Cùng một ngân sách nháp có thể có thời gian xử lý khác nhau tùy theo loại GPU và số yêu cầu được xử lý cùng lúc. Nếu chạy thử từng phương án rồi mới lựa chọn, các yêu cầu trong batch sẽ phải chờ GPU hoàn tất các lượt thử. Vì vậy, hệ thống lập trước hồ sơ chi phí cho từng loại GPU và cặp mô hình để bộ điều khiển có thể tra trong lúc phục vụ.
 
-Hệ thống lập hồ sơ chi phí cho từng cấu hình GPU và cặp mô hình để bộ điều khiển có thể tra khi phục vụ. Trong hồ sơ, mỗi ô của bảng $C(K,B)$ biểu diễn thời gian ước lượng của một bước phục vụ, tính bằng mili giây, với ngân sách nháp $K$ và kích thước batch $B$. Mức $K=0$ ứng với bước không đề xuất token nháp và được lưu để so sánh với các mức có sinh nháp. Bảng dùng một số mốc $B$ để giới hạn số tổ hợp cần hiệu chuẩn. Hồ sơ lưu kèm loại GPU, kiến trúc GPU, cặp mô hình và nguồn dữ liệu của các ô.
+\noindent\textit{a) Từ chi phí một vòng giải mã đến bảng chi phí phần cứng}\par\nopagebreak
 
-Thời gian tạo và xác thực nháp trong phân tích lý thuyết là cơ sở để lập hồ sơ ban đầu. Khi hiệu chuẩn, hệ thống lấy trung vị của tổng thời gian xử lý của mô hình đích và bộ nháp ở từng cặp $(K,B)$ sau khi bỏ các lượt làm nóng. Khi có nhật ký phục vụ, hệ thống có thể ước lượng thời gian của cả bước từ khoảng cách giữa hai lượt lập lịch liên tiếp. Khoảng thời gian này còn phản ánh chi phí lấy mẫu và lập lịch trong quá trình phục vụ.
+Theo công thức~\eqref{eq:thoi-gian-vong} ở Mục~\ref{subsec:phan-tich-tang-toc}, thời gian một vòng giải mã suy đoán được ước lượng bằng $T_{\text{vòng}}(K)=KC_D+C_V(K)$. Số hạng $KC_D$ là thời gian sinh $K$ token nháp khi mỗi token cần trung bình $C_D$ đơn vị thời gian. Số hạng $C_V(K)$ là thời gian mô hình đích xác thực chuỗi nháp. Phân tích này giữ cố định kích thước batch và bỏ qua các chi phí phụ trợ.
 
-Khi một ô chưa đủ dữ liệu, hệ thống nội suy nếu có các mốc ở hai phía theo $K$ hoặc $B$. Với các ô còn thiếu, hệ thống có thể dùng chênh lệch chi phí từ phép hiệu chuẩn hoặc ngoại suy theo kích thước batch. Tại cùng một mốc $B$, hệ thống điều chỉnh các giá trị bị đảo để chi phí trong bảng không giảm khi tăng $K$, qua đó hạn chế ảnh hưởng của nhiễu đo khi so sánh các mức nháp.
+Khi phục vụ, số yêu cầu được xử lý cùng nhau thay đổi giữa các bước. Hệ thống vì vậy dùng bảng $C(K,B)$ để ước lượng thời gian một bước theo cả ngân sách nháp $K$ và kích thước batch $B$. Chẳng hạn, $C(3,8)$ là thời gian ước lượng, tính bằng mili giây, để xử lý một bước gồm tám yêu cầu với ngân sách tối đa ba token nháp cho mỗi yêu cầu. Bảng có năm mức $K\in\{0,1,2,3,4\}$, trong đó $K=0$ ứng với bước không đề xuất token nháp. Sáu mốc $B\in\{1,2,4,8,16,32\}$ cho phép biểu diễn nhiều mức tải với tổng cộng 30 ô.
 
-Trước khi khởi chạy chế độ thích ứng, hệ thống kiểm tra dữ liệu trong hồ sơ và đối chiếu loại GPU, kiến trúc GPU và cặp mô hình với cấu hình phục vụ. Nếu chưa có hồ sơ phù hợp, hệ thống yêu cầu hiệu chuẩn. Trong lúc phục vụ, bộ điều khiển chọn mốc $B$ gần nhất với kích thước batch hiện tại, ưu tiên mốc nhỏ hơn khi hai mốc cách đều. Bộ điều khiển kết hợp chi phí tra tại mốc đó với số token đầu ra kỳ vọng để ước lượng số token sinh được trên một đơn vị thời gian ở mỗi mức ngân sách. Hình~\ref{fig:luu-do-ho-so-chi-phi} thể hiện cách hệ thống lập hồ sơ, kiểm tra cấu hình và cung cấp chi phí cho bộ điều khiển.
+Hình~\ref{fig:luu-do-ho-so-chi-phi} thể hiện hai nguồn số liệu dùng để lập bảng chi phí. Kết quả hiệu chuẩn GPU cung cấp ước lượng ban đầu. Khi đã có nhật ký phục vụ, hệ thống có thêm số liệu về thời gian của cả bước giải mã. Phần dưới của hình mô tả cách hệ thống kiểm tra hồ sơ khi khởi động máy chủ và cách bộ điều khiển tra bảng ở từng bước.
 
 \begin{figure}[H]
   \centering
@@ -530,6 +532,30 @@ Trước khi khởi chạy chế độ thích ứng, hệ thống kiểm tra d�
   \caption{Lưu đồ lập, nạp và tra hồ sơ chi phí phần cứng}
   \label{fig:luu-do-ho-so-chi-phi}
 \end{figure}
+
+\noindent\textit{b) Lập hồ sơ ban đầu từ phép hiệu chuẩn GPU}\par\nopagebreak
+
+Khi chưa có nhật ký phục vụ của GPU và cặp mô hình đã chọn, hệ thống đo riêng thời gian chạy mô hình đích và bộ nháp ở từng cặp $(K,B)$ cần hiệu chuẩn. Với $K>0$, thời gian chạy bộ nháp là số đo thay cho tích $KC_D$ trong công thức lý thuyết. Thời gian chạy mô hình đích ở cùng lượt đo cho biết chi phí thực thi mô hình khi xác thực chuỗi nháp. Sau khi bỏ các lượt làm nóng, hệ thống ghi vào hồ sơ chi phí thành phần giá trị
+\[
+C_{\mathrm{tp}}(K,B)
+=\operatorname{median}_{r}
+\left[T_{\text{đích}}^{(r)}(K,B)+T_{\text{nháp}}^{(r)}(K,B)\right],
+\]
+trong đó $r$ là chỉ số lượt đo. Hệ thống cộng hai khoảng thời gian của cùng một lượt rồi lấy trung vị qua các lượt đo để hạn chế ảnh hưởng của những lượt có thời gian bất thường.
+
+Từ hồ sơ chi phí thành phần, hệ thống lập bảng chi phí bước phục vụ ban đầu. Với các mốc $B$ còn thiếu, hệ thống ước lượng từ các mốc đã đo ở cùng mức $K$. Bảng này cho phép bộ điều khiển so sánh các ngân sách ngay từ lần phục vụ đầu tiên, khi chi phí lấy mẫu token và lập lịch vẫn chưa được đo.
+
+\noindent\textit{c) Ước lượng chi phí bước giải mã từ nhật ký phục vụ}\par\nopagebreak
+
+Gọi $t_j$ là thời điểm bộ lập lịch bắt đầu bước thứ $j$. Từ nhật ký phục vụ, hệ thống lấy khoảng thời gian $\Delta t_j=t_{j+1}-t_j$ làm một mẫu chi phí của bước đó. Khoảng thời gian này bao gồm cả việc chạy mô hình, lấy mẫu token và lập lịch. Để gắn mẫu với một cặp $(K,B)$, hệ thống chọn những bước có cùng ngân sách với bước trước, cùng kích thước batch với bước sau và loại các khoảng thời gian bị gián đoạn.
+
+Hệ thống tổng hợp các mẫu đủ điều kiện theo từng mức $K$ và từng mốc $B$. Với các ô thiếu số liệu, hệ thống có thể nội suy giữa các mốc đã có, dùng chênh lệch chi phí thành phần hoặc ngoại suy theo kích thước batch. Ở cùng một mốc $B$, hệ thống điều chỉnh bảng để chi phí không giảm khi $K$ tăng. Hồ sơ lưu các số liệu dùng để lập bảng cùng cách ước lượng từng ô còn thiếu.
+
+\noindent\textit{d) Kiểm tra và tra cứu hồ sơ khi phục vụ}\par\nopagebreak
+
+Trước khi khởi chạy ở chế độ thích ứng, hệ thống đối chiếu loại GPU, kiến trúc GPU, mô hình đích và bộ nháp trong hồ sơ với cấu hình đã chọn. Hệ thống cũng dựng lại bảng chi phí từ số liệu lưu kèm để kiểm tra các giá trị trong hồ sơ. Khi chưa có hồ sơ phù hợp, hệ thống đề nghị hiệu chuẩn và bắt đầu đo sau khi người vận hành xác nhận.
+
+Khi máy chủ khởi động, hệ thống nạp hồ sơ đã kiểm tra vào bộ điều khiển. Ở mỗi bước giải mã, bộ điều khiển tra chi phí của từng mức $K$ tại mốc $B$ gần nhất với kích thước batch hiện tại. Nếu hai mốc cách đều, bộ điều khiển chọn mốc nhỏ hơn. Thời gian tra được và số token đầu ra kỳ vọng là hai đại lượng dùng để so sánh các ngân sách ở Mục~\ref{sec:bo-dieu-khien}.
 
 \subsubsection{Thiết kế bộ điều khiển ngân sách nháp}
 \label{sec:bo-dieu-khien}
