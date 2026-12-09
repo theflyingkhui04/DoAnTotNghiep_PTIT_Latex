@@ -259,7 +259,7 @@ Dùng token thử để kiểm tra nơi lưu và cách hệ thống che Token Se
 
 
 
-\subsection{Biểu đồ ca sử dụng tổng quan của hệ thống}
+\subsection{Biểu đồ use case tổng quan của hệ thống}
 
 \begin{figure}[H]
     \centering
@@ -740,10 +740,10 @@ Khi nhận kết quả của bước $t$, bộ lập lịch kiểm tra chuỗi n
 
 Bộ điều khiển còn cần biết bước xác thực $t$ tốn bao lâu để hiệu chỉnh chi phí ở Mục~\ref{sec:bo-dieu-khien}. Khi có kết quả của bước trước và thông tin lập lịch của bước $t$, bộ lập lịch lấy khoảng thời gian giữa hai lần xử lý kết quả liên tiếp làm mẫu. Hệ thống gắn mẫu thời gian với ngân sách, kích thước batch dùng khi chọn ngân sách và số token đầu vào được xử lý ở bước $t$.
 
-\subsection{Thiết kế luồng xử lý theo ca sử dụng}
+\subsection{Thiết kế luồng xử lý theo use case}
 \label{subsec:luong-ca-su-dung}
 
-Các ca sử dụng dưới đây cụ thể hóa sáu nhóm chức năng trong Bảng~\ref{tab:yeu-cau-chuc-nang}. Mỗi luồng xác định điều kiện bắt đầu, thứ tự tương tác giữa người vận hành, CLI và thành phần liên quan, cùng kết quả trả về. Nhóm quản lý thông tin xác thực gồm hai ca trong cùng một tiểu mục, tương ứng với thao tác cấu hình và thao tác xóa.
+Các use case dưới đây cụ thể hóa sáu nhóm chức năng trong Bảng~\ref{tab:yeu-cau-chuc-nang}. Mỗi luồng xác định điều kiện bắt đầu, thứ tự tương tác giữa người vận hành, CLI và thành phần liên quan, cùng kết quả trả về. Nhóm quản lý thông tin xác thực gồm hai ca trong cùng một tiểu mục, tương ứng với thao tác cấu hình và thao tác xóa.
 
 \begin{itemize}
   \item {UC1. Kiểm tra tương thích phần cứng và mô hình} (Mục~\ref{sec:uc-kiem-tra-tuong-thich}).

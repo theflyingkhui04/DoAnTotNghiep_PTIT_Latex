@@ -346,7 +346,11 @@ Như vậy, ngân sách cố định mất lợi thế ở tải cao vì chi ph�
 \label{subsec:tn-tra-loi-rq1}
 
 {\color{red}
-Ở mức đồng thời 1, ngân sách cố định giảm TPOT trên cả ba GPU và cả ba workload, với hệ số tăng tốc từ $1{,}26$ đến $1{,}75\times$. Tại mức 8, phương án này còn có lợi trên A10 và A100, trong khi trên T4 cả ba workload đều chậm hơn giải mã thường. Tại mức 32, ngân sách cố định chỉ còn giảm TPOT trên A100, với hệ số từ $1{,}29$ đến $1{,}46\times$. Kết quả xác định các mức tải có lợi trong tập đã đo. Điểm chuyển chính xác giữa hai mức tải liền kề cần thêm phép đo. Nguyên nhân là số token đầu ra mỗi vòng gần như không đổi, trong khi chi phí tương đối của một vòng suy đoán tăng theo tải với tốc độ khác nhau giữa các GPU.
+Ngân sách nháp cố định $K=3$ giảm TPOT ở mức 1 trên cả ba GPU, nhưng khi tải tăng, miền có lợi của nó khác nhau giữa các GPU. Trên T4, phương án này chỉ có lợi ở mức 1 và làm tăng TPOT ở mức 8 và 32. Trên A10, nó có lợi ở mức 1 và 8 nhưng làm tăng TPOT ở mức 32. Trên A100, nó có lợi ở cả ba mức. Trong cùng một GPU và cùng mức tải, ba workload luôn cho cùng một kết luận.
+\par}
+
+{\color{red}
+Ranh giới giữa vùng có lợi và vùng bất lợi vì vậy do GPU và mức tải quyết định: số token sinh ra mỗi vòng gần như không đổi, còn chi phí xác thực tăng theo tải nhanh hay chậm tuỳ GPU. Ở cùng mức tải, cùng một ngân sách có thể có lợi trên GPU này nhưng bất lợi trên GPU khác. Muốn dùng ngân sách cố định mà không làm chậm hệ thống, người vận hành phải biết trước điểm hoà vốn của GPU đang dùng và mức tải sẽ gặp khi phục vụ.
 \par}
 
 %=====================================================================
@@ -357,22 +361,26 @@ Như vậy, ngân sách cố định mất lợi thế ở tải cao vì chi ph�
 \label{subsec:tn-tpot}
 
 {\color{red}
-So với ngân sách cố định, làn thích ứng thay đổi kết quả theo hai hướng ngược nhau tuỳ vùng tải. Trong 9 hàng mà ngân sách cố định bất lợi, làn thích ứng cải thiện TPOT so với làn cố định ở 8 hàng. Trong 19 hàng còn lại của toàn bộ đợt đo, nghịch đảo của TPOT của làn thích ứng thấp hơn làn cố định tối đa $7{,}2\%$. So với giải mã thường, làn thích ứng có TPOT cao hơn ở 6 hàng, gồm cả ba workload trên A10 ở mức 32, W1 và W2 trên T4 ở mức 8, và W2 trên T4 ở mức 32.
+Làn thích ứng đánh đổi một phần nhỏ lợi ích ở vùng tải mà ngân sách cố định có lợi để giảm thiệt hại ở vùng tải mà ngân sách cố định bất lợi. Trong 27 hàng, làn thích ứng nhanh hơn giải mã thường ở 21 hàng, so với 18 hàng của làn cố định, và hệ số tăng tốc thấp nhất tăng từ $0{,}57\times$ lên $0{,}86\times$.
 \par}
 
 {\color{red}
-Ở các vùng tải mà ngân sách cố định có lợi, làn thích ứng giữ được gần hết lợi ích. Ở mức đồng thời 1, nghịch đảo của TPOT của làn thích ứng thấp hơn làn cố định từ $2{,}0\%$ đến $6{,}3\%$ trên T4 và từ $1{,}7\%$ đến $3{,}9\%$ trên A10. Trên A10 với 1 và 8 yêu cầu đồng thời, hệ số tăng tốc của làn cố định nằm trong khoảng $1{,}12$--$1{,}75\times$, còn làn thích ứng đạt $1{,}06$--$1{,}68\times$; theo nghịch đảo của TPOT, làn thích ứng thấp hơn làn cố định từ $0{,}4\%$ đến $5{,}4\%$. Trên A100, chênh lệch này nằm trong khoảng $0{,}3\%$--$7{,}2\%$ ở cả chín hàng.
+Ở 18 hàng mà ngân sách cố định có lợi, làn thích ứng đều chậm hơn làn cố định, nhưng mức chênh nhỏ: tốc độ sinh token của mỗi yêu cầu thấp hơn từ $0{,}3\%$ đến $7{,}2\%$, trung vị $2{,}5\%$. Phần lớn lợi ích so với giải mã thường vì vậy được giữ lại. Ngoại lệ là W1 trên A10 ở mức 8, nơi lợi ích của làn cố định vốn nhỏ: hệ số tăng tốc giảm từ $1{,}12\times$ xuống $1{,}06\times$, tức chỉ còn khoảng một nửa phần lợi ích.
 \par}
 
 {\color{red}
-Ở các vùng tải mà ngân sách cố định bất lợi, làn thích ứng giảm phần lớn thiệt hại. Trên T4 với 8 yêu cầu, hệ số tăng tốc của làn thích ứng nằm trong khoảng $0{,}93$--$1{,}02\times$, so với $0{,}91$--$0{,}94\times$ của làn cố định. Với 32 yêu cầu, làn thích ứng giảm TPOT so với giải mã thường ở W1 và W3, lần lượt đạt $1{,}18\times$ và $1{,}07\times$; ở W2, hệ số là $0{,}94\times$. Trên A10 ở mức 32, hệ số của làn thích ứng là $0{,}86$--$0{,}88\times$, cao hơn rõ so với $0{,}57$--$0{,}75\times$ của làn cố định nhưng vẫn dưới mức hoà vốn. Nhờ đó, hệ số tăng tốc thấp nhất của làn thích ứng trên cả 27 hàng là $0{,}86\times$, so với $0{,}57\times$ của ngân sách cố định.
+Ở 9 hàng mà ngân sách cố định bất lợi, làn thích ứng nhanh hơn làn cố định ở 8 hàng, với tốc độ sinh token cao hơn từ $7{,}1\%$ đến $52{,}8\%$. Ba hàng trên T4 chuyển từ chậm hơn sang nhanh hơn giải mã thường: W3 ở mức 8, W1 và W3 ở mức 32. Ở năm hàng khác, làn thích ứng thu hẹp được khoảng một nửa đến ba phần tư khoảng cách tới giải mã thường nhưng vẫn chậm hơn; ba trong số đó là cả ba workload trên A10 ở mức 32, với hệ số $0{,}86$--$0{,}88\times$. Hàng duy nhất không được cải thiện là W1 trên T4 ở mức 8, nơi làn thích ứng chậm hơn làn cố định $1{,}5\%$.
 \par}
 
 \subsection{Thông lượng}
 \label{subsec:tn-thong-luong}
 
 {\color{red}
-Bảng~\ref{tab:thong-luong-thich-ung} trình bày thay đổi thông lượng của làn thích ứng so với hai làn đối chứng. Với 32 yêu cầu trên A10, thông lượng của làn thích ứng cao hơn cố định từ $11{,}1\%$ đến $34{,}6\%$, nhưng thấp hơn giải mã thường từ $3{,}5\%$ đến $10{,}0\%$. Với 32 yêu cầu trên T4, làn thích ứng có thông lượng cao hơn cố định trên cả ba workload. So với giải mã thường, thông lượng tăng ở W1 và W3, còn W2 giảm $4{,}8\%$. Hai chỉ số có thể thay đổi theo hướng khác nhau. Chẳng hạn, trên T4 với 8 yêu cầu ở W2, TPOT của làn thích ứng là $41{,}94$~ms so với $40{,}93$~ms của giải mã thường, còn thông lượng lần lượt là $151{,}00$ và $150{,}90$ token/s. Hai giá trị thông lượng này gần như bằng nhau.
+Bảng~\ref{tab:thong-luong-thich-ung} trình bày thay đổi thông lượng của làn thích ứng so với hai làn đối chứng. Thông lượng cho cùng kết luận với TPOT: trong 54 phép so sánh, gồm 27 hàng và hai làn đối chứng, thông lượng và tốc độ sinh token của mỗi yêu cầu thay đổi cùng chiều ở 52 phép so sánh. Hai trường hợp ngược chiều đều thuộc W2 ở mức 8, với chênh lệch thông lượng dưới $0{,}5\%$. Vì vậy, lợi ích và thiệt hại của làn thích ứng về TPOT cũng thể hiện ở mức toàn máy chủ.
+\par}
+
+{\color{red}
+Khác biệt giữa hai chỉ số nằm ở độ lớn. Ở vùng tải mà ngân sách cố định có lợi, thông lượng của làn thích ứng thấp hơn hoặc xấp xỉ làn cố định, chênh tối đa $7{,}0\%$, tương tự mức chênh về TPOT. Ở mức 32 trên T4 và A10, nơi ngân sách cố định bất lợi, thông lượng của làn thích ứng cao hơn làn cố định từ $11{,}1\%$ đến $41{,}8\%$, thấp hơn mức cải thiện $18{,}1$--$52{,}8\%$ về tốc độ sinh token. Một phần nguyên nhân là thông lượng được tính trên toàn bộ thời gian của lần lặp, gồm cả thời gian xử lý đầu vào; thời gian chờ token đầu tiên chênh nhau ít giữa ba làn nên làm chênh lệch giữa các làn nhỏ đi.
 \par}
 
 \begin{table}[htbp]
@@ -404,7 +412,7 @@ A100 & 32 & $+15{,}3$ đến $+47{,}0$\% & $-3{,}9$ đến $-1{,}0$\% \\
 \label{subsec:tn-hanh-vi}
 
 {\color{red}
-Để giải thích các kết quả trên, nhóm phân tích nhật ký từng bước của làn thích ứng trong thời gian đo của 27 ô. Nhật ký ghi ngân sách được chọn, lý do chọn, hệ số hiệu chỉnh chi phí và trạng thái của lớp bảo vệ bộ nhớ ở mỗi bước lập lịch. Bảng~\ref{tab:k-chon} trình bày các ngân sách được chọn nhiều nhất.
+Để giải thích các kết quả trên, nhóm phân tích nhật ký điều khiển của làn thích ứng trong thời gian đo của 27 ô, gồm khoảng 588 nghìn bước lập lịch. Nhật ký ghi ngân sách được chọn, lý do chọn, hệ số hiệu chỉnh chi phí và trạng thái của lớp bảo vệ bộ nhớ ở mỗi bước. Bảng~\ref{tab:k-chon} trình bày các ngân sách được chọn nhiều nhất.
 \par}
 
 \begin{table}[htbp]
@@ -435,49 +443,45 @@ A100 & W1 & 4 (67\%), 3 (26\%) & 3 (60\%), 4 (39\%) & 4 (100\%) \\
 \end{table}
 
 {\color{red}
-Với cùng tham số điều khiển, chỉ khác hồ sơ chi phí, bộ điều khiển chọn ngân sách rất khác nhau giữa các GPU khi tải tăng. Ở mức 32, trên T4 và A10, bộ điều khiển hạ ngân sách về 0 hoặc 1 ở hầu hết các bước có batch lớn: ngân sách 1 chiếm 94--100\% số bước với W1, W3 trên T4 và với W2, W3 trên A10; ngân sách 0 chiếm 77\% số bước với W2 trên T4 và 95\% với W1 trên A10. Trên A100, bộ điều khiển giữ ngân sách 3 hoặc 4 ở mọi bước có batch từ 25 đến 32. Hướng thay đổi này khớp với hồ sơ chi phí ở Mục~\ref{subsec:kq-ho-so}: ở batch lớn, chi phí thêm token nháp cao trên T4, A10 và thấp trên A100. Khác biệt bắt đầu xuất hiện từ mức 8: trên T4, ngân sách 0 hoặc 1 chiếm 76--83\% số bước, còn trên A10 và A100, ngân sách 3 chiếm 60--98\% số bước. Ở mức 1, bộ điều khiển chủ yếu xen kẽ giữa ngân sách 2 và 4, và chỉ chọn ngân sách 3 ở 0--27\% số bước. Mục~\ref{subsec:tn-chua-dat} phân tích ảnh hưởng của hành vi này.
+Với cùng tham số điều khiển, chỉ khác hồ sơ chi phí, bộ điều khiển chọn ngân sách khác nhau rõ rệt giữa các GPU khi tải tăng. Ở mức 32, trên T4 và A10, bộ điều khiển hạ ngân sách về 0 hoặc 1 ở hầu hết các bước có batch lớn, còn trên A100, nó giữ ngân sách 3 hoặc 4. Hướng thay đổi này đúng với hồ sơ chi phí: ở batch lớn, thêm token nháp tốn nhiều thời gian trên T4, A10 và tốn ít trên A100. Khác biệt đã xuất hiện từ mức 8, khi bộ điều khiển trên T4 chủ yếu chọn ngân sách 0 hoặc 1, còn trên A10 và A100 chủ yếu chọn ngân sách 3. Ở mức 1, bộ điều khiển chủ yếu chọn ngân sách 2 hoặc 4; ngân sách 3, giá trị của làn cố định, chỉ chiếm không quá khoảng một phần tư số bước.
 \par}
 
 {\color{red}
-Hệ số hiệu chỉnh chi phí trực tuyến cho thấy hồ sơ lệch khỏi thời gian bước thực tế theo workload. Hồ sơ chỉ phụ thuộc vào ngân sách và kích thước batch, không tính đến độ dài ngữ cảnh. Bộ điều khiển chỉ áp dụng hệ số khi đã có ít nhất 8 mẫu và tỉ số giữa thời gian đo được và chi phí trong hồ sơ lệch khỏi 1 quá 25\%. Với W1, bước thực tế đắt hơn hồ sơ: ở mức 32, hệ số được áp dụng là $1{,}50$--$1{,}95$ trên T4, $1{,}34$ trên A10 và $1{,}29$--$1{,}33$ trên A100. Trên A10, hệ số của W1 tại mốc batch 16 của hồ sơ nằm trong khoảng $1{,}6$ đến $2{,}7$ với các ngân sách từ 1 đến 4. Với W2 và W3, hệ số trên T4 ở mức 8 và 32 là $0{,}61$--$0{,}74$, tức bước thực tế rẻ hơn hồ sơ. Trên A10 và A100, hệ số của W2, W3 ở mức 32 hầu như không được áp dụng, tối đa ở 14\% số bước, nghĩa là hồ sơ đã sát với thời gian thực tế.
+Hồ sơ chi phí chỉ phụ thuộc vào ngân sách và kích thước batch, không tính đến độ dài ngữ cảnh, nên có thể lệch khỏi thời gian bước khi phục vụ. Các hệ số hiệu chỉnh ghi nhận được nằm trong khoảng $0{,}6$ đến $2$ và thay đổi theo workload và mức tải. Với W1 ở mức 8 và 32, bước thực tế đắt hơn hồ sơ trên cả ba GPU, với hệ số khoảng $1{,}3$ đến $2$. Ngược lại, với W2 và W3 trên T4 ở hai mức tải này, bước thực tế rẻ hơn hồ sơ, với hệ số khoảng $0{,}6$ đến $0{,}75$. Với W2 và W3 trên A10 và A100 ở mức 32, hệ số hầu như không được áp dụng, tức độ lệch so với hồ sơ chưa vượt ngưỡng hiệu chỉnh 25\%.
 \par}
 
 {\color{red}
-Cơ chế thử lại chỉ hoạt động khi bộ điều khiển giữ $K=0$ trong nhiều bước liên tiếp. 20 trong 27 ô không có bước thử lại nào; tỉ lệ bước thử lại cao nhất là $4{,}1\%$ với W1 trên T4 ở mức 8 và $4{,}0\%$ với W1 trên A10 ở mức 32. Lớp bảo vệ bộ nhớ không kích hoạt ở bước nào trong khoảng 588 nghìn bước lập lịch thuộc thời gian đo của 27 ô. Mức sử dụng KV cache cao nhất ghi nhận được là $89{,}7\%$, với W1 trên T4 trong chiến dịch mức 8 và 32, sát ngưỡng kích hoạt mặc định 90\%; ở các máy chủ còn lại, mức cao nhất không quá $46{,}5\%$. Vì lớp bảo vệ không được kích hoạt, kết quả chỉ phản ánh hành vi của cơ chế chọn ngân sách khi điều kiện bảo vệ chưa xảy ra.
+Cơ chế thử lại và lớp bảo vệ bộ nhớ hầu như không tham gia vào kết quả. 20 trong 27 ô không có bước thử lại nào, và tỉ lệ bước thử lại cao nhất chỉ khoảng 4\%. Lớp bảo vệ bộ nhớ không kích hoạt ở bước nào. Mức sử dụng KV cache cao nhất là $89{,}7\%$, với W1 trên T4 ở mức 8 và 32, sát ngưỡng kích hoạt mặc định 90\%; ở các máy chủ còn lại, mức cao nhất không quá $46{,}5\%$. Vì vậy, kết quả của làn thích ứng phản ánh cơ chế chọn ngân sách, chưa phản ánh hành vi của hệ thống khi lớp bảo vệ bộ nhớ hoạt động.
 \par}
 
 \subsection{Các trường hợp chưa đạt và nguyên nhân}
 \label{subsec:tn-chua-dat}
 
 {\color{red}
-Làn thích ứng chưa đạt kỳ vọng ở hai nhóm hàng: các hàng mà nó vẫn chậm hơn giải mã thường, và các hàng mà nó chậm hơn ngân sách cố định.
+Làn thích ứng chưa đạt kỳ vọng ở hai nhóm hàng: các hàng mà nó vẫn chậm hơn giải mã thường, và các hàng mà ngân sách cố định có lợi nhưng làn thích ứng chậm hơn ngân sách cố định.
 \par}
 
 {\color{red}
-Nhóm thứ nhất gồm 6 hàng chậm hơn giải mã thường. Trên A10 ở mức 32, bộ điều khiển chọn ngân sách 0 ở 95\% số bước có batch lớn với W1 và ngân sách 1 ở mọi bước với W2, W3, tức gần như không còn đề xuất nháp. Tuy vậy, làn thích ứng vẫn có TPOT cao hơn giải mã thường ở cả ba workload; với W1, TPOT là $31{,}03$~ms so với $26{,}92$~ms của giải mã thường. Chế độ thích ứng duy trì bộ nháp để đồng bộ KV cache khi ngân sách bằng 0, nên bước $K=0$ của làn thích ứng không rẻ bằng một bước giải mã thường. Trường hợp rõ nhất là W1 trên T4 ở mức 8, hàng duy nhất trong 9 hàng bất lợi mà làn thích ứng không cải thiện so với làn cố định: bộ điều khiển chọn ngân sách 0 ở 83\% số bước, nhưng hệ số tăng tốc chỉ đạt $0{,}93\times$, so với $0{,}94\times$ của làn cố định. Kết quả đo chung chưa tách riêng chi phí của bộ nháp và chi phí lập lịch. Hạ ngân sách vì vậy chỉ giới hạn được thiệt hại, chứ chưa đưa làn thích ứng về đúng tốc độ của giải mã thường.
+Ở 6 hàng chậm hơn giải mã thường, bộ điều khiển đã hạ ngân sách về 0 hoặc 1 ở phần lớn số bước nhưng chưa đưa được tốc độ về bằng giải mã thường. Nguyên nhân là bước có ngân sách 0 của làn thích ứng không rẻ bằng một bước giải mã thường, vì bộ nháp vẫn phải chạy để đồng bộ KV cache với mô hình đích. Khi cả bước này cũng chậm hơn giải mã thường, bộ điều khiển không còn lựa chọn nào đạt tốc độ của giải mã thường. Rõ nhất là W1 trên A10 ở mức 32: ngân sách 0 chiếm 95\% số bước có batch lớn, nhưng TPOT vẫn là $31{,}03$~ms so với $26{,}92$~ms của giải mã thường. Hạ ngân sách vì vậy chỉ giới hạn được thiệt hại. Đợt đo chưa tách riêng chi phí của bộ nháp và chi phí lập lịch trong bước có ngân sách 0.
 \par}
 
 {\color{red}
-Nhóm thứ hai là 19 hàng mà ngân sách cố định đã có lợi, nơi làn thích ứng chậm hơn ngân sách cố định từ $0{,}3\%$ đến $7{,}2\%$; chênh lệch lớn nhất xuất hiện ở mức đồng thời 1. Trên A10, với W2 tại mức đồng thời 1, bộ điều khiển chọn ngân sách 2 ở 69\% số bước và ngân sách 4 ở 31\% số bước; lịch ngân sách này cho TPOT cao hơn khi giữ cố định ngân sách 3. Trên A100, chênh lệch lớn nhất xuất hiện ở W2 tại mức đồng thời 1, khi bộ điều khiển chọn ngân sách 4 ở 65\% và ngân sách 2 ở 31\% số bước. Có hai khả năng giải thích: mô hình số token kỳ vọng sai, hoặc chi phí trong hồ sơ ở batch 1 chưa đủ chính xác để phân biệt các ngân sách.
+Ở 18 hàng mà ngân sách cố định có lợi, phần chênh lệch có hai nguồn. Nguồn thứ nhất là chi phí phụ trợ của chế độ thích ứng, gồm bộ lập lịch mở rộng, bộ thực thi ghi nguồn gốc và việc ghi nhật ký điều khiển. Ở mức 8 trên A10 và A100, bộ điều khiển chọn ngân sách 3 ở phần lớn số bước, giống làn cố định, nhưng làn thích ứng vẫn chậm hơn làn cố định tới khoảng 5\%. Ở mức 1, các bước có cùng ngân sách 3 của làn thích ứng cũng dài hơn ước lượng thời gian một vòng của làn cố định tới khoảng 5\%.
 \par}
 
 {\color{red}
-Nhật ký phản hồi xác thực cho phép kiểm tra khả năng thứ nhất. Ở các bước đề xuất 4 token nháp với mức đồng thời 1, tỉ lệ chấp nhận có điều kiện tại từng vị trí không giảm đều theo vị trí: khoảng $0{,}57$--$0{,}70$ với W1 và $0{,}39$--$0{,}59$ với W2, W3. Số token nháp được chấp nhận trung bình ở các bước này là $1{,}37$--$1{,}44$ với W1, $0{,}81$--$0{,}85$ với W2 và $0{,}86$--$0{,}90$ với W3. Các giá trị này xấp xỉ hoặc cao hơn giá trị dự đoán từ công thức~\eqref{eq:tau-ky-vong} với tỉ lệ chấp nhận mà bộ điều khiển ước lượng, lần lượt khoảng $1{,}31$--$1{,}35$, $0{,}84$ và $0{,}80$. Như vậy, mô hình số token không đánh giá quá cao lợi ích của $K=4$.
-\par}
-
-{\color{red}
-Khả năng thứ hai được nhật ký ủng hộ. Ở mức 1, điểm của hai ngân sách tốt nhất chênh nhau dưới 2\% ở 56--77\% số bước với W2 trên cả ba GPU, W3 trên T4 và A10, và W1 trên A10. Với độ chênh nhỏ như vậy, sai số vài phần trăm của chi phí trong hồ sơ đủ làm thay đổi ngân sách được chọn. Trong khi đó, hệ số hiệu chỉnh được áp dụng ở mức 1 cho thấy hồ sơ có thể lệch khỏi thời gian thực tế từ $-33\%$ đến $+65\%$ tuỳ GPU và workload, và một số ô của hồ sơ ở batch nhỏ là giá trị điền thay vì đo (Bảng~\ref{tab:ho-so}). Ngoài ra, ở các bước có cùng ngân sách 3, khoảng thời gian giữa hai lần chọn ngân sách liên tiếp của làn thích ứng dài hơn ước lượng thời gian một vòng của làn cố định tới khoảng 5\%. Chi phí phụ trợ của bộ điều khiển và việc ghi nhật ký vì vậy cũng góp phần. Đợt đo chưa tách được phần đóng góp của từng nguyên nhân.
+Nguồn thứ hai là việc bộ điều khiển chọn ngân sách 2 hoặc 4 thay vì 3 ở mức 1. Nhật ký phản hồi xác thực cho thấy mô hình số token kỳ vọng không đánh giá quá cao lợi ích của ngân sách 4: ở các bước có ngân sách 4, số token nháp được chấp nhận trung bình xấp xỉ hoặc cao hơn giá trị bộ điều khiển dự đoán, chẳng hạn khoảng $1{,}4$ so với $1{,}3$ với W1. Nguyên nhân hợp lý hơn là chi phí trong hồ sơ chưa đủ chính xác để phân biệt các ngân sách. Ở 6 trong 9 ô của mức 1, hơn một nửa số bước có điểm của hai ngân sách tốt nhất chênh nhau dưới 2\%, nên sai số vài phần trăm của chi phí đủ làm thay đổi ngân sách được chọn. Trong khi đó, hệ số hiệu chỉnh ở mức 1 cho thấy thời gian bước thực tế có thể thấp hơn hồ sơ tới 33\% hoặc cao hơn tới 65\%, và trên A10, A100, chi phí của ngân sách 2 ở batch 1 được nội suy từ chi phí của ngân sách 1 và 3 thay vì đo trực tiếp. Đợt đo chưa tách được phần đóng góp của từng nguồn.
 \par}
 
 \subsection{Trả lời câu hỏi RQ2}
 \label{subsec:tn-tra-loi-rq2}
 
 {\color{red}
-Về TPOT, làn thích ứng cải thiện 8 trong 9 hàng mà ngân sách cố định bất lợi. Trong 8 hàng đó, mức tăng theo nghịch đảo TPOT nằm trong khoảng $7{,}1$--$52{,}8\%$ so với ngân sách cố định. Ba hàng chuyển từ chậm hơn sang nhanh hơn giải mã thường, gồm W3 trên T4 với 8 yêu cầu và W1, W3 trên T4 với 32 yêu cầu. Trên A10 ở mức 32, TPOT của làn thích ứng giảm so với làn cố định nhưng vẫn cao hơn giải mã thường trên cả ba workload. Trên A100, làn cố định đạt TPOT thấp nhất ở cả chín hàng.
+Chọn lại ngân sách nháp ở mỗi bước giúp tránh phần lớn thiệt hại của ngân sách cố định ở tải cao, với cái giá là mất một phần nhỏ lợi ích ở tải thấp. Ở vùng tải mà ngân sách cố định bất lợi, làn thích ứng nhanh hơn làn cố định ở 8 trong 9 hàng; ba hàng trên T4 trở nên nhanh hơn giải mã thường, còn trên A10 ở mức 32, làn thích ứng vẫn chậm hơn giải mã thường. Ở vùng tải mà ngân sách cố định có lợi, làn thích ứng giữ lại phần lớn lợi ích nhưng chậm hơn làn cố định ở mọi hàng, tối đa $7{,}2\%$. Thông lượng thay đổi cùng chiều với TPOT, nên các kết luận này đúng ở cả mức toàn máy chủ.
 \par}
 
 {\color{red}
-Về thông lượng, làn thích ứng cao hơn ngân sách cố định từ $11{,}1\%$ đến $41{,}8\%$ ở mức 32 trên T4 và A10, và thấp hơn ngân sách cố định tối đa $7{,}0\%$ ở các vùng tải còn lại (Bảng~\ref{tab:thong-luong-thich-ung}). Tóm lại, điều chỉnh ngân sách trong lúc phục vụ giúp tránh phần lớn thiệt hại của ngân sách cố định khi tải cao, với cái giá là chậm hơn ngân sách cố định tối đa $7{,}2\%$ ở những vùng tải mà ngân sách cố định đã có lợi. Bộ điều khiển chưa đưa được tốc độ về bằng giải mã thường ở các vùng tải mà giải mã suy đoán không có lợi, vì bước $K=0$ vẫn tốn chi phí của bộ nháp.
+Hai giới hạn này đến từ chính chế độ thích ứng: bước có ngân sách 0 vẫn tốn chi phí của bộ nháp, còn chi phí phụ trợ và sai số của hồ sơ ở batch nhỏ làm làn thích ứng chậm hơn làn cố định khi ngân sách cố định đã có lợi. Đổi lại, chỉ với hồ sơ chi phí của GPU đang dùng và không cần biết trước mức tải, làn thích ứng tránh được trường hợp xấu nhất của ngân sách cố định: hệ số tăng tốc thấp nhất trên 27 hàng tăng từ $0{,}57\times$ lên $0{,}86\times$.
 \par}
 
 %=====================================================================
@@ -488,21 +492,13 @@ Về thông lượng, làn thích ứng cao hơn ngân sách cố định từ $
 \label{subsec:kq-lossless}
 
 {\color{red}
-Bảng~\ref{tab:lossless} đối chiếu văn bản đầu ra của từng làn suy đoán với giải mã thường trên cùng GPU. Phép so dùng đầu ra ở lần lặp đầu tiên của các hàng một yêu cầu với nhiệt độ 0. Mức độ lặp lại của đầu ra trong từng làn được khảo sát thêm qua các lần gửi lặp của cùng prompt.
+Với giải mã tham lam, giải mã suy đoán về lý thuyết cho cùng đầu ra với giải mã thường~\cite{leviathan2023speculative}. Để kiểm tra tính chất này trên hệ thống thực, Bảng~\ref{tab:lossless} so nguyên văn đầu ra của từng làn suy đoán với giải mã thường trên cùng GPU.
 \par}
 
 \input{chapters/gen-lossless}
 
 {\color{red}
-Trong các lần gửi được khảo sát, mỗi prompt cho cùng một đầu ra ở làn giải mã thường và làn ngân sách cố định. Làn thích ứng cũng cho kết quả lặp lại với W1 và W2. Với W3, số prompt cho cùng một đầu ra qua các lần gửi là 11/12 trên A10 và 7/12 trên A100. Sự thay đổi ngân sách giữa các lượt phục vụ có thể góp phần tạo ra khác biệt này.
-\par}
-
-{\color{red}
-Mức trùng khớp nhìn chung cao nhất ở W2 và thấp nhất ở W3. W3 sinh văn bản dài hơn và có nhiều vị trí để hai đầu ra có thể khác nhau. Một khả năng là sai khác làm tròn giữa các đường thực thi làm thay đổi token được chọn tại những vị trí có điểm gần nhau. Phép so văn bản này chưa cô lập ảnh hưởng của độ chính xác số học hay các khác biệt về đường thực thi, và chỉ phản ánh mức trùng khớp ở cấu hình giải mã tham lam đã đo.
-\par}
-
-{\color{red}
-Để biết mức trùng khớp bao nhiêu là bình thường, nhóm áp dụng cùng phép so cho chính giải mã thường giữa các mức đồng thời trên cùng loại GPU. Bảng~\ref{tab:lossless-moc} trình bày kết quả. Ngay cả khi không có bộ nháp, đầu ra của giải mã thường ở mức 8 chỉ trùng với mức 1 ở 94/162 prompt ($58{,}0\%$), và đầu ra ở mức 32 trùng với mức 8 ở 91/162 prompt ($56{,}2\%$), dù hai mức sau chạy trong cùng container. Tính trên ba GPU ở mức 1, làn cố định trùng với giải mã thường ở 93/162 prompt ($57{,}4\%$) và làn thích ứng ở 101/162 prompt ($62{,}3\%$). Như vậy, mức sai khác của hai làn suy đoán so với giải mã thường nằm trong cùng khoảng với sai khác của chính giải mã thường khi kích thước batch thay đổi. Điều này phù hợp với giả thuyết về sai khác làm tròn của số thực 16 bit giữa các đường thực thi nêu ở trên, nhưng đợt đo không ghi xác suất của token nên chưa kiểm chứng trực tiếp được giả thuyết này.
+Hai làn suy đoán chỉ trùng hoàn toàn với giải mã thường ở khoảng $57$--$62\%$ số prompt, và mức trùng khớp khác nhau nhiều theo workload: W2 trùng ở phần lớn prompt, còn W3 gần như không trùng trên A10 và A100. Để biết mức trùng khớp bao nhiêu là bình thường, nhóm áp dụng cùng phép so cho chính giải mã thường giữa các mức đồng thời. Bảng~\ref{tab:lossless-moc} cho thấy, dù không có bộ nháp, đầu ra của giải mã thường ở mức 8 chỉ trùng với mức 1 ở $58\%$ số prompt, với cùng phân bố theo workload. Như vậy, sai khác của hai làn suy đoán nằm trong cùng khoảng với sai khác của chính giải mã thường khi kích thước batch thay đổi.
 \par}
 
 \begin{table}[htbp]
@@ -523,8 +519,16 @@ NVIDIA A100 & 16/30 & 10/12 & 0/12 & 16/30 & 9/12 & 0/12 \\
 \end{tabular}
 
 \vspace{2pt}
-{\footnotesize Cùng cách so như Bảng~\ref{tab:lossless}: đầu ra đầu tiên của mỗi prompt ở lần lặp đo đầu tiên. Mức 8 và mức 32 chạy trong cùng container; mức 1 thuộc chiến dịch khác. T4 chạy ở float16, A10 và A100 ở bfloat16.}
+{\footnotesize Cùng cách so như Bảng~\ref{tab:lossless}. Mức 8 và mức 32 chạy trong cùng container; mức 1 thuộc chiến dịch khác.}
 \end{table}
+
+{\color{red}
+Mức trùng khớp còn phụ thuộc vào GPU. T4, GPU duy nhất chạy ở float16, có mức trùng khớp khoảng $70$--$83\%$ ở mọi phép so, trong khi A10 và A100 chạy ở bfloat16, với ít bit phần định trị hơn, chỉ đạt khoảng $46$--$56\%$. Quan sát này phù hợp với giả thuyết rằng sai khác làm tròn giữa các đường thực thi, chẳng hạn khi kích thước batch hoặc số token xác thực thay đổi, làm đổi token được chọn tại những vị trí có điểm gần nhau. W3 là văn bản tự do, không có ràng buộc đầu ra, nên có thể có nhiều vị trí như vậy hơn hai workload còn lại. Đợt đo không ghi xác suất của token nên chưa kiểm chứng trực tiếp được giả thuyết này.
+\par}
+
+{\color{red}
+Ở mức 1, trong cùng một làn, các lần gửi lại cùng prompt luôn cho cùng đầu ra ở giải mã thường và ngân sách cố định. Làn thích ứng cũng lặp lại hoàn toàn với W1 và W2, nhưng với W3, chỉ 11/12 prompt trên A10 và 7/12 prompt trên A100 cho cùng đầu ra qua các lần gửi. Ở làn này, ngân sách có thể khác nhau giữa các lần gửi cùng một prompt, kéo theo đường thực thi khác nhau.
+\par}
 
 \subsection{Chất lượng trích xuất hoá đơn}
 \label{subsec:kq-chat-luong}
@@ -534,21 +538,29 @@ Vì đầu ra không trùng từng ký tự, nhóm chấm trực tiếp kết qu
 \input{chapters/gen-chat-luong}
 
 {\color{red}
-Ở cả chín tổ hợp GPU và làn, mô hình đều trả về JSON hợp lệ cho 30/30 hoá đơn. Số hoá đơn khớp nhãn là 26 ở trường người bán, 21 ở trường địa chỉ, 25--26 ở trường thời gian và 28--29 ở trường tổng tiền. Mỗi trường chênh tối đa một hoá đơn giữa các làn. Khi áp dụng thêm các ràng buộc nghiệp vụ của lược đồ, số hoá đơn đạt là 18--20/30, trong đó 8 hoá đơn không đạt ở cả chín tổ hợp. Kết quả chất lượng này giới hạn ở mẫu W1, bốn trường được chấm và cấu hình mô hình trong đợt đo.
+Chất lượng trích xuất gần như không đổi giữa ba làn. Ở cả chín tổ hợp GPU và làn, mô hình đều trả về JSON hợp lệ cho mọi hoá đơn, và ở mỗi trường, số hoá đơn khớp nhãn chênh nhau tối đa một hoá đơn giữa các làn. Trong 55 đầu ra của hai làn suy đoán khác nguyên văn với giải mã thường, chỉ 6 đầu ra có kết quả chấm khác ở ít nhất một trường. Phần lớn sai khác nguyên văn vì vậy không làm đổi kết quả chấm của bốn trường.
+\par}
+
+{\color{red}
+Khi kiểm tra đầu ra thô theo toàn bộ ràng buộc của lược đồ hoá đơn, chưa qua bước chuẩn hoá của bộ trích xuất, mỗi tổ hợp có 18--20/30 hoá đơn đạt. 8 hoá đơn không đạt ở cả chín tổ hợp, do thiếu ngày hoặc giờ lập hoá đơn (5 hoá đơn) hoặc do phần văn bản dẫn chứng không khớp nguyên văn đầu vào (3 hoá đơn), nên các lỗi này không do giải mã suy đoán gây ra. Sau bước chuẩn hoá, mỗi tổ hợp còn tối đa một hoá đơn không đạt. Kết quả chất lượng này giới hạn ở mẫu W1, bốn trường được chấm và cấu hình mô hình trong đợt đo.
 \par}
 
 \subsection{Thời gian khởi động trên GPU serverless}
 \label{subsec:kq-serverless}
 
 {\color{red}
-Nhóm tính thời gian khởi động từ bản ghi đầu tiên của tiến trình API đến thông báo vLLM bắt đầu lắng nghe cổng trong 54 nhật ký. Trong 14 chiến dịch, máy chủ khởi chạy đầu tiên mất 147--240 giây, trung vị 180,5 giây. Các lượt khởi chạy sau trong cùng container mất 26--84 giây, trung vị 40,5 giây. Nhật ký cho thấy lần khởi chạy đầu có bước làm nóng và biên dịch JIT một số kernel. Vì mỗi chiến dịch đều khởi chạy giải mã thường trước, các số liệu này mô tả ảnh hưởng của vị trí khởi chạy trong đợt đo. Thời gian từ lúc yêu cầu nền tảng cấp GPU đến lúc tiến trình API ghi bản tin đầu tiên nằm ngoài phép đo này.
+Thời gian khởi động máy chủ là một phần của độ trễ khởi động nguội trên GPU serverless. Nhóm tính thời gian này từ bản ghi đầu tiên của tiến trình API đến khi vLLM bắt đầu lắng nghe cổng, trên 54 nhật ký máy chủ của đợt đo. Mỗi chiến dịch dùng một container và khởi chạy lần lượt các máy chủ, bắt đầu từ làn giải mã thường. Thời gian từ lúc yêu cầu nền tảng cấp GPU đến khi tiến trình API ghi bản ghi đầu tiên nằm ngoài phép đo.
+\par}
+
+{\color{red}
+Máy chủ khởi chạy đầu tiên trong mỗi container mất 147--240 giây, trung vị $180{,}5$ giây, còn các máy chủ khởi chạy sau trong cùng container chỉ mất 26--84 giây, trung vị $40{,}5$ giây. Phần chênh lệch không đến từ việc nạp trọng số, vốn không quá 15 giây ở mọi lần. Ở lần khởi chạy đầu, bước làm nóng các kernel biên dịch tức thời (JIT) mất trung vị khoảng 89 giây và bước đo bộ nhớ trước khi cấp phát KV cache mất trung vị khoảng 81 giây. Ở các lần sau, trung vị của hai bước này không quá 3 giây, nhiều khả năng vì kernel đã được biên dịch và lưu trong container từ lần đầu. Như vậy, phần lớn độ trễ khởi động đo được đến từ việc biên dịch kernel lần đầu, nên lưu lại kết quả biên dịch giữa các container có thể rút ngắn đáng kể thời gian khởi động nguội. Vì máy chủ khởi chạy đầu tiên luôn thuộc làn giải mã thường, các số liệu này không dùng để so sánh thời gian khởi động giữa các làn.
 \par}
 
 \subsection{Kiểm chứng các yêu cầu phi chức năng}
 \label{subsec:tn-nfr}
 
 {\color{red}
-Bảng~\ref{tab:kiem-chung-nfr} đối chiếu tám yêu cầu phi chức năng ở Bảng~\ref{tab:yeu-cau-phi-chuc-nang} với bằng chứng thu được. Bằng chứng gồm hai nguồn: nhật ký của đợt đo và bộ kiểm thử tự động. Lần chạy bộ kiểm thử trên phiên bản mã nguồn hiện hành gồm 1\,957 ca, trong đó 1\,939 ca đạt, 18 ca bỏ qua vì cần cơ sở dữ liệu PostgreSQL riêng hoặc chức năng chỉ có trên hệ điều hành dạng POSIX, và không có ca lỗi.
+Bảng~\ref{tab:kiem-chung-nfr} đối chiếu bảy yêu cầu phi chức năng của hệ thống với bằng chứng thu được. Bằng chứng gồm hai nguồn: nhật ký của đợt đo và bộ kiểm thử tự động. Bộ kiểm thử chạy trên phiên bản mã nguồn hiện hành, trên Windows, gồm 1\,957 ca: 1\,939 ca đạt, không ca nào lỗi, 18 ca bỏ qua vì cần cơ sở dữ liệu PostgreSQL riêng hoặc chỉ chạy được trên hệ điều hành dạng POSIX.
 \par}
 
 \begin{table}[htbp]
@@ -560,20 +572,19 @@ Bảng~\ref{tab:kiem-chung-nfr} đối chiếu tám yêu cầu phi chức năng 
 \toprule
 STT & Yêu cầu & Bằng chứng & Kết quả \\
 \midrule
-1 & Tính đúng đắn của giải mã & Đợt đo: so nguyên văn đầu ra với giải mã thường, kèm mốc đối chứng của chính giải mã thường (Mục~\ref{subsec:kq-lossless}). & Mức trùng khớp của hai làn suy đoán ($57{,}4\%$ và $62{,}3\%$) ngang mốc của giải mã thường ($56{,}2$--$58{,}0\%$); chưa kiểm chứng ở mức xác suất token. \\
-2 & Đối khớp kết quả xác thực & Đợt đo: nhật ký phản hồi của 18 máy chủ thích ứng. Kiểm thử: khởi động lại, lỗi khởi động và phản hồi không khớp nguồn gốc. & 546\,403 phản hồi, chiếm $99{,}8\%$, được gắn với đúng quyết định đã sinh chuỗi nháp; 1\,080 phản hồi không khớp bị loại khỏi việc cập nhật tỉ lệ chấp nhận. \\
-3 & Tính phù hợp của hồ sơ chi phí & Đợt đo: thiết bị và mã băm của hồ sơ mà mỗi máy chủ nạp. Kiểm thử: từ chối hồ sơ của card khác, hồ sơ bị sửa và GPU chưa hiệu chuẩn. & Cả 18 máy chủ thích ứng nạp đúng hồ sơ của GPU đang chạy, mỗi GPU một hồ sơ. \\
-4 & Tính tương thích với vLLM & Đợt đo: nhật ký khởi động của tầng tích hợp. Kiểm thử: từ chối khi mã nguồn engine khác bản được hỗ trợ. & Cả 18 máy chủ xác nhận vLLM 0.30.0 với cùng mã băm SHA-256 của mã nguồn engine. \\
-5 & Chi phí ra quyết định & Kiểm thử: bộ điều khiển trả ngân sách từ dữ liệu giả lập và từ chối quyết định khi thiếu hồ sơ đo. & Chưa đo riêng thời gian ra quyết định; thời gian này nằm trong thời gian bước được đo chung. \\
-6 & Kiểm soát bộ nhớ & Kiểm thử: ép ngân sách về 0 khi KV cache vượt ngưỡng hoặc VRAM trống thấp, thời gian giữ và điều kiện hồi phục. Đợt đo: trạng thái bảo vệ ở mỗi bước. & Các ca kiểm thử đạt. Trong đợt đo, lớp bảo vệ chưa kích hoạt lần nào; mức KV cache cao nhất là $89{,}7\%$. \\
-7 & Bảo vệ thông tin xác thực & Kiểm thử: quyền truy cập tệp lưu thông tin, che giá trị bí mật khi hiển thị, không đưa thông tin vào biến môi trường, xoá khi đăng xuất. & Các ca kiểm thử đạt; yêu cầu này nằm ngoài phạm vi của đợt đo. \\
-8 & Khả năng tái lập phép đo & Đợt đo: mỗi bản ghi lưu phiên bản mã nguồn, GPU, phiên bản vLLM và mã băm SHA-256 của gói tải đo (Mục~\ref{sec:thu-thap-du-lieu-thuc-nghiem}). & Cả 81 ô dùng cùng phiên bản mã nguồn \texttt{6a65151}; mỗi workload có một mã băm duy nhất trên mọi ô. \\
+1 & Tính đúng đắn của giải mã & Đợt đo: so nguyên văn đầu ra với giải mã thường, kèm mốc đối chứng của chính giải mã thường. & Mức trùng khớp của hai làn suy đoán ($57{,}4\%$ và $62{,}3\%$) ngang mốc của giải mã thường ($56{,}2$--$58{,}0\%$); chưa kiểm chứng ở mức phân phối xác suất token. \\
+2 & Gắn kết quả xác thực với đúng lượt sinh nháp & Đợt đo: nhật ký phản hồi của 18 máy chủ thích ứng. Kiểm thử: phản hồi cũ trả về sau khi đã lập lịch bước mới, máy chủ khởi động lại hoặc khởi động lỗi. & 546\,403 phản hồi, chiếm $99{,}8\%$, được gắn với đúng quyết định đã sinh chuỗi nháp; 1\,080 phản hồi cũ hoặc không khớp bị loại, không dùng để cập nhật tỉ lệ chấp nhận. \\
+3 & Tính phù hợp của hồ sơ chi phí & Đợt đo: thiết bị và mã băm của hồ sơ mà mỗi máy chủ nạp. Kiểm thử: hồ sơ của card khác, hồ sơ bị sửa và GPU chưa có hồ sơ. & Cả 18 máy chủ thích ứng nạp đúng hồ sơ của GPU đang chạy, mỗi GPU một hồ sơ. Các ca kiểm thử đạt: hồ sơ sai bị từ chối, GPU chưa có hồ sơ được dẫn tới bước hiệu chuẩn. \\
+4 & Tính tương thích với vLLM & Đợt đo: nhật ký khởi động của tầng tích hợp. Kiểm thử: tệp nguồn của engine khác bản được hỗ trợ. & Cả 18 máy chủ xác nhận vLLM 0.30.0 với cùng mã băm SHA-256 của mã nguồn engine. Các ca kiểm thử đạt: chế độ thích ứng không được bật khi tệp nguồn sai lệch. \\
+5 & Chọn ngân sách nháp trên CPU & Kiểm thử: cấp dữ liệu giả lập cho bộ điều khiển chạy trên CPU. & Các ca kiểm thử đạt: bộ điều khiển trả ngân sách cho từng lượt. Thời gian chọn ngân sách chưa được đo riêng mà nằm trong thời gian bước. \\
+6 & Tạm dừng sinh nháp khi thiếu bộ nhớ & Kiểm thử: KV cache vượt ngưỡng, VRAM trống thấp và bộ nhớ phục hồi. Đợt đo: trạng thái lớp bảo vệ ở mỗi bước. & Các ca kiểm thử đạt: ngân sách về 0 khi thiếu bộ nhớ và chỉ tăng lại sau khi bộ nhớ phục hồi đủ. Trong đợt đo, lớp bảo vệ chưa kích hoạt lần nào; mức KV cache cao nhất là $89{,}7\%$, dưới ngưỡng. \\
+7 & Bảo vệ token truy cập Modal & Mã nguồn: vị trí lưu mặc định. Kiểm thử: che Token Secret khi hiển thị trạng thái và quyền của tệp token. & Token mặc định nằm trong thư mục của người dùng, ngoài thư mục dự án. Các ca kiểm thử đạt, nhưng phép kiểm tra quyền chỉ chủ sở hữu đọc và ghi chưa chạy vì Windows không dùng quyền POSIX. \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 {\color{red}
-Yêu cầu 1, 2, 3, 4 và 8 có bằng chứng trực tiếp từ đợt đo. Yêu cầu 6 và 7 mới được kiểm chứng bằng kiểm thử tự động, vì trong đợt đo lớp bảo vệ bộ nhớ chưa kích hoạt và thông tin xác thực không thuộc phạm vi phép đo. Riêng thời gian ra quyết định của yêu cầu 5 chưa được đo riêng.
+Yêu cầu 1 đến 4 có bằng chứng trực tiếp từ đợt đo. Yêu cầu 5 đến 7 mới có bằng chứng từ kiểm thử tự động, vì đợt đo không chạm tới chúng: thời gian chọn ngân sách nằm lẫn trong thời gian bước, lớp bảo vệ bộ nhớ chưa kích hoạt, còn token truy cập không thuộc phép đo. Hai điểm còn để ngỏ là tính đúng đắn ở mức phân phối xác suất token và quyền của tệp token trên hệ điều hành dạng POSIX.
 \par}
 
 %=====================================================================
@@ -584,27 +595,35 @@ Yêu cầu 1, 2, 3, 4 và 8 có bằng chứng trực tiếp từ đợt đo. Y�
 \label{subsec:tn-khuyen-nghi}
 
 {\color{red}
-Bảng~\ref{tab:khuyen-nghi} tổng hợp chế độ cho TPOT thấp nhất theo GPU và mức tải, rút từ Mục~\ref{sec:tn-rq1} và Mục~\ref{sec:tn-rq2}. Khi biết trước GPU và mức tải, ngân sách cố định là lựa chọn tốt nhất ở các vùng tải mà giải mã suy đoán có lợi, còn giải mã thường là lựa chọn tốt nhất ở các vùng còn lại. Khi chưa biết trước mức tải, chế độ thích ứng là lựa chọn an toàn hơn: hệ số tăng tốc thấp nhất của nó trên 27 hàng là $0{,}86\times$, so với $0{,}57\times$ của ngân sách cố định, trong khi ở các vùng có lợi nó chỉ chậm hơn ngân sách cố định tối đa $7{,}2\%$. Các khuyến nghị này giới hạn trong cặp mô hình, workload và các mức tải đã đo.
+Vì ba workload cho cùng một kết luận ở mỗi GPU và mức tải, còn chất lượng trích xuất gần như không đổi giữa ba chế độ, chế độ phục vụ có thể được chọn theo tốc độ, chủ yếu dựa trên GPU và mức tải. Bảng~\ref{tab:khuyen-nghi} tóm tắt lựa chọn cho hai trường hợp: mức tải đã biết trước và mức tải thay đổi.
 \par}
 
 \begin{table}[htbp]
 \centering
-\caption[Chế độ có TPOT thấp nhất theo GPU và mức tải]{\textcolor{red}{Chế độ có TPOT thấp nhất theo GPU và mức tải}}
+\caption[Chế độ nên dùng theo GPU và mức tải]{\textcolor{red}{Chế độ nên dùng theo GPU và mức tải}}
 \label{tab:khuyen-nghi}
 \small
-\begin{tabularx}{\linewidth}{@{}>{\color{red}\raggedright\arraybackslash}p{13mm}>{\color{red}\raggedright\arraybackslash}X>{\color{red}\raggedright\arraybackslash}X>{\color{red}\raggedright\arraybackslash}X@{}}
+\begin{tabularx}{\linewidth}{@{}>{\color{red}\raggedright\arraybackslash}p{11mm}>{\color{red}\raggedright\arraybackslash}X>{\color{red}\raggedright\arraybackslash}X>{\color{red}\raggedright\arraybackslash}X>{\color{red}\raggedright\arraybackslash}X@{}}
 \toprule
-GPU & Mức 1 & Mức 8 & Mức 32 \\
+GPU & Mức 1 & Mức 8 & Mức 32 & Tải thay đổi \\
 \midrule
-T4 & Ngân sách cố định ($1{,}26$--$1{,}43\times$) & Giải mã thường; với W3, thích ứng ngang giải mã thường ($1{,}02\times$) & Thích ứng với W1, W3 ($1{,}07$--$1{,}18\times$); giải mã thường với W2 \\
-A10 & Ngân sách cố định ($1{,}47$--$1{,}75\times$) & Ngân sách cố định ($1{,}12$--$1{,}51\times$) & Giải mã thường \\
-A100 & Ngân sách cố định ($1{,}52$--$1{,}59\times$) & Ngân sách cố định ($1{,}49$--$1{,}65\times$) & Ngân sách cố định ($1{,}29$--$1{,}46\times$) \\
+T4 & Ngân sách cố định & Giải mã thường; thích ứng ngang với W3 & Thích ứng; giải mã thường với W2 & Thích ứng \\
+A10 & Ngân sách cố định & Ngân sách cố định & Giải mã thường & Thích ứng \\
+A100 & Ngân sách cố định & Ngân sách cố định & Ngân sách cố định & Ngân sách cố định \\
 \bottomrule
 \end{tabularx}
 
 \vspace{2pt}
-{\footnotesize Trong ngoặc là hệ số tăng tốc so với giải mã thường trên ba workload.}
+{\footnotesize\color{red} Ba cột đầu là chế độ có TPOT thấp nhất ở từng mức tải. Cột cuối là chế độ có TPOT chênh ít nhất so với chế độ nhanh nhất trong trường hợp xấu nhất của ba mức tải.}
 \end{table}
+
+{\color{red}
+Khi mức tải thay đổi hoặc chưa biết trước, mỗi chế độ cố định trên T4 và A10 đều có một vùng tải chậm hơn hẳn: giải mã thường bỏ lỡ lợi ích ở tải thấp, còn ngân sách cố định gây chậm ở tải cao. Trong trường hợp xấu nhất, TPOT của hai chế độ này cao hơn chế độ nhanh nhất ở cùng điều kiện từ $43\%$ đến $76\%$. Với chế độ thích ứng, mức chênh này không quá $8\%$ trên T4 và $16\%$ trên A10, nên đây là lựa chọn phù hợp cho hai GPU này. Trên A100, ngân sách cố định nhanh nhất ở cả ba mức tải nên không cần bộ điều khiển.
+\par}
+
+{\color{red}
+Với một GPU chưa đo, bước đầu tiên là hiệu chuẩn hồ sơ chi phí. Hồ sơ này là thông tin duy nhất chế độ thích ứng cần chuẩn bị trước, đồng thời cho biết ở batch lớn cần bao nhiêu token được chấp nhận thì ngân sách cố định mới có lợi. Các khuyến nghị trên chỉ áp dụng cho cặp mô hình, ba workload và ba mức tải đã đo. Trên T4 và A10, ranh giới hoà vốn của ngân sách cố định nằm giữa hai mức tải đã đo nên chưa được xác định chính xác.
+\par}
 
 \subsection{Các yếu tố đe doạ tính hợp lệ}
 \label{sec:de-doa}
