@@ -382,10 +382,6 @@ Dùng một giá trị thử để kiểm tra nơi lưu và nội dung hiển th
 \subsection{Kiến trúc tổng thể}
 \label{sec:kien-truc}
 
-
-\subsection{Kiến trúc tổng thể}
-\label{sec:kien-truc}
-
 Kiến trúc tổng thể của hệ thống FlexSDS gồm các thành phần
 quản lý vận hành trên máy người vận hành và các thành phần
 thực thi suy luận trên môi trường GPU. Mối quan hệ giữa
@@ -1026,6 +1022,143 @@ Khi vLLM trả kết quả xác thực, bộ lập lịch đối chiếu yêu c�
 \end{figure}
 
 \section{Thiết kế giao diện FlexSDS CLI}
+
+\subsection{Giao diện chính của hệ thống}
+
+Khi khởi động FlexSDS, chương trình hiển thị phiên bản phần mềm, bộ máy suy luận và trạng thái cấu hình môi trường thực thi. Người vận hành sử dụng các phím mũi tên để di chuyển giữa các chức năng và phím Enter để xác nhận lựa chọn. Từ giao diện chính, người vận hành có thể khởi chạy máy chủ suy luận, hiệu chuẩn GPU, tra cứu hồ sơ chi phí, xoá thông tin xác thực Modal và truy cập các dịch vụ đã triển khai. Giao diện chính của hệ thống được trình bày trong Hình~\ref{fig:flexsds-main-menu}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{assets/screenshots/flexsds-02-main-menu.png}
+    \caption{Giao diện chính của FlexSDS}
+    \label{fig:flexsds-main-menu}
+\end{figure}
+
+\subsection{Đo đạc và tra cứu hồ sơ chi phí GPU}
+
+Trước khi triển khai máy chủ suy luận, người vận hành có thể tra cứu các hồ sơ chi phí GPU hiện có trong hệ thống. Danh sách hồ sơ hiển thị nguồn dữ liệu, tên GPU, trạng thái hồ sơ, chế độ đo, tên tệp lưu trữ, mô hình đích và bộ nháp tương ứng. Các hồ sơ được tạo theo phương pháp đo cũ cần được đo lại trước khi sử dụng trong chế độ thích ứng. Giao diện tra cứu hồ sơ chi phí được trình bày trong Hình~\ref{fig:flexsds-gpu-profile}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{assets/screenshots/flexsds-04-profile.png}
+    \caption{Giao diện tra cứu hồ sơ chi phí GPU}
+    \label{fig:flexsds-gpu-profile}
+\end{figure}
+
+Khi cần hiệu chuẩn GPU, người vận hành lựa chọn loại GPU trên nền tảng Modal. Phiên bản hiện tại cung cấp ba lựa chọn gồm T4, A10 và A100. Giao diện hiển thị thông tin dung lượng bộ nhớ, mã kiến trúc tính toán và chi phí sử dụng GPU để người vận hành lựa chọn cấu hình phù hợp trước khi thực hiện phép đo. Giao diện lựa chọn GPU được trình bày trong Hình~\ref{fig:flexsds-profile-measure}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{assets/screenshots/flexsds-04-profile-measure.png}
+    \caption{Giao diện lựa chọn GPU để hiệu chuẩn}
+    \label{fig:flexsds-profile-measure}
+\end{figure}
+
+\subsection{Khởi chạy dịch vụ suy luận}
+
+Khi khởi chạy dịch vụ suy luận, người vận hành lựa chọn cấu hình mô hình mặc định hoặc sử dụng mô hình tùy chỉnh từ Hugging Face. Cấu hình mặc định của FlexSDS sử dụng mô hình đích Qwen2.5-7B được lượng tử hóa bằng AWQ kết hợp với bộ nháp EAGLE-3.1. Giao diện lựa chọn cấu hình mô hình được trình bày trong Hình~\ref{fig:flexsds-serve-config}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{assets/screenshots/flexsds-06-serve-config.png}
+    \caption{Giao diện lựa chọn cấu hình mô hình}
+    \label{fig:flexsds-serve-config}
+\end{figure}
+
+Sau khi lựa chọn mô hình, người vận hành lựa chọn nền tảng triển khai là Modal hoặc Google Colab. Đối với Modal, hệ thống cung cấp các lựa chọn GPU gồm T4, A10 và A100. Người vận hành tiếp tục thiết lập số lượng chuỗi xử lý đồng thời tối đa và độ dài ngữ cảnh tối đa, với các giá trị mặc định lần lượt là 32 chuỗi và 4096 token. Dựa trên cấu hình đã chọn, hệ thống ước tính dung lượng bộ nhớ cần thiết cho trọng số mô hình đích, bộ nháp, bộ nhớ đệm KV và phần bộ nhớ dự phòng trong quá trình thực thi.
+
+Với cấu hình sử dụng GPU A10, dung lượng bộ nhớ cần thiết được ước tính khoảng 15,8 GiB trên ngân sách bộ nhớ 21,5 GiB. Báo cáo kiểm tra khả năng tương thích và giao diện lựa chọn chế độ triển khai trên Modal được trình bày trong Hình~\ref{fig:flexsds-serve-compatibility}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{assets/screenshots/flexsds-06-serve-compatibility.png}
+    \caption{Báo cáo kiểm tra khả năng tương thích và lựa chọn chế độ triển khai}
+    \label{fig:flexsds-serve-compatibility}
+\end{figure}
+
+Người vận hành có thể lựa chọn triển khai tạm thời trong quá trình phát triển hoặc triển khai lâu dài trên Modal, đồng thời lựa chọn kích hoạt bộ máy HardwareAdaptive. Khi lựa chọn chế độ thích ứng, hệ thống liên kết hồ sơ chi phí phần cứng phù hợp với cấu hình đã chọn. Các tham số triển khai được lưu vào tệp \texttt{serving\_config.json} trước khi người vận hành xác nhận khởi chạy máy chủ. Kết quả cấu hình được trình bày trong Hình~\ref{fig:flexsds-serve-summary}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{assets/screenshots/flexsds-06-serve-summary.png}
+    \caption{Kết quả cấu hình dịch vụ suy luận}
+    \label{fig:flexsds-serve-summary}
+\end{figure}
+
+Sau khi người vận hành xác nhận triển khai, hệ thống khởi chạy máy chủ suy luận trên Modal và thực hiện yêu cầu kiểm tra khả năng suy luận. Khi quá trình kiểm tra thành công, giao diện hiển thị địa chỉ API, tên mô hình, GPU sử dụng, chế độ triển khai và đường dẫn tệp nhật ký. Kết quả khởi chạy máy chủ được trình bày trong Hình~\ref{fig:flexsds-serve-ready}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{assets/screenshots/flexsds-07-serve-ready.png}
+    \caption{Kết quả khởi chạy máy chủ suy luận trên Modal}
+    \label{fig:flexsds-serve-ready}
+\end{figure}
+
+Trong quá trình vận hành, người vận hành có thể theo dõi nhật ký hoạt động của máy chủ trực tiếp trên giao diện dòng lệnh. Nhật ký hiển thị trạng thái khởi tạo, các yêu cầu HTTP, mã trạng thái phản hồi, thông lượng xử lý đầu vào và sinh token, số lượng yêu cầu đang xử lý, số lượng yêu cầu đang chờ và mức sử dụng bộ nhớ đệm KV. Giao diện theo dõi nhật ký được trình bày trong Hình~\ref{fig:flexsds-serve-logs}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{assets/screenshots/flexsds-07-serve-logs.png}
+    \caption{Giao diện theo dõi nhật ký hoạt động của máy chủ}
+    \label{fig:flexsds-serve-logs}
+\end{figure}
+
+\subsection{Tương tác với mô hình}
+
+Để sử dụng và kiểm tra dịch vụ suy luận sau khi triển khai, người dùng có thể kết nối với máy chủ thông qua giao diện dòng lệnh của FlexSDS. Nội dung phản hồi được hiển thị dần trong quá trình mô hình sinh token. Sau mỗi lượt tương tác, giao diện hiển thị số token đầu vào, số token đầu ra, thời gian sinh token đầu tiên, thời gian xử lý, tốc độ sinh token và TPOT. Người dùng có thể tiếp tục nhập câu hỏi, xoá ngữ cảnh hội thoại hoặc kết thúc phiên tương tác. Giao diện tương tác với mô hình được trình bày trong Hình~\ref{fig:flexsds-chat}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{assets/screenshots/flexsds-08-chat.png}
+    \caption{Giao diện tương tác với mô hình}
+    \label{fig:flexsds-chat}
+\end{figure}
+
+\subsection{Giám sát quá trình giải mã suy đoán}
+
+FlexSDS cung cấp giao diện giám sát quá trình giải mã suy đoán thông qua dữ liệu truy vết được lưu dưới định dạng JSONL. Giao diện hiển thị mã định danh yêu cầu, số bước giải mã, ngân sách nháp trung bình, độ dài chấp nhận trung bình, giá trị $\alpha$ và chế độ suy luận. Chương trình đọc dữ liệu từ tệp truy vết theo chu kỳ cập nhật do người vận hành thiết lập.
+
+Trong phiên triển khai minh họa trên Modal, tệp truy vết được tải thủ công từ máy chủ về máy người vận hành. Do chưa có cơ chế đồng bộ liên tục trong phiên minh họa này, giao diện hiển thị dữ liệu của các yêu cầu đã được ghi nhận tại thời điểm tải tệp. Kết quả hiển thị được trình bày trong Hình~\ref{fig:flexsds-monitor}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{assets/screenshots/flexsds-09-monitor.png}
+    \caption{Giao diện giám sát quá trình giải mã suy đoán}
+    \label{fig:flexsds-monitor}
+\end{figure}
+
+Trong hình minh họa, ngân sách nháp trung bình được hiển thị bằng 0, trong khi một số yêu cầu có độ dài chấp nhận lớn hơn 0. Nguyên nhân của sự khác biệt này chưa được xác định. Do đó, kết quả trên chỉ minh họa khả năng đọc và hiển thị dữ liệu truy vết, chưa được sử dụng để đánh giá hoạt động điều chỉnh ngân sách nháp của bộ điều khiển.
+
+\subsection{Quản lý dịch vụ suy luận đã triển khai}
+
+FlexSDS cho phép người vận hành tra cứu danh sách các dịch vụ suy luận đã triển khai trong môi trường Modal hiện tại. Danh sách hiển thị tên ứng dụng, tên hàm phục vụ suy luận và mã định danh ứng dụng. Người vận hành có thể lựa chọn dịch vụ cần truy cập hoặc cập nhật danh sách. Giao diện danh sách dịch vụ được trình bày trong Hình~\ref{fig:flexsds-running-endpoint}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{assets/screenshots/flexsds-10-running-endpoint.png}
+    \caption{Danh sách dịch vụ suy luận đã triển khai trên Modal}
+    \label{fig:flexsds-running-endpoint}
+\end{figure}
+
+Khi lựa chọn một dịch vụ, hệ thống hiển thị thông tin chi tiết gồm tên ứng dụng, mã định danh, trạng thái triển khai, địa chỉ truy cập, cấu hình GPU, thời gian thực thi tối đa của yêu cầu, thời điểm triển khai và trạng thái xác thực. Người vận hành có thể lựa chọn dừng ứng dụng hoặc quay lại danh sách dịch vụ. Thao tác dừng ứng dụng có phạm vi toàn bộ ứng dụng trên Modal, bao gồm các điểm truy cập khác thuộc ứng dụng đó. Giao diện thông tin chi tiết được trình bày trong Hình~\ref{fig:flexsds-endpoint-details}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{assets/screenshots/flexsds-10-endpoint-details.png}
+    \caption{Giao diện thông tin chi tiết của dịch vụ suy luận}
+    \label{fig:flexsds-endpoint-details}
+\end{figure}
+
+\subsection{Xoá thông tin xác thực Modal}
+
+FlexSDS cung cấp chức năng xoá thông tin xác thực Modal được lưu trên máy người vận hành. Sau khi thực hiện, hệ thống hiển thị thông báo xoá thành công và yêu cầu đăng nhập lại khi cần sử dụng các chức năng liên quan đến Modal. Thao tác này chỉ xoá thông tin xác thực cục bộ, không đồng nghĩa với việc thu hồi khoá xác thực trên Modal hoặc dừng các ứng dụng đã triển khai. Kết quả thực hiện được trình bày trong Hình~\ref{fig:flexsds-clear-token}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{assets/screenshots/flexsds-12-clear.png}
+    \caption{Kết quả xoá thông tin xác thực Modal}
+    \label{fig:flexsds-clear-token}
+\end{figure}
 
 %=====================================================================
 \section{Kết chương}
