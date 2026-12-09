@@ -224,20 +224,24 @@ Cả 12\,960 yêu cầu đo của 81 ô đều hoàn tất và có đủ số li
 \section{Hồ sơ chi phí của ba GPU}
 \label{subsec:kq-ho-so}
 
+{\color{red}
+Hồ sơ chi phí là đầu vào chính của bộ điều khiển, đồng thời cho biết chi phí xác thực token nháp thay đổi thế nào theo GPU và tải.
+\par}
+
 Bảng~\ref{tab:ho-so} trình bày một phần hồ sơ chi phí đóng gói sẵn trong công cụ cho ba GPU: thời gian của một bước phục vụ ở làn thích ứng theo ngân sách nháp và kích thước batch.
 
 \input{chapters/gen-ho-so}
 
 {\color{red}
-Ở kích thước batch 1, chi phí trong hồ sơ khi tăng ngân sách từ 1 lên 4 tăng khoảng 15--18\% trên ba GPU. Với batch 32, chi phí bước nháp 3 token trên T4 và A10 lần lượt bằng khoảng 2,5 và 2,4 lần bước có ngân sách 0. Trên A100, chênh lệch khoảng 8\%. Một số giá trị trong các phép so sánh là giá trị ước lượng, trong đó có chi phí tại ngân sách 0 của A100 với batch 32. Hồ sơ được dùng làm mốc ban đầu. Cơ chế hiệu chỉnh cập nhật chi phí dùng để ra quyết định khi có đủ phản hồi trong lúc phục vụ.
+Ở batch 1, tăng ngân sách từ 1 lên 4 chỉ làm chi phí một bước tăng khoảng 15--18\% trên cả ba GPU. Ở batch 32, khác biệt giữa các GPU trở nên rõ: bước có ngân sách 3 tốn khoảng 2,5 lần bước có ngân sách 0 trên T4 và 2,4 lần trên A10, nhưng chỉ nhiều hơn khoảng 8\% trên A100. Chi phí ở ngân sách 0 của A100 với batch 32 là giá trị điền theo quy tắc của hồ sơ, nên mức 8\% chỉ là ước lượng.
 \par}
 
 {\color{red}
-Khác biệt giữa các GPU có thể giải thích bằng tỉ lệ giữa thời gian một bước và thời gian đọc trọng số. Ở mức đồng thời 1, TPOT của giải mã thường, xấp xỉ thời gian một bước sinh một token, là $26{,}5$--$29{,}5$~ms trên T4, $16{,}3$--$16{,}4$~ms trên A10 và $11{,}8$--$23{,}7$~ms trên A100. So với thời gian đọc trọng số ở Bảng~\ref{tab:gpu-thong-so}, bước trên T4 và A10 chỉ dài gấp khoảng $1{,}5$--$1{,}8$ lần, còn bước trên A100 dài gấp khoảng $4$--$9$ lần. Như vậy, trên T4 và A10, phần lớn thời gian một bước dành cho việc đọc trọng số và tính toán của mô hình. Khi batch lớn và mỗi yêu cầu xác thực thêm ba token nháp, số token cần tính trong một bước tăng gấp bốn, nên bước chuyển sang vùng giới hạn tính toán và chi phí tăng mạnh. Trên A100, phần thời gian không phụ thuộc vào số token, như phát lệnh kernel khi tắt CUDA graph và các thao tác lập lịch, chiếm phần lớn bước, nên thêm token xác thực chỉ làm bước dài thêm khoảng 8\% ở batch 32. Đây là giải thích định tính, vì đợt đo không tách thời gian của từng thành phần trong một bước.
+Khác biệt này có thể giải thích bằng cấu thành thời gian của một bước. Ở batch 1 với ngân sách 1, một bước trên T4 và A10 chỉ dài gấp khoảng 2 lần thời gian tối thiểu để đọc toàn bộ trọng số của mô hình đích, nên phần lớn thời gian bước dành cho đọc trọng số và tính toán. Khi batch lên 32 và mỗi yêu cầu xác thực thêm 3 token nháp, số token cần tính trong một bước tăng gấp bốn. Năng lực tính toán của T4 và A10 thấp hơn A100 từ 2,5 đến gần 5 lần, nên phần tính toán thêm này chiếm phần lớn thời gian bước và chi phí tăng mạnh. Trên A100, một bước ở batch 1 dài gần 8 lần thời gian đọc trọng số. Phần lớn thời gian này thuộc về các thao tác không phụ thuộc số token, như phát lệnh kernel khi không dùng CUDA graph và lập lịch, nên thêm token xác thực chỉ làm bước dài thêm ít. Đây là giải thích định tính, vì đợt đo không tách thời gian của từng thành phần trong một bước.
 \par}
 
 {\color{red}
-Hồ sơ cũng cho phép dự đoán khi nào ngân sách cố định có lợi. Theo công thức~\eqref{eq:speedup}, giải mã suy đoán nhanh hơn giải mã thường khi số token đầu ra mỗi vòng lớn hơn tỉ số giữa thời gian một vòng suy đoán và thời gian một bước giải mã thường. Với tỉ lệ chấp nhận đo được, số token đầu ra mỗi vòng của làn cố định khoảng $2{,}1$ với W1 và $1{,}8$ với W2, W3. Ở batch 32, tỉ số chi phí giữa ngân sách 3 và ngân sách 0 trên T4 và A10 vượt cả hai giá trị này, còn trên A100 chỉ khoảng $1{,}08$. Do đó, có thể dự đoán ngân sách cố định sẽ chậm hơn giải mã thường ở tải cao trên T4 và A10, nhưng vẫn có lợi trên A100. Mục~\ref{sec:tn-rq1} kiểm chứng dự đoán này bằng số liệu đo.
+Hồ sơ cũng cho phép dự đoán khi nào ngân sách cố định có lợi. Mỗi vòng suy đoán sinh ra các token nháp được chấp nhận cộng thêm một token của mô hình đích, nên vòng suy đoán chỉ nhanh hơn giải mã thường khi số token sinh ra lớn hơn tỉ số giữa chi phí một vòng và chi phí một bước thường. Ở batch 1, chi phí tăng thêm khi xác thực token nháp nhỏ, nên chỉ cần rất ít token nháp được chấp nhận. Lấy bước có ngân sách 0 làm xấp xỉ cho bước thường, ở batch 32 ngân sách 3 cần trung bình khoảng 1,4--1,5 trong 3 token nháp được chấp nhận mỗi vòng trên T4 và A10, nhưng chỉ khoảng 0,1 trên A100. Do đó, có thể dự đoán ngân sách cố định có lợi ở tải thấp trên cả ba GPU, dễ mất lợi thế ở tải cao trên T4 và A10, và vẫn có lợi ở tải cao trên A100.
 \par}
 
 %=====================================================================
@@ -264,11 +268,15 @@ Bảng~\ref{tab:a100} trình bày kết quả trên NVIDIA A100-SXM4-80GB, GPU m
 \input{chapters/gen-a100}
 
 {\color{red}
-Hình~\ref{fig:tang-toc} cho thấy xu hướng chung trên cả ba GPU: hệ số tăng tốc của ngân sách cố định cao nhất ở mức đồng thời 1 và giảm khi tải tăng, nhưng tốc độ giảm khác nhau rõ rệt giữa các GPU. Trong 27 hàng, làn cố định có TPOT thấp hơn giải mã thường ở 18 hàng và cao hơn ở 9 hàng.
+Ngân sách cố định có lợi rõ ở tải thấp và mất dần lợi thế khi tải tăng, nhưng mức suy giảm khác nhau nhiều giữa các GPU. Trong 27 hàng, làn cố định nhanh hơn giải mã thường ở 18 hàng và chậm hơn ở 9 hàng; cả 9 hàng chậm hơn đều thuộc T4 và A10.
 \par}
 
 {\color{red}
-Ở mức đồng thời 1, ngân sách cố định có lợi trên cả ba GPU, với hệ số $1{,}26$--$1{,}43\times$ trên T4, $1{,}47$--$1{,}75\times$ trên A10 và $1{,}52$--$1{,}59\times$ trên A100. Ở mức 8, lợi ích vẫn còn trên A10 với $1{,}12$--$1{,}51\times$ và trên A100 với $1{,}49$--$1{,}65\times$, nhưng trên T4 cả ba workload đều chậm hơn giải mã thường, với hệ số $0{,}91$--$0{,}94\times$. Ở mức 32, T4 tiếp tục chậm hơn với hệ số thấp nhất $0{,}70\times$ ở W3, A10 chuyển sang chậm hơn với $0{,}57$--$0{,}75\times$, còn A100 vẫn đạt $1{,}29$--$1{,}46\times$. Trên A100, cả hai làn suy đoán có TPOT thấp hơn giải mã thường ở cả chín hàng đo.
+Ở mức 1, ngân sách cố định nhanh hơn giải mã thường trên cả ba GPU, với hệ số từ $1{,}26\times$ đến $1{,}75\times$. Trên T4, lợi ích mất ngay từ mức 8, khi cả ba workload đều chậm hơn giải mã thường. Trên A10, ngân sách cố định còn có lợi ở mức 8 nhưng chậm hơn ở mức 32, thấp nhất $0{,}57\times$ với W1. Trên A100, ngân sách cố định nhanh hơn giải mã thường ở cả chín hàng, kể cả ở mức 32.
+\par}
+
+{\color{red}
+Ở tải cao, khác biệt giữa các GPU lớn hơn nhiều so với khác biệt giữa các workload. Ở mức 32, hệ số của W1 là $0{,}57\times$ trên A10 nhưng $1{,}46\times$ trên A100, trong khi trên cùng một GPU, hệ số của ba workload chỉ chênh nhau khoảng $0{,}2$.
 \par}
 
 \subsection{Điểm hoà vốn và nguyên nhân}
