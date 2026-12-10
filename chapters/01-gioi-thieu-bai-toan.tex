@@ -2,14 +2,27 @@
 \label{chap:tong-quan-bai-toan}
 
 \section{Giới thiệu bài toán}
+\label{sec:k-gioi-thieu}
 
-{\color {black}
-Khi một ứng dụng dùng LLM để trả lời câu hỏi hoặc xử lý tài liệu, thời gian sinh câu trả lời ảnh hưởng trực tiếp đến thời gian chờ của người dùng. Số yêu cầu gửi đến máy chủ thay đổi theo từng thời điểm. Trên cùng một GPU, một cấu hình có thể rút ngắn thời gian sinh câu trả lời khi máy chủ xử lý ít yêu cầu. Khi nhiều yêu cầu cần được xử lý cùng lúc, cấu hình đó có thể làm tăng thời gian sinh.
-\par}
+\subsection{Bối cảnh và nhu cầu thực tế}
+\label{subsec:k-boi-canh}
 
-Một cách rút ngắn thời gian sinh là dùng bộ nháp đoán trước một số token rồi để mô hình đích kiểm tra trong cùng một lượt. Khi nhiều token nháp được chấp nhận, mô hình có thể tạo ra nhiều token đầu ra sau lượt đó. Nếu chuỗi nháp bị bác bỏ ngay từ token đầu tiên, phần còn lại của chuỗi không được dùng, trong khi hệ thống vẫn mất thời gian tạo và kiểm tra chuỗi nháp. Do chi phí xử lý phụ thuộc vào GPU và số yêu cầu đang được xử lý, cùng một số token nháp có thể giúp sinh nhanh hơn ở điều kiện này và làm chậm ở điều kiện khác~\cite{leviathan2023speculative,liu2025turbospec}.
+Khi người dùng gửi câu hỏi đến một ứng dụng dùng mô hình ngôn ngữ lớn, máy chủ sử dụng bộ xử lý đồ hoạ (GPU) để chạy mô hình và sinh câu trả lời. Mô hình tạo văn bản theo từng đơn vị nhỏ gọi là token. Mỗi token mới được sinh dựa trên câu hỏi và các token đã có, nên câu trả lời càng dài thì mô hình càng phải chạy nhiều lượt nối tiếp. Người dùng vì thế phải chờ lâu hơn để nhận được toàn bộ câu trả lời.
 
-Từ đó, đồ án đặt ra bài toán chọn số token nháp cho nhóm yêu cầu đang được xử lý cùng nhau ở mỗi bước giải mã. Hệ thống dựa vào thời gian đã đo trên GPU và kết quả kiểm tra nháp ở các bước trước để điều chỉnh số token nháp khi tải hoặc nội dung đang sinh thay đổi. Mục tiêu là tận dụng các lượt suy đoán giúp sinh nhanh hơn và hạn chế phần công việc phát sinh khi suy đoán ít có lợi.
+Để rút ngắn thời gian chờ, máy chủ có thể dùng thêm một bộ phận gọi là bộ nháp để dự đoán trước các token tiếp theo. Mô hình chịu trách nhiệm sinh câu trả lời, gọi là mô hình đích, sẽ kiểm tra cả chuỗi token được đề xuất trong cùng một lượt. Nếu các token nháp liên tiếp được chấp nhận, câu trả lời có thể dài thêm nhiều token chỉ sau lượt kiểm tra đó. Khi một token bị bác bỏ, mô hình đích sinh token thay thế và phần nháp phía sau bị loại. Cách sinh văn bản này được gọi là giải mã suy đoán~\cite{leviathan2023speculative}.
+
+Khi triển khai giải mã suy đoán, người vận hành cần chọn số token tối đa mà bộ nháp được phép đề xuất trong mỗi lượt. Giới hạn này được gọi là ngân sách nháp. Nếu bộ nháp thường dự đoán đúng, một ngân sách lớn hơn có thể giúp mô hình đích sinh được nhiều token hơn sau mỗi lượt kiểm tra. Nếu bộ nháp thường đoán sai ngay ở đầu chuỗi, việc đề xuất một chuỗi dài hơn chỉ khiến máy chủ tốn thêm thời gian cho phần nháp cuối cùng bị loại. Vì nội dung đang sinh thay đổi trong quá trình trả lời, một ngân sách phù hợp ở đoạn này có thể kém hiệu quả ở đoạn sau.
+
+Việc chọn ngân sách còn phụ thuộc vào số yêu cầu mà máy chủ đang xử lý. Để phục vụ nhiều người dùng, máy chủ có thể gom các yêu cầu vào một nhóm và xử lý chúng trong cùng một lượt trên GPU. Nhóm này được gọi là batch. Khi batch có nhiều yêu cầu, cùng một mức ngân sách có thể khiến GPU phải sinh và kiểm tra nhiều token nháp hơn trong mỗi lượt. Thời gian cần cho phần việc đó còn phụ thuộc vào loại GPU đang dùng. Vì vậy, một ngân sách đặt trước có thể giúp sinh nhanh hơn khi máy chủ ít yêu cầu nhưng lại làm chậm quá trình sinh khi số yêu cầu tăng hoặc khi chuyển sang GPU khác~\cite{liu2025turbospec}.
+
+\subsection{Phát biểu bài toán}
+\label{subsec:k-bai-toan}
+
+Đồ án xét một máy chủ sử dụng một GPU để chạy mô hình đích và bộ nháp. Trong lúc máy chủ phục vụ, yêu cầu mới có thể đến trong khi các yêu cầu trước lần lượt hoàn tất. Số yêu cầu trong batch vì thế thay đổi qua từng bước. Ngay cả khi số yêu cầu giữ nguyên, bộ nháp vẫn có thể dự đoán tốt đối với yêu cầu này nhưng thường đoán sai đối với yêu cầu khác. Bài toán đặt ra là ở mỗi bước giải mã, hệ thống nên cho phép bộ nháp đề xuất tối đa bao nhiêu token cho mỗi yêu cầu trong batch.
+
+Để lựa chọn, hệ thống cần ước lượng cả thời gian xử lý lẫn số token đầu ra có thể sinh được. Thời gian xử lý được ước lượng từ các phép đo trên GPU đang dùng, theo số yêu cầu và mức ngân sách đang xét. Số token đầu ra được ước lượng từ kết quả kiểm tra ở những lượt trước của từng yêu cầu, khi hệ thống đã biết phần nháp nào được mô hình đích chấp nhận. Thành phần dùng hai thông tin này để chọn ngân sách chung cho batch được gọi là bộ điều khiển ngân sách nháp. Khi việc đề xuất thêm token dự kiến giúp sinh câu trả lời nhanh hơn, bộ điều khiển có thể tăng ngân sách. Khi phần nháp ít được chấp nhận hoặc mất nhiều thời gian xử lý, bộ điều khiển có thể giảm ngân sách hoặc tạm dừng sinh nháp. Trong cả hai trường hợp, mô hình đích vẫn quyết định các token được đưa vào câu trả lời.
+
+Mục tiêu của đồ án là duy trì lợi ích tăng tốc của giải mã suy đoán khi tải thấp và hạn chế mức suy giảm tốc độ khi tải tăng. Để đánh giá mục tiêu này, nhóm so sánh cách điều chỉnh ngân sách trong lúc phục vụ với hai cách còn lại là giữ nguyên ngân sách đã đặt trước và để mô hình đích tự sinh toàn bộ câu trả lời. Trên cùng GPU và cùng tập yêu cầu, nhóm đo thời gian sinh mỗi token của từng yêu cầu và tổng số token mà máy chủ sinh được mỗi giây.
 
 \section{Các phương pháp giải quyết bài toán}
 
