@@ -25,9 +25,9 @@ Qua quá trình thực hiện, nhóm vận dụng các kỹ thuật phục vụ 
 \section*{Hạn chế}
 
 {\color{red}
-Làn thích ứng có TPOT cao hơn ngân sách cố định ở mức đồng thời 1 và ở cả chín hàng trên A100. So với giải mã thường, làn thích ứng vẫn có TPOT cao hơn ở 6 trong 27 hàng. Khi ngân sách giảm về 0, máy chủ còn duy trì đầu nháp để đồng bộ KV cache. Hồ sơ chi phí hiện biểu diễn ngân sách nháp và kích thước batch. Một phần giá trị được ước lượng từ các ô có dữ liệu hoặc từ phép đo chi phí thành phần.
+Làn thích ứng có TPOT cao hơn ngân sách cố định ở mức đồng thời 1 và ở cả chín hàng trên A100. So với giải mã thường, làn thích ứng vẫn có TPOT cao hơn ở 6 trong 27 hàng. Khi ngân sách giảm về 0, máy chủ còn duy trì bộ nháp để đồng bộ KV cache. Hồ sơ chi phí hiện biểu diễn ngân sách nháp và kích thước batch. Một phần giá trị được ước lượng từ các ô có dữ liệu hoặc từ phép đo chi phí thành phần.
 
-Đợt đo chỉ khảo sát một cặp mô hình đích và đầu nháp trên ba GPU. Hồ sơ L40S hiện là hồ sơ khởi tạo. Các workload có số mẫu nhỏ và được gửi lặp, còn lớp bảo vệ bộ nhớ chưa được đánh giá dưới tải gây áp lực bộ nhớ. Phép kiểm tra đầu ra giới hạn ở so sánh văn bản trong cấu hình giải mã tham lam. Phép đo thời gian khởi động được tính từ khi tiến trình API bắt đầu ghi nhật ký trong container đã được cấp GPU.
+Đợt đo chỉ khảo sát một cặp mô hình đích và bộ nháp trên ba GPU. Hồ sơ L40S hiện là hồ sơ khởi tạo. Các workload có số mẫu nhỏ và được gửi lặp, còn lớp bảo vệ bộ nhớ chưa được đánh giá dưới tải gây áp lực bộ nhớ. Phép kiểm tra đầu ra giới hạn ở so sánh văn bản trong cấu hình giải mã tham lam. Phép đo thời gian khởi động được tính từ khi tiến trình API bắt đầu ghi nhật ký trong container đã được cấp GPU.
 \par}
 
 \section*{Hướng phát triển}
@@ -35,7 +35,7 @@ Làn thích ứng có TPOT cao hơn ngân sách cố định ở mức đồng t
 {\color{red}
 FlexSDS đã có hồ sơ chi phí theo bước phục vụ và cơ chế hiệu chỉnh trực tuyến. Khi hiệu chuẩn GPU mới, công cụ hiện đo chi phí thành phần để dựng hồ sơ khởi tạo. Hướng tiếp theo là đo thời gian của cả bước phục vụ ngay trong quá trình hiệu chuẩn, gồm sinh nháp, xác thực, lấy mẫu và lập lịch. Có thể khảo sát thêm ảnh hưởng của độ dài ngữ cảnh và kiểm tra liệu số đo bổ sung có cải thiện lựa chọn ngân sách ở batch nhỏ hay không. Hiệu quả cần được đối chiếu với cách hiệu chuẩn hiện tại qua TPOT và thông lượng trên cùng cấu hình.
 
-Trên A10 với 32 yêu cầu đồng thời, giải mã thường vẫn đạt TPOT thấp hơn và thông lượng cao hơn chế độ thích ứng. Có thể thử định tuyến yêu cầu mới sang một máy chủ giải mã thường khi tải cao, trong khi máy chủ có đầu nháp tiếp tục xử lý các yêu cầu đã nhận. Phép thử cần xem xét cả hiệu năng sinh token, thời gian chờ và chi phí duy trì hai máy chủ.
+Trên A10 với 32 yêu cầu đồng thời, giải mã thường vẫn đạt TPOT thấp hơn và thông lượng cao hơn chế độ thích ứng. Có thể thử định tuyến yêu cầu mới sang một máy chủ giải mã thường khi tải cao, trong khi máy chủ có bộ nháp tiếp tục xử lý các yêu cầu đã nhận. Phép thử cần xem xét cả hiệu năng sinh token, thời gian chờ và chi phí duy trì hai máy chủ.
 
 FlexSDS đã hỗ trợ nhập hồ sơ chi phí từ tệp. Một hướng phát triển là xây dựng kho hồ sơ dùng chung để giảm việc đo lặp trên các cấu hình tương thích. Hồ sơ cần lưu nguồn gốc phép đo, biến thể GPU, cặp mô hình và phiên bản môi trường thực thi. Người dùng có thể chủ động chia sẻ hồ sơ. FlexSDS cần kiểm tra chất lượng phép đo và tính tương thích trước khi áp dụng một hồ sơ tải về. Các cấu hình chưa có hồ sơ phù hợp tiếp tục dùng quy trình hiệu chuẩn tại chỗ.
 
