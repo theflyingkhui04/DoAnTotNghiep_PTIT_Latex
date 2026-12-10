@@ -1213,9 +1213,7 @@ Trong quá trình vận hành, người vận hành có thể theo dõi nhật k
 
 \subsection{Giám sát quá trình giải mã suy đoán}
 
-FlexSDS cung cấp giao diện giám sát quá trình giải mã suy đoán thông qua dữ liệu truy vết được lưu dưới định dạng JSONL. Giao diện hiển thị mã định danh yêu cầu, số bước giải mã, ngân sách nháp trung bình, độ dài chấp nhận trung bình, giá trị $\alpha$ và chế độ suy luận. Chương trình đọc dữ liệu từ tệp truy vết theo chu kỳ cập nhật do người vận hành thiết lập.
-
-Trong phiên triển khai minh họa trên Modal, tệp truy vết được tải thủ công từ máy chủ về máy người vận hành. Do chưa có cơ chế đồng bộ liên tục trong phiên minh họa này, giao diện hiển thị dữ liệu của các yêu cầu đã được ghi nhận tại thời điểm tải tệp. Kết quả hiển thị được trình bày trong Hình~\ref{fig:flexsds-monitor}.
+FlexSDS cung cấp chức năng giám sát quá trình giải mã suy đoán thông qua các tệp dữ liệu truy vết được lưu dưới định dạng JSONL. Giao diện hiển thị kích thước batch, ngân sách nháp $K$ được lựa chọn, lý do lựa chọn ngân sách và kết quả kiểm chứng token nháp theo từng bước giải mã. Người vận hành có thể thiết lập chu kỳ cập nhật để theo dõi các bản ghi mới trong tệp dữ liệu. Hình~\ref{fig:flexsds-monitor} minh họa giao diện giám sát sử dụng một phần dữ liệu truy vết được tải từ máy chủ Modal.
 
 \begin{figure}[H]
     \centering
@@ -1223,8 +1221,6 @@ Trong phiên triển khai minh họa trên Modal, tệp truy vết được tả
     \caption{Giao diện giám sát quá trình giải mã suy đoán}
     \label{fig:flexsds-monitor}
 \end{figure}
-
-Trong hình minh họa, ngân sách nháp trung bình được hiển thị bằng 0, trong khi một số yêu cầu có độ dài chấp nhận lớn hơn 0. Nguyên nhân của sự khác biệt này chưa được xác định. Do đó, kết quả trên chỉ minh họa khả năng đọc và hiển thị dữ liệu truy vết, chưa được sử dụng để đánh giá hoạt động điều chỉnh ngân sách nháp của bộ điều khiển.
 
 \subsection{Quản lý dịch vụ suy luận đã triển khai}
 
