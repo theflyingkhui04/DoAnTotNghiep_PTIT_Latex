@@ -7,7 +7,7 @@
 \subsection{Bối cảnh và nhu cầu thực tế}
 \label{subsec:k-boi-canh}
 
-Khi người dùng gửi câu hỏi đến một ứng dụng dùng mô hình ngôn ngữ lớn, máy chủ sử dụng bộ xử lý đồ hoạ (GPU) để chạy mô hình và sinh câu trả lời. Mô hình tạo văn bản theo từng đơn vị nhỏ gọi là token. Mỗi token mới được sinh dựa trên câu hỏi và các token đã có, nên câu trả lời càng dài thì mô hình càng phải chạy nhiều lượt nối tiếp. Người dùng vì thế phải chờ lâu hơn để nhận được toàn bộ câu trả lời.
+Khi người dùng gửi câu hỏi đến một ứng dụng dùng mô hình ngôn ngữ lớn, máy chủ sử dụng GPU để chạy mô hình và sinh câu trả lời. Mô hình tạo văn bản theo từng đơn vị nhỏ gọi là token. Mỗi token mới được sinh dựa trên câu hỏi và các token đã có, nên câu trả lời càng dài thì mô hình càng phải chạy nhiều lượt nối tiếp. Người dùng vì thế phải chờ lâu hơn để nhận được toàn bộ câu trả lời.
 
 Để rút ngắn thời gian chờ, máy chủ có thể dùng thêm một bộ phận gọi là bộ nháp để dự đoán trước các token tiếp theo. Mô hình chịu trách nhiệm sinh câu trả lời, gọi là mô hình đích, sẽ kiểm tra cả chuỗi token được đề xuất trong cùng một lượt. Nếu các token nháp liên tiếp được chấp nhận, câu trả lời có thể dài thêm nhiều token chỉ sau lượt kiểm tra đó. Khi một token bị bác bỏ, mô hình đích sinh token thay thế và phần nháp phía sau bị loại. Cách sinh văn bản này được gọi là giải mã suy đoán~\cite{leviathan2023speculative}.
 
