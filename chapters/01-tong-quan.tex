@@ -535,7 +535,7 @@ Ví dụ, với $K=3$ và $\alpha_{\mathrm{cond}}=0{,}8$, tỉ lệ chấp nhậ
 
 Khi $K>1$ và $0<\alpha_{\mathrm{cond}}<1$, tỉ lệ này nhỏ hơn $\alpha_{\mathrm{cond}}$ vì các token đứng sau vị trí bị bác bỏ đầu tiên không được chấp nhận.
 
-Trong FlexSDS, $\hat{\alpha}_t$ là giá trị ước lượng xác suất chấp nhận có điều kiện của một yêu cầu tại bước lập lịch $t$. Theo cơ chế xác thực tuần tự, bộ điều khiển ước lượng xác suất chấp nhận dựa trên các vị trí được chấp nhận và vị trí bị bác bỏ đầu tiên nếu có, thay vì tính trên toàn bộ chuỗi nháp.
+Hệ thống ước lượng xác suất chấp nhận có điều kiện cho từng yêu cầu tại bước lập lịch $t$ và ký hiệu giá trị này là $\hat{\alpha}_t$. Theo cơ chế xác thực tuần tự, bộ điều khiển ước lượng xác suất chấp nhận dựa trên các vị trí được chấp nhận và vị trí bị bác bỏ đầu tiên nếu có, thay vì tính trên toàn bộ chuỗi nháp.
 
 \subsection{Hệ số tăng tốc thực nghiệm}
 
@@ -586,4 +586,4 @@ Hiệu quả của giải mã suy đoán phụ thuộc vào số token nháp đ�
 %=====================================================================
 \section{Kết chương}
 
-Giải mã suy đoán có thể tăng tốc pha decode bằng cách giảm số lượt thực thi mô hình đích mà vẫn bảo toàn phân phối xác suất đầu ra về mặt lý thuyết. Hiệu quả thực tế phụ thuộc vào khả năng chấp nhận token, chi phí sinh nháp, chi phí xác thực và tải hệ thống. Những yếu tố này là cơ sở để phát biểu bài toán lựa chọn ngân sách nháp và thiết kế bộ điều khiển thích ứng theo phần cứng của FlexSDS tại Chương~\ref{chap:thiet-ke}.
+Giải mã suy đoán có thể tăng tốc pha decode bằng cách giảm số lượt thực thi mô hình đích mà vẫn bảo toàn phân phối xác suất đầu ra về mặt lý thuyết. Hiệu quả thực tế phụ thuộc vào khả năng chấp nhận token, chi phí sinh nháp, chi phí xác thực và tải hệ thống. Những yếu tố này là cơ sở để phát biểu bài toán lựa chọn ngân sách nháp và thiết kế bộ điều khiển thích ứng theo phần cứng của hệ thống tại Chương~\ref{chap:thiet-ke}.

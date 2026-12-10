@@ -2,7 +2,7 @@
 \label{chap:thiet-ke}
 
 {\color{black}
-Chương này gồm hai phần: đầu tiên phân tích yêu cầu của hệ thống FlexSDS, từ đối tượng sử dụng đến các chức năng cần có để vận hành máy chủ. Tiếp theo là phần thiết kế trình bày kiến trúc, các luồng vận hành, hồ sơ chi phí và cách tích hợp bộ điều khiển với vLLM.
+Chương này phân tích yêu cầu của hệ thống, từ đối tượng sử dụng đến các chức năng cần có để vận hành máy chủ. Phần thiết kế trình bày kiến trúc, các luồng vận hành, hồ sơ chi phí và cách tích hợp bộ điều khiển với vLLM. Phần cuối chương mô tả giao diện dòng lệnh dành cho người vận hành.
 \par}
 
 %=====================================================================
@@ -12,7 +12,9 @@ Chương này gồm hai phần: đầu tiên phân tích yêu cầu của hệ t
 \subsection{Bối cảnh sử dụng}
 
 {\color{black}
-Hệ thống FlexSDS phục vụ các tổ chức và cá nhân triển khai mô hình ngôn ngữ trên GPU của Modal hoặc Colab. Sau khi máy chủ sẵn sàng, các ứng dụng có thể gọi mô hình qua API tương thích OpenAI. Trong lúc phục vụ, hệ thống tự động chọn số token nháp phù hợp với GPU và số yêu cầu đang xử lý để cải thiện tốc độ sinh token.
+Nhóm đặt tên đề tài là “\TenDeTai{}”. Trong tên FlexSDS, ba chữ cái SDS là viết tắt của \textit{Speculative Decoding Serving}, nghĩa là phục vụ mô hình bằng giải mã suy đoán. Phần \textit{Flex} được rút gọn từ \textit{Flexible}, thể hiện khả năng điều chỉnh ngân sách nháp theo loại GPU và số yêu cầu đang được xử lý cùng lúc.
+
+Các tổ chức và cá nhân sử dụng công cụ dòng lệnh FlexSDS CLI để triển khai mô hình ngôn ngữ trên GPU của Modal hoặc Colab. Sau khi máy chủ sẵn sàng, các ứng dụng có thể gửi yêu cầu đến mô hình qua API tương thích OpenAI.
 \par}
 
 \subsection{Các tác nhân của hệ thống}
