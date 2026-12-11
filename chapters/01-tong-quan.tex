@@ -1,7 +1,7 @@
 \chapter{Cơ sở lý thuyết và các nghiên cứu liên quan}
 \label{chap:tong-quan}
 
-Chương này trình bày cơ sở lý thuyết về suy luận LLM và giải mã suy đoán, phân tích các yếu tố ảnh hưởng đến hiệu năng, \textcolor{red}{đồng thời trình bày quá trình phát triển của EAGLE. Các chỉ số đánh giá và hướng tiếp cận của đồ án được nêu ở cuối chương.}
+Chương này giải thích vì sao thời gian sinh token phụ thuộc vào GPU và số yêu cầu được xử lý cùng lúc. Từ cách mô hình đích xác thực các token nháp, chương trình bày điều kiện để giải mã suy đoán nhanh hơn giải mã thông thường. \textcolor{red}{Phần tiếp theo giới thiệu cách bộ nháp EAGLE đề xuất token. Phần cuối trình bày các chỉ số dùng để so sánh tốc độ sinh token và đối chiếu đầu ra giữa các chế độ giải mã.}
 
 %=====================================================================
 \section{Suy luận và phục vụ mô hình ngôn ngữ lớn}
@@ -576,14 +576,6 @@ Một đầu ra có thể đúng cú pháp JSON nhưng ghi sai tổng tiền. Kh
 \par}
 
 %=====================================================================
-\section{Khoảng trống nghiên cứu và định hướng của đồ án}
-\label{sec:khoang-trong}
+\section{Kết luận chương}
 
-{\color{red}
-Hiệu quả của giải mã suy đoán phụ thuộc vào số token nháp được chấp nhận và thời gian xử lý mỗi lượt. Khi số yêu cầu được xử lý cùng lúc thay đổi, chi phí của cùng một ngân sách nháp cũng có thể thay đổi. Từ đó, đồ án xem xét việc chọn lại ngân sách nháp trong lúc phục vụ dựa trên chi phí đo trên GPU và kết quả xác thực ở các bước trước.
-\par}
-
-%=====================================================================
-\section{Kết chương}
-
-Giải mã suy đoán có thể tăng tốc pha decode bằng cách giảm số lượt thực thi mô hình đích mà vẫn bảo toàn phân phối xác suất đầu ra về mặt lý thuyết. Hiệu quả thực tế phụ thuộc vào khả năng chấp nhận token, chi phí sinh nháp, chi phí xác thực và tải hệ thống. Những yếu tố này là cơ sở để phát biểu bài toán lựa chọn ngân sách nháp và thiết kế bộ điều khiển thích ứng theo phần cứng của hệ thống tại Chương~\ref{chap:thiet-ke}.
+Một lượt xác thực có thể giúp mỗi yêu cầu tiến thêm nhiều token. Lượt đó chỉ giúp tăng tốc nếu thời gian sinh và xác thực nháp ngắn hơn thời gian mô hình đích cần để tự sinh cùng lượng token. Với một batch đang xử lý, điều kiện này phụ thuộc vào thời gian một bước trên GPU và số token nháp có thể được chấp nhận ở từng yêu cầu. Chương~\ref{chap:thiet-ke} trình bày cách hệ thống đo thời gian của bước trên từng GPU và kết hợp các số đo đó với kết quả xác thực để chọn ngân sách nháp trong lúc phục vụ.

@@ -34,7 +34,8 @@ D-cut điều chỉnh lượng công việc ở bước xác thực. Sau khi b�
 
 Trong đồ án, hệ thống chọn một ngân sách chung cho cả batch trước khi bộ nháp bắt đầu sinh token. Để so sánh các mức ngân sách, hệ thống dùng bảng thời gian xử lý được lập từ số đo trên GPU và cặp mô hình đang triển khai. Mỗi ô trong bảng cho biết thời gian ước lượng của một bước với một mức ngân sách và một kích thước batch. Khi phục vụ, hệ thống kết hợp thời gian tra từ bảng với kết quả xác thực gần đây của từng yêu cầu để ước lượng cả batch có thể sinh được bao nhiêu token đầu ra trong cùng một khoảng thời gian. Bộ điều khiển dùng ước lượng này để chọn số token tối đa mà bộ nháp được phép đề xuất ở bước tiếp theo. Khi đã thu được đủ số đo trong lúc chạy, hệ thống còn dùng thời gian thực tế để hiệu chỉnh ước lượng ban đầu.
 
-\section{Hạn chế của các phương pháp hiện có và yêu cầu đặt ra}
+\section{Hạn chế của các phương pháp hiện có và khoảng trống nghiên cứu}
+\label{sec:khoang-trong}
 
 Khi chọn độ dài nháp cho từng yêu cầu, SmartSpec phải dự đoán thời gian xử lý của cả batch. Nếu thời gian dự đoán thấp hơn thực tế, một chuỗi nháp dài có thể được xem là có lợi dù phần token sinh thêm chưa đủ bù thời gian xử lý~\cite{liu2024smartspec}. Nightjar dựa vào thời gian đã quan sát khi thử các mức ngân sách. Vì vậy, khi một kích thước batch mới xuất hiện, phương pháp cần thử một số mức trước khi có đủ thông tin để lựa chọn~\cite{li2025nightjar}. D-cut có thể giảm số token mà mô hình đích phải xác thực, nhưng đến lúc đưa ra quyết định này, bộ nháp đã sinh xong chuỗi đề xuất. Những token bị loại trước khi xác thực vẫn đã tiêu tốn thời gian sinh nháp~\cite{liu2026dcut}.
 
@@ -42,11 +43,12 @@ Trong đồ án, hệ thống chọn ngân sách trước khi sinh nháp và dù
 
 Bên cạnh thời gian xử lý, hệ thống còn phải ước lượng bao nhiêu token nháp sẽ được chấp nhận. Các yêu cầu trong cùng một batch có thể đang sinh những nội dung rất khác nhau, trong khi hệ thống phải chọn một ngân sách chung. Kết quả xác thực gần nhất của từng yêu cầu giúp hệ thống đưa ra lựa chọn, nhưng kết quả đó có thể về sau khi ngân sách cho bước mới đã được chọn. Khi ấy, hệ thống phải xác định đúng bước đã sinh chuỗi nháp để tránh dùng kết quả cũ làm căn cứ đánh giá ngân sách mới. Nếu hệ thống tạm dừng sinh nháp, các bước tạm dừng cũng không tạo thêm chuỗi nháp để kiểm tra. Do đó, chọn được lúc nên giảm ngân sách mới giải quyết một phần bài toán. Hệ thống còn cần xác định khi nào nên thử sinh nháp trở lại.
 
+Các phương pháp đã khảo sát cho thấy có thể điều chỉnh số token nháp được sinh hoặc được xác thực trong lúc phục vụ. Tuy nhiên, cùng một ngân sách nháp có thể mất nhiều thời gian xử lý hơn khi đổi GPU hoặc tăng số yêu cầu đồng thời. Ngay cả khi giữ nguyên hai yếu tố này, số token nháp được chấp nhận vẫn có thể thay đổi theo tác vụ. Vì vậy, với cặp mô hình đích và bộ nháp đang xét, điều cần làm rõ trước hết là trong những điều kiện nào ngân sách cố định giúp giảm thời gian sinh mỗi token so với giải mã thông thường và khi nào nó làm tăng thời gian này. Kết quả đó là mốc để đánh giá việc chọn lại ngân sách ở mỗi bước giúp giữ được bao nhiêu lợi ích khi sinh nháp có lợi và giảm được bao nhiêu thời gian chờ khi ngân sách cố định làm chậm quá trình sinh.
+
 \section{Câu hỏi nghiên cứu và mục tiêu đồ án}
 \label{sec:cau-hoi-nghien-cuu-flexsds}
 
 \subsection{Câu hỏi nghiên cứu}
-Nhóm đặt ra hai câu hỏi nghiên cứu, sau đó chốt phương pháp và thiết kế sản phẩm dựa trên phương pháp đó. Hai câu hỏi nghiên cứu là:
 
 RQ1. Với từng loại GPU, tác vụ và số yêu cầu đồng thời được khảo sát, giải mã suy đoán với ngân sách nháp cố định làm giảm hay tăng thời gian sinh mỗi token so với giải mã thông thường, và mức chênh lệch là bao nhiêu?
 
@@ -56,11 +58,11 @@ RQ2. Trong các trường hợp ngân sách cố định có lợi hoặc bất 
 
 Mục tiêu của đồ án là xây dựng và đánh giá một bộ điều khiển có thể chọn lại ngân sách nháp trong lúc máy chủ phục vụ các yêu cầu. Khi việc sinh nháp giúp mô hình trả lời nhanh hơn, mục tiêu là duy trì được lợi ích đó. Khi việc sinh và xác thực nháp làm quá trình trả lời chậm đi, bộ điều khiển cần giảm ngân sách hoặc tạm dừng sinh nháp. Việc điều chỉnh chỉ tác động đến số token mà bộ nháp được phép đề xuất. Mô hình đích vẫn quyết định token nào được chấp nhận theo cùng quy tắc xác thực.
 
-Đối tượng nghiên cứu là cách chọn ngân sách nháp chung cho các yêu cầu được xử lý trong cùng một bước giải mã. Trong một bước như vậy, bộ nháp có thể dự đoán tốt nội dung của yêu cầu này nhưng thường đoán sai ở yêu cầu khác. Vì vậy, đồ án xem xét cách kết hợp kết quả xác thực của từng yêu cầu với thời gian xử lý của cả nhóm trên GPU đang dùng để chọn ngân sách cho bước tiếp theo.
+Đối tượng nghiên cứu là cách chọn một ngân sách nháp chung cho các yêu cầu trong cùng một bước giải mã. Để chọn ngân sách trước khi bộ nháp bắt đầu sinh token, hệ thống cần ước lượng mỗi phương án sẽ mất bao lâu và đem lại bao nhiêu token đầu ra. Thời gian được ước lượng từ số đo trên GPU theo kích thước batch và ngân sách đang xét. Số token đầu ra được ước lượng từ kết quả xác thực gần đây của từng yêu cầu. Hệ thống dùng hai ước lượng này để chọn ngân sách có tốc độ sinh token dự kiến cao nhất cho cả batch.
 
 Phạm vi nghiên cứu tập trung vào giai đoạn sinh token, với mỗi máy chủ chạy trên một GPU. Nhóm sử dụng cùng một mô hình đích thuộc họ Qwen và cùng một bộ nháp thuộc họ EAGLE cho hai chế độ giải mã suy đoán. Thực nghiệm được tiến hành trên ba loại GPU là T4, A10 và A100, ở các mức một, tám và ba mươi hai yêu cầu đồng thời. Ba tác vụ được khảo sát gồm trích xuất thông tin hoá đơn, chuyển câu hỏi thành truy vấn SQL và viết phân tích từ số liệu đã tổng hợp. Trong từng điều kiện, nhóm so sánh giải mã thông thường, giải mã suy đoán với ngân sách cố định và giải mã suy đoán với ngân sách thích ứng. Ngoài việc đo thời gian sinh mỗi token và số token đầu ra mỗi giây, nhóm còn đối chiếu văn bản đầu ra với giải mã thông thường và kiểm tra độ chính xác của các trường thông tin trích xuất từ hoá đơn.
 
-Đóng góp chính của đồ án là bộ điều khiển ngân sách nháp được tích hợp vào bộ lập lịch của vLLM. Để bộ điều khiển có căn cứ lựa chọn, nhóm xây dựng hồ sơ chi phí từ số đo trên từng GPU. Hồ sơ cho biết thời gian ước lượng của một bước ứng với từng ngân sách và kích thước batch. Trong lúc phục vụ, hệ thống dùng thời gian quan sát được để hiệu chỉnh các ước lượng này. Nhóm cũng xây dựng công cụ dòng lệnh để người vận hành kiểm tra cấu hình, đo chi phí và khởi chạy máy chủ. Bộ số liệu thu được từ ba chế độ giải mã cho phép đối chiếu hiệu quả của cách chọn ngân sách trên cùng GPU, cùng tác vụ và cùng số yêu cầu đồng thời.
+Nhóm đã xây dựng bộ điều khiển ngân sách nháp và tích hợp vào bộ lập lịch của vLLM. Bộ điều khiển sử dụng hồ sơ chi phí lập riêng cho từng GPU và hiệu chỉnh thời gian ước lượng bằng thời gian thực tế của các bước đã chạy. Nhóm cũng xây dựng công cụ dòng lệnh để người vận hành kiểm tra cấu hình, đo chi phí và khởi chạy máy chủ. Bộ số liệu thu được từ ba chế độ giải mã cho phép đối chiếu hiệu quả của cách chọn ngân sách trên cùng GPU, cùng tác vụ và cùng số yêu cầu đồng thời.
 
 \section{Kết luận chương}
 
