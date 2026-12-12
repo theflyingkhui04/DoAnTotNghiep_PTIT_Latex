@@ -381,7 +381,7 @@ P(X=x)
 
 Khi $R=0$, hai phân phối bằng nhau và không xảy ra bác bỏ. Áp dụng cơ chế trên tại từng vị trí với phân phối có điều kiện tương ứng cho phép bảo toàn phân phối xác suất của toàn bộ chuỗi đầu ra.
 
-\textcolor{red}{Trong giải mã tham lam, hệ thống chấp nhận token nháp nếu token đó trùng với lựa chọn của mô hình đích.} Trong điều kiện tính toán lý tưởng, với cùng phân phối và quy tắc lựa chọn token, đầu ra sẽ trùng khớp với giải mã thông thường. Sai số dấu phẩy động giữa các đường thực thi trên GPU có thể ảnh hưởng đến việc lựa chọn token tại những vị trí có điểm dự đoán gần nhau, nên tính bảo toàn phân phối về lý thuyết cần được phân biệt với mức độ trùng khớp chuỗi token trong thực nghiệm.
+% \textcolor{black}{Trong giải mã tham lam, hệ thống chấp nhận token nháp nếu token đó trùng với lựa chọn của mô hình đích.} Trong điều kiện tính toán lý tưởng, với cùng phân phối và quy tắc lựa chọn token, đầu ra sẽ trùng khớp với giải mã thông thường. Sai số dấu phẩy động giữa các đường thực thi trên GPU có thể ảnh hưởng đến việc lựa chọn token tại những vị trí có điểm dự đoán gần nhau, nên tính bảo toàn phân phối về lý thuyết cần được phân biệt với mức độ trùng khớp chuỗi token trong thực nghiệm.
 
 \subsection{Phân tích tăng tốc và điều kiện hoà vốn}
 \label{subsec:phan-tich-tang-toc}

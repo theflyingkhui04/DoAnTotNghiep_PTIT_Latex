@@ -1,6 +1,6 @@
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
-\caption{Số prompt có đầu ra trùng khớp hoàn toàn với giải mã thường khi phục vụ từng yêu cầu một}
+\caption[Số prompt có đầu ra trùng khớp hoàn toàn với giải mã thường]{Số prompt có đầu ra trùng khớp hoàn toàn với giải mã thường (mức 1 yêu cầu đồng thời, nhiệt độ 0)}
 \label{tab:lossless}
 \small
 \renewcommand{\arraystretch}{1.15}
@@ -19,6 +19,4 @@ NVIDIA A100 & 14/30 & 10/12 & 1/12 & 16/30 & 10/12 & 0/12 \\
 \hline
 \end{tabularx}
 
-\vspace{2pt}
-{\footnotesize So sánh nguyên văn đầu ra ở lần lặp đo đầu tiên của các hàng một yêu cầu, nhiệt độ 0, cùng card. W1 gồm 30 prompt, W2 và W3 mỗi workload 12 prompt; \textcolor{red}{mẫu được gửi lại theo vòng trong mỗi hàng.}}
 \end{table}

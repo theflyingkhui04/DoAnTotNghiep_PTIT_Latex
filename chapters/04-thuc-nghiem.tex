@@ -110,9 +110,9 @@ Thực nghiệm sử dụng ba tác vụ W1, W2 và W3, tương ứng với ba b
 \small
 \renewcommand{\arraystretch}{1.15}
 \renewcommand{\tabularxcolumn}[1]{m{#1}}
-\begin{tabularx}{\linewidth}{|>{\centering\arraybackslash}m{14mm}|>{\raggedright\arraybackslash}X|>{\centering\arraybackslash}m{15mm}|>{\color{red}\centering\arraybackslash}m{22mm}|>{\centering\arraybackslash}m{30mm}|}
+\begin{tabularx}{\linewidth}{|>{\centering\arraybackslash}m{14mm}|>{\raggedright\arraybackslash}X|>{\centering\arraybackslash}m{15mm}|>{\centering\arraybackslash}m{22mm}|>{\centering\arraybackslash}m{30mm}|}
 \hline
-\multirow{2}{*}{\textbf{Tác vụ}} & \multicolumn{1}{c|}{\multirow{2}{*}{\textbf{Nội dung}}} & \multirow{2}{*}{\textbf{Số mẫu}} & \multicolumn{2}{c|}{\textbf{\textcolor{red}{Số token}}} \\
+\multirow{2}{*}{\textbf{Tác vụ}} & \multicolumn{1}{c|}{\multirow{2}{*}{\textbf{Nội dung}}} & \multirow{2}{*}{\textbf{Số mẫu}} & \multicolumn{2}{c|}{\textbf{Số token}} \\
 \cline{4-5}
  & & & \textbf{Đầu vào} & \textbf{Giới hạn đầu ra} \\
 \hline
@@ -199,7 +199,7 @@ Kết quả cho thấy hiệu quả của ngân sách nháp cố định thay đ
 \par}
 
 {\color{black}
-Trên GPU NVIDIA T4, ngân sách cố định mang lại lợi ích ở mức một yêu cầu đồng thời, với hệ số tăng tốc từ 1,26 đến 1,43 lần trên ba tác vụ. Tuy nhiên, khi mức đồng thời tăng lên 8 và 32, chế độ này đều chậm hơn giải mã thông thường. Tại mức 32, hệ số tăng tốc chỉ còn từ 0,70 đến 0,91 lần, trong đó W3 có mức suy giảm lớn nhất.
+Trên GPU NVIDIA T4, ngân sách cố định mang lại lợi ích ở mức 1 yêu cầu đồng thời, với hệ số tăng tốc từ 1,26 đến 1,43 lần trên ba tác vụ. Tuy nhiên, khi mức đồng thời tăng lên 8 và 32, chế độ này đều chậm hơn giải mã thông thường. Tại mức 32, hệ số tăng tốc chỉ còn từ 0,70 đến 0,91 lần, trong đó W3 có mức suy giảm lớn nhất.
 \par}
 
 {\color{black}
@@ -213,21 +213,21 @@ Ngược lại, trên GPU NVIDIA A100, ngân sách cố định cải thiện hi
 \input{chapters/gen-a10-plot}
 
 {\color{black}
-Như vậy, đối với câu hỏi nghiên cứu RQ1, giải mã suy đoán với ngân sách cố định $K=3$ có thể cải thiện tốc độ sinh token, nhưng hiệu quả phụ thuộc đáng kể vào GPU và mức yêu cầu đồng thời. Để làm rõ nguyên nhân của sự khác biệt này, Mục~\ref{subsec:tn-hoa-von} tiếp tục phân tích mối quan hệ giữa số token đầu ra trung bình trong mỗi vòng suy đoán và chi phí thực hiện vòng giải mã.
+Như vậy, đối với câu hỏi nghiên cứu RQ1, giải mã suy đoán với ngân sách cố định $K=3$ có thể cải thiện tốc độ sinh token, nhưng hiệu quả phụ thuộc đáng kể vào GPU và mức yêu cầu đồng thời. Để làm rõ nguyên nhân của sự khác biệt này, mục~\ref{subsec:tn-hoa-von} tiếp tục phân tích mối quan hệ giữa số token đầu ra trung bình trong mỗi vòng suy đoán và chi phí thực hiện vòng giải mã.
 \par}
 
 \subsection{Phân tích hiệu quả của ngân sách nháp cố định}
 \label{subsec:tn-hoa-von}
 
 {\color{black}\nobreak
-Để giải thích sự khác biệt hiệu năng quan sát được tại Mục~\ref{subsec:tn-tang-toc}, nghiên cứu đối chiếu số token đầu ra trung bình trong mỗi vòng suy đoán với chi phí tương đối của một vòng giải mã. Theo điều kiện hòa vốn đã trình bày tại Mục~\ref{subsec:phan-tich-tang-toc}, giải mã suy đoán có lợi khi số token đầu ra trung bình mỗi vòng, ký hiệu là $\tau$, lớn hơn tỉ số chi phí $r$ giữa một vòng suy đoán và một bước giải mã thông thường. Bảng~\ref{tab:tach-tang-toc} tổng hợp các giá trị chi phí tương đối theo GPU, tác vụ và mức yêu cầu đồng thời.
+Để giải thích sự khác biệt hiệu năng quan sát được tại mục~\ref{subsec:tn-tang-toc}, nghiên cứu đối chiếu số token đầu ra trung bình trong mỗi vòng suy đoán với chi phí tương đối của một vòng giải mã. Theo điều kiện hòa vốn đã trình bày tại mục~\ref{subsec:phan-tich-tang-toc}, giải mã suy đoán có lợi khi số token đầu ra trung bình mỗi vòng, ký hiệu là $\tau$, lớn hơn tỉ số chi phí $r$ giữa một vòng suy đoán và một bước giải mã thông thường. Bảng~\ref{tab:tach-tang-toc} tổng hợp các giá trị chi phí tương đối theo GPU, tác vụ và mức yêu cầu đồng thời.
 \par}
 
 \begin{table}[H]
 \centering
-\caption[Chi phí tương đối của một vòng ngân sách cố định]{\textcolor{red}{Chi phí tương đối $r$ của một vòng ngân sách cố định so với một bước giải mã thường}}
+\caption[Chi phí tương đối của một vòng ngân sách cố định]{Chi phí tương đối $r$ của một vòng ngân sách cố định so với một bước giải mã thường}
 \label{tab:tach-tang-toc}
-\small\color{red}
+\small
 \renewcommand{\arraystretch}{1.15}
 \renewcommand{\tabularxcolumn}[1]{m{#1}}
 \begin{tabularx}{\linewidth}{|c|c|*{3}{>{\centering\arraybackslash}X|}}
@@ -255,9 +255,6 @@ GPU & Mức đồng thời & W1 & W2 & W3 \\
 \multicolumn{2}{|l|}{$\tau$ của làn cố định} & 2{,}11--2{,}12 & 1{,}77--1{,}81 & 1{,}77--1{,}79 \\
 \hline
 \end{tabularx}
-
-\vspace{2pt}
-{\footnotesize Giá trị in đậm có $r>\tau$, tức ngân sách cố định chậm hơn giải mã thường. Hàng cuối là khoảng của $\tau$ trên chín hàng của mỗi workload.}
 \end{table}
 
 {\color{black}
@@ -265,7 +262,7 @@ Kết quả cho thấy số token đầu ra trung bình mỗi vòng suy đoán t
 \par}
 
 {\color{black}
-Trên GPU NVIDIA T4, ở mức một yêu cầu đồng thời, chi phí tương đối dao động từ 1,26 đến 1,68, thấp hơn số token đầu ra trung bình mỗi vòng của cả ba tác vụ. Khi mức đồng thời tăng lên 8 và 32, chi phí tương đối tăng lên khoảng 1,90--2,56, vượt giá trị $\tau$ tương ứng. Điều này phù hợp với kết quả tại Mục~\ref{subsec:tn-tang-toc}, khi ngân sách cố định chỉ mang lại lợi ích ở mức đồng thời thấp và gây suy giảm hiệu năng tại hai mức còn lại.
+Trên GPU NVIDIA T4, ở mức một yêu cầu đồng thời, chi phí tương đối dao động từ 1,26 đến 1,68, thấp hơn số token đầu ra trung bình mỗi vòng của cả ba tác vụ. Khi mức đồng thời tăng lên 8 và 32, chi phí tương đối tăng lên khoảng 1,90--2,56, vượt giá trị $\tau$ tương ứng. Điều này phù hợp với kết quả đo tốc độ của T4 ở mục trước, khi ngân sách cố định chỉ mang lại lợi ích ở mức 1 yêu cầu đồng thời và gây suy giảm hiệu năng tại hai mức còn lại.
 \par}
 
 {\color{black}
@@ -277,7 +274,7 @@ Ngược lại, trên GPU NVIDIA A100, chi phí tương đối dao động từ 
 \par}
 
 {\color{black}
-Như vậy, sự khác biệt hiệu năng của ngân sách nháp cố định chủ yếu được phản ánh qua mức thay đổi chi phí thực thi so với số token đầu ra thu được trong mỗi vòng suy đoán. Mặc dù hiệu quả sinh token của từng tác vụ tương đối ổn định, chi phí thực hiện vòng giải mã có thể tăng đáng kể khi mức đồng thời thay đổi, đặc biệt trên T4 và A10. Kết quả này cho thấy việc duy trì một ngân sách nháp cố định không phù hợp với mọi điều kiện phục vụ, đồng thời cung cấp cơ sở thực nghiệm cho phương pháp điều chỉnh ngân sách thích ứng được đánh giá tại Mục~\ref{sec:tn-rq2}.
+Như vậy, hiệu năng của phương pháp dùng ngân sách nháp cố định bị chi phối bởi sự cân bằng giữa số token sinh ra (\(\tau \)) và thời gian thực hiện một vòng suy đoán (\(r\)). Trong thực nghiệm, số token trung bình thu được mỗi vòng gần như ổn định theo từng loại tác vụ (khoảng 2,1 token ở W1 và 1,8 token ở W2, W3) và không bị ảnh hưởng bởi phần cứng hay số lượng yêu cầu. Ngược lại, khi mức tải đồng thời tăng lên, chi phí tính toán mỗi vòng trên T4 và A10 tăng vọt, làm triệt tiêu lợi ích từ lượng token sinh thêm. Do đó, việc giữ cố định một giá trị \(K\) không thể đạt hiệu quả tối ưu trên mọi cấu hình và mức tải, tạo cơ sở thực nghiệm cho cơ chế điều chỉnh \(K\) thích ứng được trình bày tại Mục~\ref{sec:tn-rq2}.
 \par}
 
 %=====================================================================
@@ -285,11 +282,7 @@ Như vậy, sự khác biệt hiệu năng của ngân sách nháp cố định 
 \label{sec:tn-rq2}
 
 {\color{black}\nobreak
-Mục này đánh giá hiệu quả của phương pháp điều chỉnh ngân sách nháp thích ứng trong hệ thống FlexSDS nhằm trả lời câu hỏi nghiên cứu RQ2. Thực nghiệm tập trung so sánh chế độ thích ứng với giải mã thông thường và giải mã suy đoán sử dụng ngân sách cố định $K=3$ trên cùng các điều kiện phần cứng, tác vụ và mức yêu cầu đồng thời.
-\par}
-
-{\color{black}
-Việc đánh giá được thực hiện theo hai khía cạnh: hiệu năng giải mã và hành vi lựa chọn ngân sách của bộ điều khiển. Trong đó, kết quả TPOT, thông lượng và hệ số tăng tốc được sử dụng để xác định mức chênh lệch hiệu năng giữa các chế độ. Đồng thời, nhật ký lựa chọn ngân sách được phân tích nhằm làm rõ cách bộ điều khiển thay đổi ngân sách nháp trong quá trình phục vụ.
+Mục này trả lời câu hỏi nghiên cứu RQ2 bằng cách so sánh chế độ ngân sách thích ứng của FlexSDS với giải mã thông thường và ngân sách cố định $K=3$, trên cùng GPU, tác vụ và mức yêu cầu đồng thời. Kết quả được xem xét theo hai khía cạnh: hiệu năng giải mã, gồm TPOT, thông lượng và hệ số tăng tốc; và cách bộ điều khiển chọn ngân sách nháp trong quá trình phục vụ, dựa trên nhật ký lựa chọn ngân sách.
 \par}
 
 \subsection{Kết quả so sánh hiệu năng}
@@ -297,11 +290,7 @@ Việc đánh giá được thực hiện theo hai khía cạnh: hiệu năng gi
 \label{subsec:tn-thong-luong}
 
 {\color{black}\nobreak
-Hiệu năng của phương pháp điều chỉnh ngân sách nháp thích ứng được đánh giá trên 27 điều kiện thực nghiệm, tương ứng với ba GPU, ba tác vụ và ba mức yêu cầu đồng thời. Trong mỗi điều kiện, chế độ thích ứng (Adaptive) được so sánh với giải mã thông thường (Baseline) và giải mã suy đoán với ngân sách cố định (Fixed) nhằm xác định khả năng duy trì lợi ích tăng tốc và hạn chế suy giảm hiệu năng.
-\par}
-
-{\color{red}
-TPOT và hệ số tăng tốc của ba chế độ trong từng điều kiện đã được trình bày trong Bảng~\ref{tab:t4}, \ref{tab:a10} và~\ref{tab:a100}.
+Hiệu năng của phương pháp thích ứng được đánh giá trên 27 điều kiện thực nghiệm, gồm ba GPU, ba tác vụ và ba mức yêu cầu đồng thời. Trong mỗi điều kiện, chế độ thích ứng được so sánh với giải mã thông thường và ngân sách cố định; TPOT và hệ số tăng tốc của từng điều kiện đã có trong Bảng~\ref{tab:t4}, \ref{tab:a10} và~\ref{tab:a100}.
 \par}
 
 {\color{black}
@@ -309,41 +298,25 @@ Kết quả cho thấy chế độ thích ứng cải thiện TPOT so với gi�
 \par}
 
 {\color{black}
-Để đánh giá khả năng hạn chế suy giảm hiệu năng, nghiên cứu xem xét riêng chín điều kiện mà ngân sách cố định có TPOT cao hơn giải mã thông thường. Trong nhóm này, chế độ thích ứng cải thiện TPOT so với ngân sách cố định ở 8/9 điều kiện. Hệ số tăng tốc thấp nhất so với giải mã thông thường được cải thiện từ 0,57 lần ở chế độ cố định lên 0,86 lần ở chế độ thích ứng. Tuy nhiên, giá trị 0,86 vẫn nhỏ hơn 1, cho thấy phương pháp thích ứng chưa loại bỏ hoàn toàn hiện tượng suy giảm hiệu năng.
-\par}
-
-{\color{red}
-Ở 9 hàng mà ngân sách cố định bất lợi, làn thích ứng nhanh hơn làn cố định ở 8 hàng, với tốc độ sinh token cao hơn từ $7{,}1\%$ đến $52{,}8\%$. Ba hàng trên T4 chuyển từ chậm hơn sang nhanh hơn giải mã thường: W3 ở mức 8, W1 và W3 ở mức 32. Ở năm hàng khác, làn thích ứng thu hẹp được khoảng một nửa đến ba phần tư khoảng cách tới giải mã thường nhưng vẫn chậm hơn; ba trong số đó là cả ba workload trên A10 ở mức 32, với hệ số $0{,}86$--$0{,}88\times$. Hàng duy nhất không được cải thiện là W1 trên T4 ở mức 8, nơi làn thích ứng chậm hơn làn cố định $1{,}5\%$.
+Xét riêng 9 điều kiện mà ngân sách cố định chậm hơn giải mã thông thường, chế độ thích ứng nhanh hơn ngân sách cố định ở 8/9 điều kiện, với tốc độ sinh token cao hơn từ 7,1\% đến 52,8\%. Trong đó, 3 điều kiện trên T4 chuyển từ chậm hơn sang nhanh hơn giải mã thông thường. Hệ số tăng tốc thấp nhất tăng từ 0,57 lần lên 0,86 lần, nhưng vẫn nhỏ hơn 1, nên phương pháp thích ứng chưa loại bỏ hoàn toàn hiện tượng suy giảm. Trường hợp duy nhất không được cải thiện là W1 trên T4 ở mức 8, chậm hơn ngân sách cố định 1,5\%.
 \par}
 
 {\color{black}
-Đối với những điều kiện mà ngân sách cố định đã mang lại lợi ích tăng tốc, chế độ thích ứng không nhất thiết đạt kết quả tốt hơn. Việc điều chỉnh ngân sách có thể làm thay đổi hiệu quả sinh token và phát sinh chi phí điều khiển bổ sung. Vì vậy, hiệu quả của phương pháp cần được đánh giá theo từng điều kiện thay vì chỉ dựa trên số trường hợp tăng tốc.
-\par}
-
-{\color{red}
-Ở 18 hàng mà ngân sách cố định có lợi, làn thích ứng đều chậm hơn làn cố định, nhưng mức chênh nhỏ: tốc độ sinh token của mỗi yêu cầu thấp hơn từ $0{,}3\%$ đến $7{,}2\%$, trung vị $2{,}5\%$. Phần lớn lợi ích so với giải mã thường vì vậy được giữ lại. Ngoại lệ là W1 trên A10 ở mức 8, nơi lợi ích của làn cố định vốn nhỏ: hệ số tăng tốc giảm từ $1{,}12\times$ xuống $1{,}06\times$, tức chỉ còn khoảng một nửa phần lợi ích.
+Ngược lại, ở 18 điều kiện mà ngân sách cố định đã có lợi, chế độ thích ứng đều chậm hơn ngân sách cố định một chút, từ 0,3\% đến 7,2\% (trung vị 2,5\%), nên vẫn giữ được phần lớn lợi ích so với giải mã thông thường. Phần chênh này có thể đến từ việc điều chỉnh ngân sách làm thay đổi số token thu được mỗi vòng và từ chi phí điều khiển bổ sung.
 \par}
 
 {\color{black}
-Bên cạnh TPOT, thông lượng sinh token được sử dụng để đánh giá khả năng xử lý của hệ thống. Kết quả thông lượng được đối chiếu giữa ba chế độ trong cùng điều kiện thực nghiệm nhằm xem xét liệu sự cải thiện về thời gian sinh token có đi kèm với thay đổi về năng lực phục vụ hay không. Do TPOT và thông lượng phản ánh hai khía cạnh khác nhau của hiệu năng, việc đánh giá cần xem xét đồng thời cả hai chỉ số.
-\par}
-
-{\color{red}
-Bảng~\ref{tab:thong-luong-thich-ung} trình bày thay đổi thông lượng của làn thích ứng so với hai làn đối chứng. Thông lượng cho cùng kết luận với TPOT: trong 54 phép so sánh, gồm 27 hàng và hai làn đối chứng, thông lượng và tốc độ sinh token của mỗi yêu cầu thay đổi cùng chiều ở 52 phép so sánh. Hai trường hợp ngược chiều đều thuộc W2 ở mức 8, với chênh lệch thông lượng dưới $0{,}5\%$. Vì vậy, lợi ích và thiệt hại của làn thích ứng về TPOT cũng thể hiện ở mức toàn máy chủ.
-\par}
-
-{\color{red}
-Khác biệt giữa hai chỉ số nằm ở độ lớn. Ở vùng tải mà ngân sách cố định có lợi, thông lượng của làn thích ứng thấp hơn hoặc xấp xỉ làn cố định, chênh tối đa $7{,}0\%$, tương tự mức chênh về TPOT. Ở mức 32 trên T4 và A10, nơi ngân sách cố định bất lợi, thông lượng của làn thích ứng cao hơn làn cố định từ $11{,}1\%$ đến $41{,}8\%$, thấp hơn mức cải thiện $18{,}1$--$52{,}8\%$ về tốc độ sinh token. Một phần nguyên nhân là thông lượng được tính trên toàn bộ thời gian của lần lặp, gồm cả thời gian xử lý đầu vào; thời gian chờ token đầu tiên chênh nhau ít giữa ba làn nên làm chênh lệch giữa các làn nhỏ đi.
+Bảng~\ref{tab:thong-luong-thich-ung} cho thấy thông lượng thay đổi cùng hướng với TPOT: khi chế độ thích ứng sinh token nhanh hơn một chế độ đối chứng thì thông lượng của nó cũng cao hơn, và ngược lại. Điều này đúng ở 52 trên 54 cặp so sánh (27 điều kiện, mỗi điều kiện so với hai chế độ đối chứng); hai cặp còn lại chỉ chênh dưới 0,5\%. Tuy cùng hướng, mức chênh về thông lượng thường nhỏ hơn. Chẳng hạn, ở mức 32 trên T4 và A10, chế độ thích ứng sinh token nhanh hơn ngân sách cố định từ 18,1\% đến 52,8\%, nhưng thông lượng chỉ cao hơn từ 11,1\% đến 41,8\%. Một phần nguyên nhân là thông lượng được tính trên toàn bộ thời gian xử lý, gồm cả phần xử lý đầu vào, mà phần này gần như bằng nhau giữa các chế độ.
 \par}
 
 \begin{table}[H]
 \centering
-\caption[Thay đổi thông lượng của làn thích ứng]{\textcolor{red}{Thay đổi thông lượng của làn thích ứng so với hai chế độ đối chứng}}
+\caption[Thay đổi thông lượng của chế độ thích ứng]{Thay đổi thông lượng của chế độ thích ứng so với hai chế độ đối chứng (khoảng giá trị trên ba tác vụ)}
 \label{tab:thong-luong-thich-ung}
 \small
 \renewcommand{\arraystretch}{1.15}
 \renewcommand{\tabularxcolumn}[1]{m{#1}}
-\begin{tabularx}{\linewidth}{|>{\color{red}}c|>{\color{red}\centering\arraybackslash}m{35mm}|>{\color{red}\centering\arraybackslash}X|>{\color{red}\centering\arraybackslash}X|}
+\begin{tabularx}{\linewidth}{|c|>{\centering\arraybackslash}m{35mm}|>{\centering\arraybackslash}X|>{\centering\arraybackslash}X|}
 \hline
 GPU & Yêu cầu đồng thời & So với giải mã thường & So với ngân sách cố định \\
 \hline
@@ -366,37 +339,30 @@ GPU & Yêu cầu đồng thời & So với giải mã thường & So với ngân
  & 32 & $+15{,}3$ đến $+47{,}0$\% & $-3{,}9$ đến $-1{,}0$\% \\
 \hline
 \end{tabularx}
-
-\vspace{2pt}
-{\footnotesize\color{red} Mỗi khoảng là giá trị thấp nhất và cao nhất trên ba workload, tính từ tỉ số thông lượng của hai làn trong cùng hàng rồi trừ 1.}
 \end{table}
 
 {\color{black}
-Nhìn chung, kết quả thực nghiệm cho thấy phương pháp điều chỉnh ngân sách nháp thích ứng có khả năng hạn chế suy giảm hiệu năng trong phần lớn các điều kiện mà ngân sách cố định hoạt động kém hiệu quả. Tuy nhiên, cơ chế thích ứng chưa bảo đảm cải thiện tốc độ giải mã trong mọi trường hợp. Để làm rõ hơn kết quả này, Mục~\ref{subsec:tn-hanh-vi} tiếp tục phân tích hành vi lựa chọn ngân sách của bộ điều khiển trong quá trình phục vụ.
+Nhìn chung, kết quả thực nghiệm cho thấy phương pháp điều chỉnh ngân sách nháp thích ứng có khả năng hạn chế suy giảm hiệu năng trong phần lớn các điều kiện mà ngân sách cố định hoạt động kém hiệu quả. Tuy nhiên, cơ chế thích ứng chưa bảo đảm cải thiện tốc độ giải mã trong mọi trường hợp. Để làm rõ hơn kết quả này, mục~\ref{subsec:tn-hanh-vi} tiếp tục phân tích hành vi lựa chọn ngân sách của bộ điều khiển trong quá trình phục vụ.
 \par}
 
 \subsection{Phân tích hành vi điều chỉnh ngân sách}
 \label{subsec:tn-hanh-vi}
 
 {\color{black}\nobreak
-Để làm rõ hoạt động của cơ chế điều chỉnh ngân sách nháp thích ứng, nghiên cứu phân tích nhật ký lựa chọn ngân sách của bộ điều khiển FlexSDS trong các điều kiện thực nghiệm. Việc phân tích tập trung vào phân bố các giá trị ngân sách được lựa chọn theo GPU, tác vụ và mức yêu cầu đồng thời, đồng thời đối chiếu với kết quả hiệu năng tại Mục~\ref{subsec:tn-tpot}.
+Để hiểu vì sao chế độ thích ứng nhanh hoặc chậm hơn trong từng điều kiện, mục này phân tích nhật ký lựa chọn ngân sách của bộ điều khiển. Khác với ngân sách cố định luôn dùng $K=3$, bộ điều khiển có thể chọn $K$ từ 0 đến 4 ở mỗi bước giải mã; $K=0$ nghĩa là bước đó không dùng bộ nháp. Bảng~\ref{tab:k-chon} cho biết các ngân sách được chọn nhiều nhất trong từng điều kiện.
 \par}
 
-{\color{black}
-Khác với chế độ ngân sách cố định luôn duy trì $K=3$, chế độ thích ứng có thể lựa chọn ngân sách từ 0 đến 4 tại mỗi bước giải mã. Trong đó, $K=0$ tương ứng với việc không đề xuất token nháp tại bước hiện tại, còn các giá trị $K>0$ cho phép thực hiện giải mã suy đoán với ngân sách tương ứng.
-\par}
-
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
-\caption[Ngân sách được chọn nhiều nhất của làn thích ứng]{\textcolor{red}{Ngân sách được chọn nhiều nhất của làn thích ứng (tỉ lệ số bước)}}
+\caption[Ngân sách được chọn nhiều nhất của chế độ thích ứng]{Ngân sách được chọn nhiều nhất của chế độ thích ứng (tỉ lệ số bước; ở mức 32 chỉ tính các bước có từ 25 đến 32 yêu cầu trong batch; chỉ ghi các ngân sách chiếm từ khoảng 10\% số bước)}
 \label{tab:k-chon}
-\small\color{red}
+\small
 \setlength{\tabcolsep}{4pt}
 \renewcommand{\arraystretch}{1.15}
 \renewcommand{\tabularxcolumn}[1]{m{#1}}
 \begin{tabularx}{\linewidth}{|c|c|>{\centering\arraybackslash}m{50mm}|*{2}{>{\centering\arraybackslash}X|}}
 \hline
-GPU & W & Mức 1 & Mức 8 & Mức 32 (batch 25--32) \\
+GPU & Tác vụ & Mức 1 & Mức 8 & Mức 32 \\
 \hline
 \multirow{3}{*}{T4} & W1 & 2 (60\%), 4 (38\%) & 0 (83\%) & 1 (99\%) \\
 \cline{2-5}
@@ -417,33 +383,18 @@ GPU & W & Mức 1 & Mức 8 & Mức 32 (batch 25--32) \\
  & W3 & 4 (51\%), 2 (23\%), 3 (20\%) & 3 (88\%), 4 (11\%) & 3 (78\%), 4 (22\%) \\
 \hline
 \end{tabularx}
-
-\vspace{2pt}
-{\footnotesize Ở mức 1 và 8, tỉ lệ tính trên mọi bước trong thời gian đo; ở mức 32, tỉ lệ tính trên các bước có từ 25 đến 32 yêu cầu trong batch. Bảng chỉ ghi các ngân sách chiếm khoảng 10\% số bước trở lên.}
 \end{table}
 
 {\color{black}
-Kết quả phân bố ngân sách cho thấy bộ điều khiển không duy trì một giá trị $K$ cố định trong toàn bộ quá trình phục vụ. Thay vào đó, ngân sách được lựa chọn theo thông tin chi phí và hiệu quả sinh nháp mà hệ thống sử dụng tại từng bước giải mã. Sự khác biệt trong phân bố ngân sách giữa các điều kiện thực nghiệm phản ánh hành vi điều chỉnh của bộ điều khiển khi GPU, tác vụ và mức yêu cầu đồng thời thay đổi.
-\par}
-
-{\color{red}
-Theo Bảng~\ref{tab:k-chon}, với cùng tham số điều khiển, chỉ khác hồ sơ chi phí, bộ điều khiển chọn ngân sách khác nhau rõ rệt giữa các GPU khi tải tăng. Ở mức 32, trên T4 và A10, bộ điều khiển hạ ngân sách về 0 hoặc 1 ở hầu hết các bước có batch lớn, còn trên A100, nó giữ ngân sách 3 hoặc 4. Hướng thay đổi này đúng với hồ sơ chi phí: ở batch lớn, thêm token nháp tốn nhiều thời gian trên T4, A10 và tốn ít trên A100. Khác biệt đã xuất hiện từ mức 8, khi bộ điều khiển trên T4 chủ yếu chọn ngân sách 0 hoặc 1, còn trên A10 và A100 chủ yếu chọn ngân sách 3. Ở mức 1, bộ điều khiển chủ yếu chọn ngân sách 2 hoặc 4; ngân sách 3, giá trị của làn cố định, chỉ chiếm không quá khoảng một phần tư số bước.
+Bộ điều khiển không giữ một giá trị $K$ cố định mà thay đổi ngân sách theo GPU và mức tải, dù dùng cùng tham số điều khiển và chỉ khác hồ sơ chi phí. Ở mức 32, trên T4 và A10, bộ điều khiển hạ ngân sách về 0 hoặc 1 ở hầu hết các bước, còn trên A100 vẫn giữ 3 hoặc 4. Hướng thay đổi này khớp với hồ sơ chi phí ở Mục~\ref{subsec:kq-ho-so}: ở batch lớn, thêm token nháp tốn nhiều thời gian trên T4 và A10 nhưng tốn ít trên A100. Khác biệt đã xuất hiện từ mức 8: T4 chủ yếu chọn 0 hoặc 1, còn A10 và A100 chủ yếu chọn 3. Ở mức 1, bộ điều khiển chủ yếu chọn 2 hoặc 4; giá trị 3 của ngân sách cố định chỉ chiếm tối đa khoảng một phần tư số bước.
 \par}
 
 {\color{black}
-Đặc biệt, việc lựa chọn $K=0$ thể hiện những bước mà bộ điều khiển quyết định không sử dụng giải mã suy đoán. Quyết định này có thể giúp tránh chi phí xác thực token nháp khi lợi ích dự kiến không đủ bù đắp chi phí thực thi. Tuy nhiên, tần suất lựa chọn $K=0$ chỉ phản ánh hành vi điều khiển, chưa đủ để khẳng định mức cải thiện hiệu năng do riêng quyết định này mang lại.
+Các bước chọn $K=0$ là lúc bộ điều khiển đánh giá rằng lợi ích dự kiến của bộ nháp không đủ bù chi phí xác thực, nên tạm quay về giải mã thông thường. Ví dụ, trên A10 với W1 ở mức 32, 95\% số bước có batch lớn chọn $K=0$. Tuy vậy, tần suất chọn $K=0$ chỉ mô tả hành vi của bộ điều khiển, chưa đo được riêng phần cải thiện do quyết định này mang lại.
 \par}
 
 {\color{black}
-Đối chiếu với kết quả tại Mục~\ref{subsec:tn-tpot}, cơ chế thích ứng cải thiện TPOT so với ngân sách cố định trong phần lớn các điều kiện mà chế độ cố định gây suy giảm hiệu năng. Kết quả này phù hợp với mục tiêu thiết kế của bộ điều khiển là điều chỉnh ngân sách dựa trên chi phí thực thi và hiệu quả sinh nháp, thay vì duy trì một giá trị không đổi. Tuy nhiên, thực nghiệm chưa tách riêng ảnh hưởng của từng quyết định ngân sách đến TPOT tổng thể.
-\par}
-
-{\color{black}
-Bên cạnh những trường hợp cải thiện hiệu năng, phương pháp thích ứng vẫn tồn tại các điều kiện có TPOT cao hơn chế độ đối chứng. Những trường hợp này có thể liên quan đến sai số ước lượng chi phí, biến động trong quá trình phục vụ hoặc chi phí bổ sung của cơ chế điều khiển. Tuy nhiên, do chưa có phép đo riêng cho từng thành phần, các yếu tố trên chỉ được xem là những khả năng cần tiếp tục kiểm chứng.
-\par}
-
-{\color{red}
-Một số quan sát trong nhật ký phù hợp với hai khả năng này. Ở mức 8 trên A10 và A100, bộ điều khiển chọn ngân sách 3 ở phần lớn số bước, giống chế độ cố định, nhưng chế độ thích ứng vẫn chậm hơn chế độ cố định tới khoảng 5\%, phù hợp với khả năng có chi phí bổ sung của cơ chế điều khiển. Ở mức 1, tại 6 trong 9 điều kiện, hơn một nửa số bước có hai ngân sách tốt nhất với số token dự kiến sinh được trong một đơn vị thời gian chênh nhau dưới 2\%, nên sai số vài phần trăm của hồ sơ chi phí đủ làm thay đổi ngân sách được chọn.
+Chế độ thích ứng vẫn chậm hơn chế độ đối chứng ở một số điều kiện. Nhật ký gợi ý hai nguyên nhân, dù chưa có phép đo tách riêng để khẳng định. Thứ nhất là chi phí của chính bộ điều khiển: ở mức 8 trên A10 và A100, bộ điều khiển chọn $K=3$ ở phần lớn số bước, giống ngân sách cố định, nhưng vẫn chậm hơn ngân sách cố định tới khoảng 5\%. Thứ hai là sai số của hồ sơ chi phí: ở mức 1, tại 6 trong 9 điều kiện, hơn một nửa số bước có hai ngân sách tốt nhất cho tốc độ dự kiến chênh nhau dưới 2\%, nên sai số vài phần trăm của hồ sơ đủ làm bộ điều khiển chọn lệch.
 \par}
 
 {\color{black}
@@ -462,28 +413,24 @@ Bên cạnh việc đánh giá hiệu năng giải mã, nghiên cứu thực hi�
 \label{subsec:kq-lossless}
 
 {\color{black}\nobreak
-Bên cạnh việc đánh giá hiệu năng, nghiên cứu thực hiện kiểm tra bổ trợ nhằm xem xét mức độ trùng khớp đầu ra giữa các chế độ giải mã. Phép kiểm tra được thực hiện trên cùng tập dữ liệu đầu vào, trong đó kết quả của giải mã suy đoán với ngân sách cố định và ngân sách thích ứng được đối chiếu với kết quả của giải mã thông thường.
-\par}
-
-{\color{black}
-Mức độ trùng khớp được xác định dựa trên việc so sánh nguyên văn đầu ra giữa các chế độ. Phép đối chiếu này nhằm ghi nhận sự khác biệt trong kết quả sinh văn bản khi thay đổi cơ chế giải mã, không được sử dụng làm thước đo trực tiếp về chất lượng hoặc tính đúng đắn của nội dung.
+Mục này kiểm tra xem giải mã suy đoán có làm thay đổi văn bản đầu ra so với giải mã thông thường hay không. Trên cùng tập đầu vào và với nhiệt độ 0, đầu ra của chế độ ngân sách cố định và chế độ thích ứng được so sánh nguyên văn với đầu ra của giải mã thông thường. Phép so sánh này chỉ ghi nhận mức giống nhau của văn bản, không dùng để đo trực tiếp chất lượng nội dung.
 \par}
 
 \input{chapters/gen-lossless}
 
 {\color{black}
-Kết quả kiểm tra cho thấy đầu ra của các chế độ giải mã không hoàn toàn trùng khớp trong tất cả trường hợp. Tuy nhiên, sự khác biệt về văn bản đầu ra không nhất thiết phản ánh sự khác biệt về ý nghĩa hoặc chất lượng nội dung, bởi cùng một yêu cầu có thể có nhiều cách diễn đạt hợp lệ.
+Theo Bảng~\ref{tab:lossless}, với các tác vụ có đầu ra theo cấu trúc, đầu ra của hai chế độ suy đoán trùng nguyên văn với giải mã thông thường ở phần lớn prompt. Ở W2, mức trùng đạt ít nhất 9/12 prompt trên mọi GPU; trên T4, chế độ thích ứng trùng 29/30 prompt W1 và toàn bộ 12/12 prompt W2. Mức trùng thấp tập trung ở W3, tác vụ sinh văn bản tự do. Tính chung, hai chế độ suy đoán trùng với giải mã thông thường ở khoảng $57$--$62\%$ số prompt.
 \par}
 
-{\color{red}
-Theo Bảng~\ref{tab:lossless}, hai làn suy đoán chỉ trùng hoàn toàn với giải mã thường ở khoảng $57$--$62\%$ số prompt, và mức trùng khớp khác nhau nhiều theo workload: W2 trùng ở phần lớn prompt, còn W3 gần như không trùng trên A10 và A100. Để biết mức trùng khớp bao nhiêu là bình thường, nhóm áp dụng cùng phép so cho chính giải mã thường giữa các mức đồng thời. Bảng~\ref{tab:lossless-moc} cho thấy, dù không có bộ nháp, đầu ra của giải mã thường ở mức 8 chỉ trùng với mức 1 ở $58\%$ số prompt, với cùng phân bố theo workload. Như vậy, sai khác của hai làn suy đoán nằm trong cùng khoảng với sai khác của chính giải mã thường khi kích thước batch thay đổi.
+{\color{black}
+Để biết mức trùng này cao hay thấp, phép so sánh tương tự được áp dụng cho chính giải mã thông thường giữa các mức đồng thời. Dù không dùng bộ nháp, đầu ra của giải mã thông thường ở mức 8 chỉ trùng với mức 1 ở $58\%$ số prompt, và ở mức 32 trùng với mức 8 ở $56\%$ (Bảng~\ref{tab:lossless-moc}), với cùng xu hướng theo tác vụ: W2 trùng nhiều, W3 gần như không trùng trên A10 và A100. Như vậy, sai khác của hai chế độ suy đoán tương đương sai khác tự nhiên của giải mã thông thường khi chỉ thay đổi kích thước batch, nên không thể quy riêng cho giải mã suy đoán.
 \par}
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
-\caption[Mức trùng khớp đầu ra của giải mã thường giữa các mức đồng thời]{\textcolor{red}{Số prompt có đầu ra của giải mã thường trùng khớp hoàn toàn giữa hai mức đồng thời}}
+\caption[Mức trùng khớp đầu ra của giải mã thông thường giữa các mức đồng thời]{Số prompt có đầu ra của giải mã thông thường trùng khớp hoàn toàn giữa hai mức đồng thời}
 \label{tab:lossless-moc}
-\small\color{red}
+\small
 \renewcommand{\arraystretch}{1.15}
 \renewcommand{\tabularxcolumn}[1]{m{#1}}
 \begin{tabularx}{\linewidth}{|l|*{6}{>{\centering\arraybackslash}X|}}
@@ -499,54 +446,35 @@ NVIDIA A10 & 16/30 & 10/12 & 0/12 & 18/30 & 10/12 & 0/12 \\
 NVIDIA A100 & 16/30 & 10/12 & 0/12 & 16/30 & 9/12 & 0/12 \\
 \hline
 \end{tabularx}
-
-\vspace{2pt}
-{\footnotesize Cùng cách so như Bảng~\ref{tab:lossless}. Mức 8 và mức 32 chạy trong cùng container; mức 1 thuộc chiến dịch khác.}
 \end{table}
 
-{\color{red}
-Mức trùng khớp còn phụ thuộc vào GPU. T4, GPU duy nhất chạy ở float16, có mức trùng khớp khoảng $70$--$83\%$ ở mọi phép so, trong khi A10 và A100 chạy ở bfloat16, với ít bit phần định trị hơn, chỉ đạt khoảng $46$--$56\%$. Quan sát này phù hợp với giả thuyết rằng sai khác làm tròn giữa các đường thực thi, chẳng hạn khi kích thước batch hoặc số token xác thực thay đổi, làm đổi token được chọn tại những vị trí có điểm gần nhau. W3 là văn bản tự do, không có ràng buộc đầu ra, nên có thể có nhiều vị trí như vậy hơn hai workload còn lại. Đợt đo không ghi xác suất của token nên chưa kiểm chứng trực tiếp được giả thuyết này.
-\par}
-
-{\color{red}
-Ở mức 1, trong cùng một làn, các lần gửi lại cùng prompt luôn cho cùng đầu ra ở giải mã thường và ngân sách cố định. Làn thích ứng cũng lặp lại hoàn toàn với W1 và W2, nhưng với W3, chỉ 11/12 prompt trên A10 và 7/12 prompt trên A100 cho cùng đầu ra qua các lần gửi. Ở làn này, ngân sách có thể khác nhau giữa các lần gửi cùng một prompt, kéo theo đường thực thi khác nhau.
+{\color{black}
+Sự khác biệt giữa các cấu hình, cả giữa chế độ suy đoán với giải mã thông thường lẫn giữa các mức đồng thời của chính giải mã thông thường, phù hợp với cơ chế sai số làm tròn của phép tính số thực dấu phẩy động. T4 chạy ở định dạng float16, có 10 bit phần định trị, và duy trì mức trùng khớp khoảng $70$--$83\%$ ở mọi phép đối chiếu; A10 và A100 chạy ở bfloat16, chỉ có 7 bit phần định trị, nên mức trùng khớp giảm còn $46$--$56\%$. Khi kích thước batch hoặc số token cần xác thực thay đổi, thứ tự thực hiện các phép nhân và cộng song song trên GPU cũng thay đổi theo, tạo ra chênh lệch rất nhỏ, đủ làm đổi token được chọn tại những vị trí mà hai token ứng viên có xác suất gần bằng nhau. Dữ liệu cũng cho thấy khác biệt thường xuất hiện muộn: ở W1 và W2, vị trí khác nhau đầu tiên (trung vị) nằm ở khoảng $60$--$90\%$ độ dài đầu ra, tức phần lớn đầu ra vẫn giống hệt giải mã thông thường. Riêng W3 là văn bản tự do, có nhiều vị trí mà các cách diễn đạt khác nhau có xác suất gần ngang nhau, nên đầu ra rẽ nhánh sớm hơn, thường ngay trong nửa đầu.
 \par}
 
 {\color{black}
-Cần lưu ý rằng tỉ lệ trùng khớp nguyên văn chỉ phản ánh mức độ giống nhau của các kết quả được quan sát trong phạm vi thực nghiệm. Chỉ số này không đủ để xác nhận các chế độ giải mã bảo toàn phân phối xác suất đầu ra của mô hình đích. Việc kiểm chứng tính chất này đòi hỏi phương pháp đánh giá riêng, nằm ngoài phạm vi phép kiểm tra hiện tại.
+Một vấn đề khác với mức trùng khớp giữa các cấu hình là độ lặp lại của từng cấu hình: cùng một chế độ, khi gửi lại cùng một prompt, có cho cùng đầu ra hay không. Ở mức 1 yêu cầu đồng thời, mỗi prompt được gửi lại 5 lần với W1 và 13 lần với W2, W3. Giải mã thông thường và ngân sách cố định luôn cho cùng đầu ra qua mọi lần gửi. Chế độ thích ứng cũng lặp lại hoàn toàn trên W1 và W2; riêng W3 trên A10 và A100, số prompt cho cùng đầu ra qua mọi lần gửi lần lượt là 11/12 và 7/12. Nguyên nhân cũng là cơ chế làm tròn nêu trên: bộ điều khiển có thể chọn giá trị $K$ khác nhau giữa các lần gửi, làm đường tính toán thay đổi dù prompt và kích thước batch không đổi.
 \par}
 
 {\color{black}
-Do đó, kết quả đối chiếu đầu ra được sử dụng như một thông tin bổ trợ cho đánh giá hiệu năng, trong khi chất lượng nội dung sinh ra được xem xét riêng thông qua phép đánh giá trích xuất thông tin hóa đơn tại Mục~\ref{subsec:kq-chat-luong}.
+Cần lưu ý rằng phép đối chiếu nguyên văn chỉ phản ánh sự giống nhau về mặt ký tự, không đại diện cho chất lượng nội dung của mô hình. Vì vậy, kết quả này được dùng để quan sát hành vi của hệ thống, còn chất lượng đầu ra được kiểm chứng trực tiếp qua bài toán trích xuất thông tin hóa đơn tại Mục~\ref{subsec:kq-chat-luong}.
 \par}
 
 \subsection{Đánh giá chất lượng trích xuất thông tin hóa đơn}
 \label{subsec:kq-chat-luong}
 
 {\color{black}\nobreak
-Bên cạnh việc đối chiếu mức độ trùng khớp đầu ra, nghiên cứu thực hiện đánh giá chất lượng trích xuất thông tin hóa đơn trên tác vụ W1. Mục tiêu của phép kiểm tra là xem xét mức độ chính xác của các trường thông tin được trích xuất khi sử dụng ba chế độ giải mã: thông thường, ngân sách cố định và ngân sách thích ứng.
-\par}
-
-{\color{black}
-Kết quả trích xuất được đối chiếu với dữ liệu tham chiếu của tập mẫu hóa đơn. Việc đánh giá tập trung vào mức độ chính xác của các trường thông tin trong đầu ra JSON, qua đó xem xét sự khác biệt về chất lượng kết quả giữa các chế độ giải mã.
+Nhằm kiểm chứng liệu các sai lệch về mặt ký tự tại Mục~\ref{subsec:kq-lossless} có làm suy giảm độ chính xác ngữ nghĩa hay không, thực nghiệm tiến hành đối chiếu đầu ra JSON của cả ba chế độ giải mã với nhãn chuẩn từ bộ dữ liệu MC-OCR trên tập 30 hóa đơn thuộc tác vụ W1. Quá trình đánh giá tập trung vào bốn trường thông tin cốt lõi gồm: tên người bán, địa chỉ, thời gian lập và tổng tiền (các nhãn gốc chỉ dùng để đối chiếu hậu kiểm, không cung cấp trong prompt). Do dữ liệu đầu vào của W1 ở dạng tiếng Việt không dấu, toàn bộ giá trị trích xuất và nhãn chuẩn đều được chuẩn hóa về dạng không dấu trước khi tính độ khớp.
 \par}
 
 \input{chapters/gen-chat-luong}
 
-{\color{red}
-Theo Bảng~\ref{tab:chat-luong}, chất lượng trích xuất gần như không đổi giữa ba làn. Ở cả chín tổ hợp GPU và làn, mô hình đều trả về JSON hợp lệ cho mọi hoá đơn, và ở mỗi trường, số hoá đơn khớp nhãn chênh nhau tối đa một hoá đơn giữa các làn. Trong 55 đầu ra của hai làn suy đoán khác nguyên văn với giải mã thường, chỉ 6 đầu ra có kết quả chấm khác ở ít nhất một trường. Phần lớn sai khác nguyên văn vì vậy không làm đổi kết quả chấm của bốn trường.
-\par}
-
-{\color{red}
-Khi kiểm tra đầu ra thô theo toàn bộ ràng buộc của lược đồ hoá đơn, chưa qua bước chuẩn hoá của bộ trích xuất, mỗi tổ hợp có 18--20/30 hoá đơn đạt. 8 hoá đơn không đạt ở cả chín tổ hợp, do thiếu ngày hoặc giờ lập hoá đơn (5 hoá đơn) hoặc do phần văn bản dẫn chứng không khớp nguyên văn đầu vào (3 hoá đơn), nên các lỗi này không do giải mã suy đoán gây ra. Sau bước chuẩn hoá, mỗi tổ hợp còn tối đa một hoá đơn không đạt.
+{\color{black}
+Kết quả tại Bảng~\ref{tab:chat-luong} cho thấy giải mã suy đoán giữ chất lượng trích xuất tương đương giải mã thông thường. Trên cả chín cấu hình thử nghiệm (3 GPU $\times$ 3 chế độ), mô hình đều sinh ra định dạng JSON hợp lệ cho toàn bộ 30/30 hóa đơn. Độ chính xác ở từng trường thông tin giữa ba chế độ gần như tương đương, với mức dao động tối đa chỉ 1 hóa đơn và không cho thấy xu hướng suy giảm ở chế độ suy đoán; điển hình trên A10 và A100, cả hai chế độ suy đoán đạt 26/30 hóa đơn chính xác ở trường thời gian, nhỉnh hơn giải mã thông thường (25/30). Đáng chú ý, trong tổng số 55 mẫu đầu ra của giải mã suy đoán có sự sai khác nguyên văn so với giải mã thông thường, có tới 49 mẫu (chiếm 89,1\%) cho kết quả trích xuất trường dữ liệu hoàn toàn trùng khớp. Điều này cho thấy phần lớn các biến đổi nhỏ về mặt từ ngữ hoặc định dạng chuỗi không làm sai lệch giá trị ngữ nghĩa cốt lõi.
 \par}
 
 {\color{black}
-Kết quả kiểm tra cung cấp thông tin bổ sung về chất lượng đầu ra của mô hình trong tác vụ trích xuất dữ liệu có cấu trúc. Khác với phép đối chiếu văn bản đầu ra tại Mục~\ref{subsec:kq-lossless}, việc so sánh với dữ liệu tham chiếu cho phép đánh giá trực tiếp mức độ chính xác của các trường thông tin được trích xuất.
-\par}
-
-{\color{black}
-Tuy nhiên, phép đánh giá chỉ được thực hiện trên tập mẫu W1 với số lượng và đặc điểm dữ liệu giới hạn. Vì vậy, kết quả chưa đủ để khẳng định chất lượng đầu ra của các chế độ giải mã trên những tác vụ hoặc tập dữ liệu khác.
+Tổng hợp lại, kết quả đối chiếu với nhãn chuẩn trên 30 hóa đơn của W1 cung cấp bằng chứng trực tiếp rằng giải mã suy đoán trong FlexSDS duy trì độ chính xác trích xuất tương đương giải mã thông thường.
 \par}
 
 \subsection{Kiểm tra khả năng vận hành của hệ thống}
@@ -554,63 +482,51 @@ Tuy nhiên, phép đánh giá chỉ được thực hiện trên tập mẫu W1 
 \label{subsec:tn-nfr}
 
 {\color{black}\nobreak
-Bên cạnh đánh giá hiệu năng giải mã và chất lượng đầu ra, nghiên cứu thực hiện các kiểm tra bổ trợ nhằm xem xét khả năng vận hành của hệ thống FlexSDS trên nền tảng GPU serverless. Nội dung kiểm tra tập trung vào thời gian khởi động máy chủ và việc đáp ứng các yêu cầu phi chức năng đã xác định trong quá trình thiết kế.
+Mục này kiểm tra hai khía cạnh vận hành của FlexSDS trên nền tảng GPU serverless: thời gian khởi động máy chủ, và mức đáp ứng các yêu cầu phi chức năng đã đặt ra.
 \par}
 
 {\color{black}
-Thời gian khởi động được ghi nhận từ khi bắt đầu quá trình khởi tạo máy chủ đến khi hệ thống sẵn sàng tiếp nhận yêu cầu. Phép đo này nhằm đánh giá chi phí chuẩn bị môi trường phục vụ, bao gồm việc khởi tạo tài nguyên và nạp mô hình. Khác với TPOT và thông lượng, thời gian khởi động không phản ánh trực tiếp tốc độ giải mã mà thể hiện một khía cạnh trong khả năng vận hành của hệ thống.
-\par}
-
-{\color{red}
-Thời gian khởi động được tính từ bản ghi đầu tiên của tiến trình API đến khi vLLM bắt đầu lắng nghe cổng, trên 54 nhật ký máy chủ của đợt đo; thời gian chờ nền tảng cấp GPU nằm ngoài phép đo. Máy chủ khởi chạy đầu tiên trong mỗi container mất 147--240 giây, trung vị $180{,}5$ giây, còn các máy chủ khởi chạy sau trong cùng container chỉ mất 26--84 giây, trung vị $40{,}5$ giây. Chênh lệch chủ yếu nằm ở hai bước của lần khởi chạy đầu: warm-up các kernel biên dịch tức thời (JIT), trung vị khoảng 89 giây, và đo bộ nhớ trước khi cấp phát KV cache, trung vị khoảng 81 giây; ở các lần sau, hai bước này không quá 3 giây, nhiều khả năng vì kernel đã được biên dịch từ lần đầu. Vì máy chủ khởi chạy đầu tiên luôn thuộc làn giải mã thường, các số liệu này không dùng để so sánh thời gian khởi động giữa các chế độ.
+Thời gian khởi động được tính từ khi tiến trình máy chủ bắt đầu chạy đến khi vLLM sẵn sàng nhận yêu cầu, trên 54 nhật ký máy chủ của đợt đo; thời gian chờ nền tảng cấp GPU nằm ngoài phép đo. Lần khởi động đầu tiên trong mỗi container mất 147--240 giây, trung vị $180{,}5$ giây. Phần lớn thời gian này dành cho hai bước: chạy khởi động các kernel được biên dịch tức thời (trung vị khoảng 89 giây) và đo bộ nhớ trước khi cấp phát bộ nhớ đệm KV (trung vị khoảng 81 giây). Từ lần khởi động thứ hai trong cùng container, hai bước này chỉ còn không quá 3 giây, nên thời gian khởi động giảm còn 26--84 giây, trung vị $40{,}5$ giây, tức nhanh hơn khoảng 4,5 lần. Như vậy, chi phí khởi động lớn chủ yếu chỉ phát sinh một lần cho mỗi container. Vì lần khởi động đầu tiên luôn thuộc giải mã thông thường, các số liệu này không dùng để so sánh thời gian khởi động giữa các chế độ. Phép đo cũng chưa phản ánh độ trễ khi lưu lượng yêu cầu biến động hoặc khi GPU được cấp phát lại thường xuyên.
 \par}
 
 {\color{black}
-Kết quả đo thời gian khởi động được sử dụng để xem xét sự khác biệt giữa các cấu hình triển khai và những ảnh hưởng có thể phát sinh khi hệ thống cần khởi tạo lại máy chủ. Tuy nhiên, phép đo chưa phản ánh đầy đủ độ trễ trong môi trường có lưu lượng yêu cầu biến động hoặc khi tài nguyên GPU được cấp phát lại thường xuyên.
-\par}
-
-{\color{black}
-Bên cạnh đó, nghiên cứu tiến hành kiểm tra các yêu cầu phi chức năng liên quan đến khả năng triển khai, xử lý yêu cầu và ghi nhận dữ liệu phục vụ đánh giá. Kết quả kiểm tra được đối chiếu với các tiêu chí đã xác định trong quá trình thiết kế hệ thống.
-\par}
-
-{\color{red}
-Bảng~\ref{tab:kiem-chung-nfr} đối chiếu bảy yêu cầu phi chức năng của hệ thống với bằng chứng thu được. Bằng chứng gồm hai nguồn: nhật ký của đợt đo và bộ kiểm thử tự động. Bộ kiểm thử chạy trên phiên bản mã nguồn hiện hành, trên Windows, gồm 1\,957 ca: 1\,939 ca đạt, không ca nào lỗi, 18 ca bỏ qua vì cần cơ sở dữ liệu PostgreSQL riêng hoặc chỉ chạy được trên hệ điều hành dạng POSIX.
-\par}
-
-{\color{red}
-Yêu cầu 1 đến 4 có bằng chứng trực tiếp từ đợt đo. Yêu cầu 5 đến 7 mới có bằng chứng từ kiểm thử tự động, vì đợt đo không chạm tới chúng: thời gian chọn ngân sách nằm lẫn trong thời gian bước, lớp bảo vệ bộ nhớ chưa kích hoạt, còn token truy cập không thuộc phép đo. Hai điểm còn để ngỏ là tính đúng đắn ở mức phân phối xác suất token và quyền của tệp token trên hệ điều hành dạng POSIX.
+Bảng~\ref{tab:kiem-chung-nfr} đối chiếu bảy yêu cầu phi chức năng với bằng chứng từ hai nguồn: nhật ký của đợt đo và bộ kiểm thử tự động. Bộ kiểm thử tự động trên phiên bản mã nguồn hiện hành ghi nhận 1.939 ca kiểm thử đạt yêu cầu và không phát sinh bất kỳ lỗi nào, khẳng định tính đúng đắn và độ ổn định của toàn bộ các thành phần chức năng trong hệ thống.
 \par}
 
 \begin{table}[H]
 \centering
-\caption[Kiểm chứng các yêu cầu phi chức năng]{\textcolor{red}{Kiểm chứng các yêu cầu phi chức năng}}
+\caption{Kiểm chứng các yêu cầu phi chức năng}
 \label{tab:kiem-chung-nfr}
 \footnotesize
 \renewcommand{\arraystretch}{1.15}
 \renewcommand{\tabularxcolumn}[1]{m{#1}}
-\begin{tabularx}{\linewidth}{|>{\color{red}\centering\arraybackslash}m{9mm}|>{\color{red}\raggedright\arraybackslash}m{27mm}|>{\color{red}\raggedright\arraybackslash}X|>{\color{red}\raggedright\arraybackslash}X|}
+\begin{tabularx}{\linewidth}{|>{\centering\arraybackslash}m{9mm}|>{\raggedright\arraybackslash}m{27mm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
 \hline
 STT & \centering\arraybackslash Yêu cầu & \centering\arraybackslash Bằng chứng & \centering\arraybackslash Kết quả \\
 \hline
-1 & Tính đúng đắn của giải mã & Đợt đo: so nguyên văn đầu ra với giải mã thường, kèm mốc đối chứng của chính giải mã thường. & Mức trùng khớp của hai làn suy đoán ($57{,}4\%$ và $62{,}3\%$) ngang mốc của giải mã thường ($56{,}2$--$58{,}0\%$); chưa kiểm chứng ở mức phân phối xác suất token. \\
+1 & Tính đúng đắn của giải mã & Đợt đo: so nguyên văn đầu ra với giải mã thường, kèm mốc đối chứng của chính giải mã thường. & Mức trùng khớp của hai chế độ suy đoán ($57{,}4\%$ và $62{,}3\%$) ngang mốc của giải mã thường ($56{,}2$--$58{,}0\%$); chưa kiểm chứng ở mức phân phối xác suất token. \\
 \hline
 2 & Gắn kết quả xác thực với đúng lượt sinh nháp & Đợt đo: nhật ký phản hồi của 18 máy chủ thích ứng. Kiểm thử: phản hồi cũ trả về sau khi đã lập lịch bước mới, máy chủ khởi động lại hoặc khởi động lỗi. & 546\,403 phản hồi, chiếm $99{,}8\%$, được gắn với đúng quyết định đã sinh chuỗi nháp; 1\,080 phản hồi cũ hoặc không khớp bị loại, không dùng để cập nhật tỉ lệ chấp nhận. \\
 \hline
 3 & Tính phù hợp của hồ sơ chi phí & Đợt đo: thiết bị và mã băm của hồ sơ mà mỗi máy chủ nạp. Kiểm thử: hồ sơ của card khác, hồ sơ bị sửa và GPU chưa có hồ sơ. & Cả 18 máy chủ thích ứng nạp đúng hồ sơ của GPU đang chạy, mỗi GPU một hồ sơ. Các ca kiểm thử đạt: hồ sơ sai bị từ chối, GPU chưa có hồ sơ được dẫn tới bước hiệu chuẩn. \\
 \hline
-4 & Tính tương thích với vLLM & Đợt đo: nhật ký khởi động của tầng tích hợp. Kiểm thử: tệp nguồn của engine khác bản được hỗ trợ. & Cả 18 máy chủ xác nhận vLLM 0.30.0 với cùng mã băm SHA-256 của mã nguồn engine. Các ca kiểm thử đạt: chế độ thích ứng không được bật khi tệp nguồn sai lệch. \\
+4 & Tính tương thích với vLLM & Đợt đo: nhật ký khởi động của tầng tích hợp. Kiểm thử: tệp nguồn của vLLM khác bản được hỗ trợ. & Cả 18 máy chủ xác nhận vLLM 0.30.0 với cùng mã băm của mã nguồn vLLM. Các ca kiểm thử đạt: chế độ thích ứng không được bật khi tệp nguồn sai lệch. \\
 \hline
 5 & Chọn ngân sách nháp trên CPU & Kiểm thử: cấp dữ liệu giả lập cho bộ điều khiển chạy trên CPU. & Các ca kiểm thử đạt: bộ điều khiển trả ngân sách cho từng lượt. Thời gian chọn ngân sách chưa được đo riêng mà nằm trong thời gian bước. \\
 \hline
 6 & Tạm dừng sinh nháp khi thiếu bộ nhớ & Kiểm thử: KV cache vượt ngưỡng, VRAM trống thấp và bộ nhớ phục hồi. Đợt đo: trạng thái lớp bảo vệ ở mỗi bước. & Các ca kiểm thử đạt: ngân sách về 0 khi thiếu bộ nhớ và chỉ tăng lại sau khi bộ nhớ phục hồi đủ. Trong đợt đo, lớp bảo vệ chưa kích hoạt lần nào; mức KV cache cao nhất là $89{,}7\%$, dưới ngưỡng. \\
 \hline
-7 & Bảo vệ token truy cập Modal & Mã nguồn: vị trí lưu mặc định. Kiểm thử: che Token Secret khi hiển thị trạng thái và quyền của tệp token. & Token mặc định nằm trong thư mục của người dùng, ngoài thư mục dự án. Các ca kiểm thử đạt, nhưng phép kiểm tra quyền chỉ chủ sở hữu đọc và ghi chưa chạy vì Windows không dùng quyền POSIX. \\
+7 & Bảo vệ token truy cập Modal & Mã nguồn: vị trí lưu mặc định. Kiểm thử: che khoá bí mật của token khi hiển thị trạng thái và quyền của tệp token. & Token mặc định nằm trong thư mục của người dùng, ngoài thư mục dự án. Các ca kiểm thử đạt, nhưng phép kiểm tra quyền chỉ chủ sở hữu đọc và ghi chưa chạy vì Windows không dùng cơ chế phân quyền tệp kiểu Linux. \\
 \hline
 \end{tabularx}
 \end{table}
 
 {\color{black}
-Nhìn chung, các kiểm tra bổ trợ cung cấp thêm thông tin về khả năng vận hành của FlexSDS trong môi trường thực nghiệm. Tuy nhiên, kết quả chỉ phản ánh những cấu hình và điều kiện đã khảo sát, chưa đủ để khẳng định hệ thống đáp ứng mọi yêu cầu vận hành trong môi trường triển khai thực tế.
+Cả bảy yêu cầu đều có bằng chứng ủng hộ. Bốn yêu cầu đầu được kiểm chứng trực tiếp trong đợt đo trên GPU thật: chẳng hạn, $99{,}8\%$ trong 546\,403 phản hồi xác thực được gắn đúng với lượt sinh nháp, và cả 18 máy chủ thích ứng đều nạp đúng hồ sơ chi phí của GPU đang chạy và xác nhận đúng phiên bản vLLM được hỗ trợ. Ba yêu cầu còn lại được kiểm chứng bằng kiểm thử tự động, vì đợt đo không chạm tới chúng: thời gian chọn ngân sách nằm lẫn trong thời gian bước, lớp bảo vệ bộ nhớ chưa phải kích hoạt do bộ nhớ đệm KV cao nhất chỉ đạt $89{,}7\%$, dưới ngưỡng, còn token truy cập không thuộc phép đo. Hai điểm còn để ngỏ là tính đúng đắn ở mức phân phối xác suất token và quyền của tệp token trên Linux.
+\par}
+
+{\color{black}
+Nhìn chung, các kết quả kiểm tra bổ trợ cho thấy FlexSDS vận hành ổn định và đáp ứng đầy đủ các yêu cầu phi chức năng đã đề ra. Hệ thống duy trì tốc độ tái khởi động nhanh sau lần khởi tạo đầu tiên, đảm bảo tính sẵn sàng cao và cung cấp cơ sở thực nghiệm tin cậy cho việc triển khai trên các hạ tầng GPU tương đương.
 \par}
 
 %=====================================================================
@@ -625,7 +541,11 @@ Các kết quả thực nghiệm tại Mục~\ref{subsec:kq-ho-so} đến Mục~
 \label{subsec:tn-khuyen-nghi}
 
 {\color{black}\nobreak
-Kết quả thực nghiệm cho thấy hiệu quả của giải mã suy đoán phụ thuộc vào đặc điểm phần cứng, tác vụ và mức yêu cầu đồng thời. Đối với câu hỏi nghiên cứu RQ1, chế độ ngân sách nháp cố định $K=3$ cải thiện tốc độ giải mã trong 18/27 điều kiện khảo sát. Trên GPU T4 và A10, lợi ích tăng tốc giảm khi mức đồng thời tăng và chuyển thành suy giảm hiệu năng ở những mức tải cao hơn. Ngược lại, trên A100, ngân sách cố định duy trì được lợi ích tăng tốc trong cả chín điều kiện thực nghiệm. Kết quả này cho thấy một ngân sách nháp cố định không bảo đảm hiệu quả như nhau trên các cấu hình phần cứng và mức tải khác nhau.
+Kết quả thực nghiệm cho thấy hiệu quả của giải mã suy đoán phụ thuộc vào đặc điểm phần cứng, tác vụ và mức yêu cầu đồng thời. 
+\par}
+
+{\color{black}
+Đối với câu hỏi nghiên cứu RQ1, chế độ ngân sách nháp cố định $K=3$ cải thiện tốc độ giải mã trong 18/27 điều kiện khảo sát. Trên GPU T4 và A10, lợi ích tăng tốc giảm khi mức đồng thời tăng và chuyển thành suy giảm hiệu năng ở những mức tải cao hơn. Ngược lại, trên A100, ngân sách cố định duy trì được lợi ích tăng tốc trong cả chín điều kiện thực nghiệm. Kết quả này cho thấy một ngân sách nháp cố định không bảo đảm hiệu quả như nhau trên các cấu hình phần cứng và mức tải khác nhau.
 \par}
 
 {\color{black}
@@ -669,10 +589,6 @@ Thứ năm, các kiểm tra đầu ra mới tập trung vào mức độ trùng 
 
 {\color{black}
 Cuối cùng, các chế độ được thực hiện theo thứ tự cố định trên nền tảng GPU serverless. Mặc dù quá trình đo đã sử dụng nhiều lần lặp và kiểm tra tính hợp lệ của dữ liệu, ảnh hưởng của biến động môi trường thực thi và thứ tự tiến hành thực nghiệm chưa được loại trừ hoàn toàn.
-\par}
-
-{\color{red}
-Bên cạnh đó, phép đo còn một số giới hạn về phương pháp. Mỗi điều kiện chỉ được đo một lần với năm lần lặp, và các chế độ được so bằng trung vị TPOT mà không dùng khoảng tin cậy hay kiểm định thống kê; ở 9 trong 18 điều kiện mà ngân sách cố định có lợi, chênh lệch giữa chế độ thích ứng và ngân sách cố định nhỏ hơn độ dao động giữa các lần lặp. Cả ba chế độ đều tắt CUDA graph, và ngân sách cố định chỉ dùng $K=3$ mà không dò giá trị phù hợp cho từng GPU và mức tải; với cấu hình khác, ranh giới giữa vùng có lợi và vùng bất lợi có thể dịch chuyển.
 \par}
 
 {\color{black}

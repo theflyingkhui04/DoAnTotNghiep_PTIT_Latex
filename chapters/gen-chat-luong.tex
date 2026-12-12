@@ -1,6 +1,6 @@
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
-\caption{Số hoá đơn có trường trích xuất khớp nhãn MC-OCR trên 30 hoá đơn của W1}
+\caption[Số hoá đơn có trường trích xuất khớp nhãn MC-OCR]{Số hoá đơn có trường trích xuất khớp nhãn MC-OCR trên 30 hoá đơn của W1 (mức 1 yêu cầu đồng thời)}
 \label{tab:chat-luong}
 \small
 \setlength{\tabcolsep}{4pt}
@@ -8,7 +8,7 @@
 \renewcommand{\tabularxcolumn}[1]{m{#1}}
 \begin{tabularx}{\linewidth}{|c|l|*{5}{>{\centering\arraybackslash}X|}}
 \hline
-\textbf{GPU} & \multicolumn{1}{c|}{\textbf{Làn}} & \textbf{JSON hợp lệ} & \textbf{Người bán} & \textbf{Địa chỉ} & \textbf{Thời gian} & \textbf{Tổng tiền} \\
+\textbf{GPU} & \multicolumn{1}{c|}{\textbf{Chế độ}} & \textbf{JSON hợp lệ} & \textbf{Người bán} & \textbf{Địa chỉ} & \textbf{Thời gian} & \textbf{Tổng tiền} \\
 \hline
 \multirow{3}{*}{NVIDIA T4} & Giải mã thường & 30/30 & 26/30 & 21/30 & 26/30 & 29/30 \\
 \cline{2-7}
@@ -30,6 +30,4 @@
 \hline
 \end{tabularx}
 
-\vspace{2pt}
-{\footnotesize Đầu ra ở lần lặp đo đầu tiên của các hàng một yêu cầu. Nhãn gốc của bộ dữ liệu chỉ dùng để chấm, không đưa vào prompt; giá trị và nhãn được bỏ dấu tiếng Việt trước khi so, vì văn bản đầu vào của W1 không dấu.}
 \end{table}
