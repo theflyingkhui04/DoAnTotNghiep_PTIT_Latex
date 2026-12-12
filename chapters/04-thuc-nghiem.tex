@@ -87,18 +87,14 @@ Thực nghiệm sử dụng ba chế độ giải mã gồm giải mã thông th
 \hline
 \centering\arraybackslash Chế độ & Bộ nháp & \centering\arraybackslash Cách lựa chọn ngân sách \\
 \hline
-Giải mã thông thường (Baseline) & Không sử dụng & Mô hình đích trực tiếp sinh token, không thực hiện giải mã suy đoán. \\
+Giải mã thông thường & Không sử dụng & Mô hình đích trực tiếp sinh token, không thực hiện giải mã suy đoán. \\
 \hline
-Ngân sách cố định (Fixed) & EAGLE-3.1 & Duy trì ngân sách nháp $K=3$ trong suốt quá trình phục vụ. \\
+Ngân sách cố định & EAGLE-3.1 & Duy trì ngân sách nháp $K=3$ trong suốt quá trình phục vụ. \\
 \hline
-Ngân sách thích ứng (Adaptive) & EAGLE-3.1 & Lựa chọn ngân sách $K$ từ 0 đến 4 tại mỗi bước giải mã dựa trên hồ sơ chi phí GPU và thông tin thu thập trong quá trình phục vụ. \\
+Ngân sách thích ứng & EAGLE-3.1 & Lựa chọn ngân sách $K$ từ 0 đến 4 tại mỗi bước giải mã dựa trên hồ sơ chi phí GPU và thông tin thu thập trong quá trình phục vụ. \\
 \hline
 \end{tabularx}
 \end{table}
-
-{\color{black}
-Để bảo đảm tính nhất quán, các chế độ được đánh giá trên cùng loại GPU, mô hình đích, tập dữ liệu và mức yêu cầu đồng thời trong từng điều kiện thực nghiệm. Hai chế độ giải mã suy đoán sử dụng cùng bộ nháp và khác nhau ở phương pháp lựa chọn ngân sách, qua đó cho phép đánh giá ảnh hưởng của cơ chế điều chỉnh thích ứng đến hiệu năng giải mã.
-\par}
 
 \subsection{Tác vụ và dữ liệu}
 \label{sec:workload}
@@ -127,27 +123,11 @@ W3 & Sinh văn bản phân tích nghiệp vụ từ dữ liệu tổng hợp & 1
 \end{tabularx}
 \end{table}
 
-{\color{black}
-Đối với W1, dữ liệu đầu vào là văn bản được nhận dạng từ ảnh hóa đơn thuộc bộ dữ liệu MC-OCR, đã loại bỏ dấu tiếng Việt. Mô hình được yêu cầu trích xuất các trường thông tin theo một cấu trúc JSON xác định trước. Với W2, nhóm xây dựng các câu hỏi tiếng Việt liên quan đến truy vấn dữ liệu hóa đơn, bao gồm lọc, tổng hợp, nhóm và sắp xếp dữ liệu. Đối với W3, các tình huống phân tích nghiệp vụ do nhóm xây dựng, tập trung vào xu hướng, cơ cấu mặt hàng, rủi ro và đối soát dữ liệu.
-\par}
-
-{\color{black}
-Tập dữ liệu của mỗi tác vụ được cố định trước khi thực nghiệm và sử dụng thống nhất cho cả ba chế độ giải mã. Do số yêu cầu trong mỗi lần đo lớn hơn số mẫu của từng tác vụ, các mẫu được sử dụng lặp lại theo thứ tự nhằm bảo đảm các chế độ được đánh giá trên cùng dữ liệu đầu vào.
-\par}
-
-{\color{black}
-Ba tác vụ có sự khác biệt về độ dài đầu vào và đầu ra. W1 có độ dài đầu vào trung bình khoảng 1\,994 token và đầu ra khoảng 1\,416 token. W2 có đầu vào trung bình khoảng 369 token và đầu ra khoảng 82 token, trong khi W3 có đầu vào khoảng 182 token và đầu ra khoảng 500 token. Những khác biệt này cho phép khảo sát hiệu năng giải mã trong các điều kiện độ dài ngữ cảnh và đặc điểm sinh văn bản khác nhau.
-\par}
-
-{\color{black}
-Trong cùng một tác vụ, độ dài đầu ra trung bình giữa ba chế độ giải mã chênh lệch không quá 1\%, giúp hạn chế ảnh hưởng của sự khác biệt về số token sinh ra khi so sánh hiệu năng.
-\par}
-
 \subsection{Quy trình và phương pháp đo thực nghiệm}
 \label{subsec:tn-kich-ban}
 
 {\color{black}\nobreak
-Thực nghiệm được tổ chức trên ba GPU NVIDIA T4, A10 và A100-SXM4-80GB, kết hợp với ba tác vụ W1, W2, W3 và ba mức yêu cầu đồng thời gồm 1, 8 và 32. Tổng cộng có 27 điều kiện thực nghiệm, mỗi điều kiện được đánh giá trên ba chế độ giải mã: thông thường, ngân sách cố định và ngân sách thích ứng, tương ứng với 81 ô đo.
+Thực nghiệm được tổ chức trên ba GPU NVIDIA T4, A10 và A100, kết hợp với ba tác vụ W1, W2, W3 và ba mức yêu cầu đồng thời gồm 1, 8 và 32. Tổng cộng có 27 điều kiện thực nghiệm, mỗi điều kiện được đánh giá trên ba chế độ giải mã: thông thường, ngân sách cố định và ngân sách thích ứng, tương ứng với 81 ô đo.
 \par}
 
 {\color{black}
