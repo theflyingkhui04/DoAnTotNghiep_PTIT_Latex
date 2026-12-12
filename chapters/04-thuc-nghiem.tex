@@ -66,20 +66,14 @@ A100 & HBM2e & 2\,039~GB/s & 312~TFLOPS \\
 \end{table}
 
 {\color{black}
-Về môi trường phần mềm, các máy chủ thực nghiệm được triển khai trên Ubuntu 22.04, sử dụng CUDA 13.0, Python 3.11, PyTorch 2.13.0 và vLLM 0.30.0. Phiên bản vLLM được bổ sung một bản sửa lỗi liên quan đến việc ghi nhận số token nháp trong quá trình trả kết quả theo luồng, nhằm bảo đảm tính đầy đủ của dữ liệu phục vụ đánh giá.
-\par}
-{\color{black}
-Mô hình đích được sử dụng là Qwen2.5-7B-Instruct, với trọng số lượng tử hóa 4 bit theo phương pháp AWQ. Hai chế độ giải mã suy đoán sử dụng chung bộ nháp EAGLE-3.1 được huấn luyện tương ứng với mô hình đích. Do giới hạn hỗ trợ phần cứng, GPU T4 sử dụng kiểu dữ liệu float16 và kernel AWQ thông thường, trong khi A10 và A100 sử dụng bfloat16 cùng kernel AWQ Marlin.
-\par}
-{\color{black}
-Để hạn chế ảnh hưởng của sự khác biệt môi trường thực thi, các chế độ giải mã được so sánh trên cùng một GPU vật lý với cấu hình phần mềm và mô hình tương ứng. Driver GPU trên cả ba loại thiết bị đều sử dụng phiên bản 620.70.06.
+Về môi trường phần mềm, các máy chủ thực nghiệm được triển khai trên Ubuntu 22.04, sử dụng CUDA 13.0, Python 3.11, PyTorch 2.13.0 và vLLM 0.30.0. Mô hình đích được sử dụng là Qwen2.5-7B-Instruct, với trọng số lượng tử hóa 4 bit theo phương pháp AWQ. Hai chế độ giải mã suy đoán sử dụng chung bộ nháp EAGLE-3.1 được huấn luyện tương ứng với mô hình đích.
 \par}
 
 \subsection{Các chế độ so sánh}
 \label{subsec:tn-che-do}
 
 {\color{black}\nobreak
-Thực nghiệm sử dụng ba chế độ giải mã gồm giải mã thông thường (Baseline), giải mã suy đoán với ngân sách cố định (Fixed) và giải mã suy đoán với ngân sách thích ứng (Adaptive). Trong đó, Baseline được sử dụng làm mốc tham chiếu hiệu năng, Fixed sử dụng bộ nháp EAGLE-3.1 với ngân sách $K=3$, còn Adaptive sử dụng cùng bộ nháp nhưng điều chỉnh ngân sách trong khoảng từ 0 đến 4 theo cơ chế FlexSDS đã trình bày tại Chương~\ref{chap:thiet-ke}. Cấu hình của ba chế độ được tổng hợp trong bảng dưới đây.
+Thực nghiệm sử dụng ba chế độ giải mã gồm giải mã thông thường, giải mã suy đoán với ngân sách cố định và giải mã suy đoán với ngân sách thích ứng. Ba chế độ giải mã được mô tả trong bảng sau.
 \par}
 
 \begin{table}[H]
