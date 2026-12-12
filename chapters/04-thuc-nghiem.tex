@@ -5,23 +5,23 @@
 % Chữ đỏ là bản nháp chờ nhóm duyệt.
 
 {\color{black}
-Ở chương này, nhóm sẽ trình bày quá trình thực nghiệm và đánh giá hiệu quả của hệ thống FlexSDS đã được nói đến trong Chương 3. Các thực nghiệm được thực hiện nhằm khảo sát mức ảnh hưởng của ngân sách nháp đến hiệu năng giải mã suy đoán và cũng đánh giá khả năng điều chỉnh ngân sách thích ứng trong các điều kiện phần cứng và mức tải khác nhau. Nội dung chương bao gồm thiết lập môi trường và phương pháp đánh giá, phân tích hồ sơ chi phí trên các GPU, so sánh hiệu năng giữa các chế độ giải mã và thực hiện các kiểm tra bổ trợ. Trên cơ sở kết quả thu được, chương thảo luận về hiệu quả, những hạn chế và phạm vi áp dụng của phương pháp đề xuất.
+Ở chương này, nhóm sẽ trình bày quá trình thực nghiệm và đánh giá hiệu quả của hệ thống FlexSDS đã được trình bày trong Chương 3. Các thực nghiệm nhằm khảo sát mức ảnh hưởng của ngân sách nháp đến hiệu năng giải mã suy đoán và cũng đánh giá khả năng điều chỉnh ngân sách thích ứng trong các điều kiện phần cứng và mức tải khác nhau. Nội dung chương bao gồm thiết lập môi trường và phương pháp đánh giá, phân tích hồ sơ chi phí trên các GPU, so sánh hiệu năng giữa các chế độ giải mã và thực hiện các kiểm tra bổ trợ. Trên cơ sở kết quả thu được, chương thảo luận về hiệu quả, những hạn chế và phạm vi áp dụng của phương pháp đề xuất.
 \par}
 
 %=====================================================================
 \section{Mục tiêu và phương pháp đánh giá}
 \label{sec:muc-tieu-tn}
 
-{\color{black}
-Các thực nghiệm được xây dựng nhằm đánh giá hiệu năng của phương pháp giải mã suy đoán với ngân sách nháp thích ứng trong hệ thống FlexSDS. Trọng tâm đánh giá là ảnh hưởng của ngân sách nháp đến tốc độ giải mã và khả năng duy trì hiệu năng khi điều kiện phần cứng, tác vụ và mức tải thay đổi. Trên cơ sở đó, quá trình thực nghiệm tập trung trả lời hai câu hỏi nghiên cứu đã đặt ra. Với RQ1, mục tiêu là giải mã suy đoán với ngân sách nháp cố định mang lại hiệu quả như thế nào so với giải mã thông thường trên các GPU, tác vụ và mức tải khác nhau? Với RQ2, mục tiêu là trả lời được phương pháp điều chỉnh ngân sách nháp thích ứng có thể cải thiện hiệu năng và hạn chế suy giảm tốc độ giải mã so với ngân sách cố định trong những điều kiện thực nghiệm nào?
+{\color{black}\nobreak
+Các thực nghiệm được xây dựng nhằm đánh giá hiệu năng của phương pháp giải mã suy đoán với ngân sách nháp thích ứng trong hệ thống FlexSDS. Trọng tâm đánh giá là ảnh hưởng của ngân sách nháp đến tốc độ giải mã và khả năng duy trì hiệu năng khi điều kiện phần cứng, tác vụ và mức tải thay đổi. Trên cơ sở đó, quá trình thực nghiệm tập trung trả lời hai câu hỏi nghiên cứu đã đặt ra. Với RQ1, thực nghiệm cần xác định ngân sách nháp cố định làm giảm hay tăng thời gian sinh mỗi token so với giải mã thông thường, và mức chênh lệch là bao nhiêu, trên từng GPU, tác vụ và mức yêu cầu đồng thời. Với RQ2, thực nghiệm cần xác định phương pháp điều chỉnh ngân sách nháp thích ứng làm thay đổi thời gian sinh mỗi token và thông lượng như thế nào so với giải mã thông thường và ngân sách cố định.
 \par}
 
 {\color{black}
-Để trả lời các câu hỏi nghiên cứu, nhóm đã sử dụng phương pháp thực nghiệm so sánh có kiểm soát với ba chế độ giải mã. Đầu tiên là giải mã thông thường, nghĩa là sử dụng mô hình đích để sinh token trực tiếp, làm cơ sở đối chiếu hiệu năng. Thứ hai là giải mã suy đoán với ngân sách cố định. Nhóm sử dụng một ngân sách nháp được xác định trước nhằm đánh giá hiệu quả và những hạn chế của việc duy trì ngân sách không đổi. Cuối cùng là giải mã suy đoán với ngân sách thích ứng. Đây là phương pháp điều chỉnh ngân sách nháp theo cơ chế đề xuất trong Chương 3 nhằm đánh giá khả năng thích nghi với điều kiện phục vụ. Các chế độ được đánh giá trong cùng điều kiện về phần cứng, mô hình và dữ liệu đầu vào nhằm bảo đảm tính nhất quán khi so sánh. Thực nghiệm được tiến hành trên ba GPU NVIDIA T4, A10 và A100, kết hợp với ba tác vụ và các mức yêu cầu đồng thời khác nhau.
+Để trả lời các câu hỏi nghiên cứu, nhóm đã sử dụng phương pháp thực nghiệm so sánh có kiểm soát với ba chế độ giải mã. Đầu tiên là giải mã thông thường, nghĩa là sử dụng mô hình đích để sinh token trực tiếp, làm cơ sở đối chiếu hiệu năng. Thứ hai là giải mã suy đoán với ngân sách cố định. Nhóm sử dụng một ngân sách nháp được xác định trước nhằm đánh giá hiệu quả và những hạn chế của việc duy trì ngân sách không đổi. Cuối cùng là giải mã suy đoán với ngân sách thích ứng. Đây là phương pháp điều chỉnh ngân sách nháp theo cơ chế đề xuất trong Chương~\ref{chap:thiet-ke} nhằm đánh giá khả năng thích nghi với điều kiện phục vụ. Các chế độ được đánh giá trong cùng điều kiện về phần cứng, mô hình và dữ liệu đầu vào nhằm bảo đảm tính nhất quán khi so sánh. Thực nghiệm được tiến hành trên ba GPU NVIDIA T4, A10 và A100, kết hợp với ba tác vụ và các mức yêu cầu đồng thời khác nhau.
 \par}
 
 {\color{black}
-Hiệu năng được đánh giá chủ yếu thông qua thời gian trung bình sinh mỗi token đầu ra (Time Per Output Token, TPOT) và thông lượng sinh token (Throughput). Trong đó, TPOT phản ánh độ trễ của quá trình giải mã, còn thông lượng thể hiện khả năng xử lý token của hệ thống trong một đơn vị thời gian. Hệ số tăng tốc được sử dụng để biểu diễn mức chênh lệch hiệu năng giữa các chế độ so với giải mã thông thường. Đối với RQ1, kết quả được phân tích nhằm xác định những điều kiện mà ngân sách nháp cố định mang lại lợi ích tăng tốc hoặc gây suy giảm hiệu năng. Đối với RQ2, việc đánh giá tập trung vào khả năng cải thiện hiệu năng của cơ chế thích ứng, đặc biệt trong các trường hợp ngân sách cố định không còn phù hợp.
+Hiệu năng được đánh giá chủ yếu thông qua TPOT và thông lượng sinh token. Trong đó, TPOT phản ánh độ trễ của quá trình giải mã, còn thông lượng thể hiện khả năng xử lý token của hệ thống trong một đơn vị thời gian. Hệ số tăng tốc được sử dụng để biểu diễn mức chênh lệch hiệu năng giữa các chế độ so với giải mã thông thường. Đối với RQ1, kết quả được phân tích nhằm xác định những điều kiện mà ngân sách nháp cố định mang lại lợi ích tăng tốc hoặc gây suy giảm hiệu năng. Đối với RQ2, việc đánh giá tập trung vào khả năng cải thiện hiệu năng của cơ chế thích ứng, đặc biệt trong các trường hợp ngân sách cố định không còn phù hợp.
 \par}
 
 {\color{black}
@@ -36,30 +36,30 @@ Bên cạnh các chỉ số hiệu năng, nghiên cứu còn thực hiện nhữ
 \label{subsec:tn-moi-truong}
 
 
-Các thực nghiệm được triển khai trên nền tảng GPU serverless Modal, sử dụng tài nguyên GPU thuê thay vì phần cứng cục bộ. Nhóm lựa chọn ba loại GPU NVIDIA T4, A10 và A100-SXM4-80GB nhằm đánh giá hiệu năng giải mã suy đoán trên các cấu hình phần cứng có năng lực xử lý khác nhau. Trong đó, T4 đại diện cho nhóm GPU có tài nguyên tính toán hạn chế, A10 thuộc nhóm trung gian và A100 có năng lực tính toán cùng băng thông bộ nhớ cao hơn.
+Các thực nghiệm được triển khai trên nền tảng GPU serverless Modal, sử dụng tài nguyên GPU thuê thay vì phần cứng cục bộ. Nhóm lựa chọn ba loại GPU NVIDIA T4, A10 và A100 nhằm đánh giá hiệu năng giải mã suy đoán trên các cấu hình phần cứng có năng lực xử lý khác nhau. Trong đó, T4 đại diện cho nhóm GPU có tài nguyên tính toán hạn chế, A10 thuộc nhóm trung gian và A100 có năng lực tính toán cùng băng thông bộ nhớ cao hơn.
 
 {\color{black}
-Sự khác biệt về đặc tính phần cứng có thể ảnh hưởng trực tiếp đến hiệu quả giải mã suy đoán. Vì vậy, việc sử dụng ba loại GPU cho phép khảo sát mức độ thay đổi hiệu năng khi cùng một phương pháp giải mã được triển khai trên các cấu hình phần cứng khác nhau. \textcolor{red}{Bảng~\ref{tab:gpu-thong-so} tóm tắt các thông số liên quan đến giải mã của ba GPU.}
+Sự khác biệt về đặc tính phần cứng có thể ảnh hưởng trực tiếp đến hiệu quả giải mã suy đoán. Vì vậy, việc sử dụng ba loại GPU cho phép khảo sát mức độ thay đổi hiệu năng khi cùng một phương pháp giải mã được triển khai trên các cấu hình phần cứng khác nhau. Bảng~\ref{tab:gpu-thong-so} tóm tắt các thông số phần cứng liên quan đến quá trình giải mã của ba GPU.
 \par}
 
 \begin{table}[H]
 \centering
-\caption[Thông số liên quan đến giải mã của ba GPU]{\textcolor{red}{Thông số liên quan đến giải mã của ba GPU~\cite{nvidia-t4,nvidia-a10,nvidia-a100}}}
+\caption[Thông số liên quan đến giải mã của ba GPU]{Thông số liên quan đến giải mã của ba GPU~\cite{nvidia-t4,nvidia-a10,nvidia-a100}}
 \label{tab:gpu-thong-so}
-\small\color{red}
+\small
 \setlength{\tabcolsep}{5pt}
 \renewcommand{\arraystretch}{1.15}
 \renewcommand{\tabularxcolumn}[1]{m{#1}}
-\begin{tabularx}{\linewidth}{|l|c|*{3}{>{\centering\arraybackslash}X|}}
+\begin{tabularx}{\linewidth}{|l|c|*{2}{>{\centering\arraybackslash}X|}}
 \hline
-\multirow{2}{*}{GPU} & Loại & Băng thông & FP16 & Thời gian \\
- & bộ nhớ & bộ nhớ & Tensor Core & đọc trọng số \\
+\multirow{2}{*}{GPU} & Loại & Băng thông & FP16 \\
+ & bộ nhớ & bộ nhớ & Tensor Core \\
 \hline
-T4 & GDDR6 & 320~GB/s & 65~TFLOPS & 17{,}4~ms \\
+T4 & GDDR6 & 320~GB/s & 65~TFLOPS \\
 \hline
-A10 & GDDR6 & 600~GB/s & 125~TFLOPS & 9{,}3~ms \\
+A10 & GDDR6 & 600~GB/s & 125~TFLOPS \\
 \hline
-A100-SXM4-80GB & HBM2e & 2\,039~GB/s & 312~TFLOPS & 2{,}7~ms \\
+A100 & HBM2e & 2\,039~GB/s & 312~TFLOPS \\
 \hline
 \end{tabularx}
 
@@ -78,7 +78,7 @@ Mô hình đích được sử dụng là Qwen2.5-7B-Instruct, với trọng s�
 \subsection{Các chế độ so sánh}
 \label{subsec:tn-che-do}
 
-{\color{black}
+{\color{black}\nobreak
 Thực nghiệm sử dụng ba chế độ giải mã gồm giải mã thông thường (Baseline), giải mã suy đoán với ngân sách cố định (Fixed) và giải mã suy đoán với ngân sách thích ứng (Adaptive). Trong đó, Baseline được sử dụng làm mốc tham chiếu hiệu năng, Fixed sử dụng bộ nháp EAGLE-3.1 với ngân sách $K=3$, còn Adaptive sử dụng cùng bộ nháp nhưng điều chỉnh ngân sách trong khoảng từ 0 đến 4 theo cơ chế FlexSDS đã trình bày tại Chương~\ref{chap:thiet-ke}. Cấu hình của ba chế độ được tổng hợp trong bảng dưới đây.
 \par}
 
@@ -109,7 +109,7 @@ Ngân sách thích ứng (Adaptive) & EAGLE-3.1 & Lựa chọn ngân sách $K$ t
 \subsection{Tác vụ và dữ liệu}
 \label{sec:workload}
 
-{\color{black}
+{\color{black}\nobreak
 Thực nghiệm sử dụng ba tác vụ W1, W2 và W3, tương ứng với ba bước trong quy trình xử lý thông tin hóa đơn: trích xuất dữ liệu từ văn bản hóa đơn, chuyển câu hỏi thành truy vấn SQL và tạo báo cáo phân tích từ dữ liệu đã tổng hợp. Các tác vụ được lựa chọn nhằm đánh giá hiệu năng giải mã suy đoán trên những dạng đầu ra có đặc điểm khác nhau, từ dữ liệu có cấu trúc đến văn bản tự do. Thông tin về các tác vụ được tổng hợp trong Bảng~\ref{tab:workload}.
 \par}
 
@@ -152,7 +152,7 @@ Trong cùng một tác vụ, độ dài đầu ra trung bình giữa ba chế đ
 \subsection{Quy trình và phương pháp đo thực nghiệm}
 \label{subsec:tn-kich-ban}
 
-{\color{black}
+{\color{black}\nobreak
 Thực nghiệm được tổ chức trên ba GPU NVIDIA T4, A10 và A100-SXM4-80GB, kết hợp với ba tác vụ W1, W2, W3 và ba mức yêu cầu đồng thời gồm 1, 8 và 32. Tổng cộng có 27 điều kiện thực nghiệm, mỗi điều kiện được đánh giá trên ba chế độ giải mã: thông thường, ngân sách cố định và ngân sách thích ứng, tương ứng với 81 ô đo.
 \par}
 
@@ -213,7 +213,7 @@ Kết quả thực nghiệm được so sánh theo từng điều kiện tương
 \section{Hồ sơ chi phí của ba GPU}
 \label{subsec:kq-ho-so}
 
-{\color{black}
+{\color{black}\nobreak
 Hồ sơ chi phí GPU được xây dựng nhằm cung cấp dữ liệu đầu vào cho bộ điều khiển FlexSDS trong quá trình lựa chọn ngân sách nháp. Như đã trình bày tại Chương~\ref{chap:thiet-ke}, hồ sơ biểu diễn thời gian thực hiện một bước giải mã theo ngân sách nháp $K$ và kích thước batch $B$. Bảng~\ref{tab:ho-so} tổng hợp các giá trị chi phí tương ứng trên ba GPU NVIDIA T4, A10 và A100 với cặp mô hình được sử dụng trong thực nghiệm.
 \par}
 
@@ -239,7 +239,7 @@ Nhìn chung, hồ sơ chi phí cho thấy cùng một ngân sách nháp có th�
 \section{Đánh giá hiệu năng với ngân sách nháp cố định}
 \label{sec:tn-rq1}
 
-{\color{black}
+{\color{black}\nobreak
 Mục này đánh giá hiệu năng của giải mã suy đoán với ngân sách nháp cố định nhằm trả lời câu hỏi nghiên cứu RQ1. Thực nghiệm so sánh chế độ ngân sách cố định $K=3$ với giải mã thông thường trên ba GPU NVIDIA T4, A10 và A100, tương ứng với các tác vụ và mức yêu cầu đồng thời đã trình bày tại Mục~\ref{sec:thiet-lap}.
 \par}
 
@@ -250,7 +250,7 @@ Kết quả được phân tích dựa trên thời gian trung bình sinh mỗi 
 \subsection{Kết quả hiệu năng theo GPU và mức đồng thời}
 \label{subsec:tn-tang-toc}
 
-{\color{black}
+{\color{black}\nobreak
 Kết quả thực nghiệm được tổng hợp theo từng GPU, tác vụ và mức yêu cầu đồng thời nhằm đánh giá hiệu năng của giải mã suy đoán với ngân sách nháp cố định $K=3$ so với giải mã thông thường. Hệ số tăng tốc được tính từ tỉ số TPOT của hai chế độ trong cùng điều kiện thực nghiệm. Giá trị lớn hơn 1 thể hiện sự cải thiện tốc độ giải mã, trong khi giá trị nhỏ hơn 1 cho thấy hiệu năng bị suy giảm. Kết quả đo trên ba GPU được trình bày trong Bảng~\ref{tab:t4}, \ref{tab:a10} và~\ref{tab:a100}.
 \par}
 
@@ -289,11 +289,11 @@ Như vậy, đối với câu hỏi nghiên cứu RQ1, giải mã suy đoán v�
 \subsection{Phân tích hiệu quả của ngân sách nháp cố định}
 \label{subsec:tn-hoa-von}
 
-{\color{black}
+{\color{black}\nobreak
 Để giải thích sự khác biệt hiệu năng quan sát được tại Mục~\ref{subsec:tn-tang-toc}, nghiên cứu đối chiếu số token đầu ra trung bình trong mỗi vòng suy đoán với chi phí tương đối của một vòng giải mã. Theo điều kiện hòa vốn đã trình bày tại Mục~\ref{subsec:phan-tich-tang-toc}, giải mã suy đoán có lợi khi số token đầu ra trung bình mỗi vòng, ký hiệu là $\tau$, lớn hơn tỉ số chi phí $r$ giữa một vòng suy đoán và một bước giải mã thông thường. Bảng~\ref{tab:tach-tang-toc} tổng hợp các giá trị chi phí tương đối theo GPU, tác vụ và mức yêu cầu đồng thời.
 \par}
 
-\begin{table}[!t]
+\begin{table}[H]
 \centering
 \caption[Chi phí tương đối của một vòng ngân sách cố định]{\textcolor{red}{Chi phí tương đối $r$ của một vòng ngân sách cố định so với một bước giải mã thường}}
 \label{tab:tach-tang-toc}
@@ -354,7 +354,7 @@ Như vậy, sự khác biệt hiệu năng của ngân sách nháp cố định 
 \section{Đánh giá hiệu năng với ngân sách nháp thích ứng}
 \label{sec:tn-rq2}
 
-{\color{black}
+{\color{black}\nobreak
 Mục này đánh giá hiệu quả của phương pháp điều chỉnh ngân sách nháp thích ứng trong hệ thống FlexSDS nhằm trả lời câu hỏi nghiên cứu RQ2. Thực nghiệm tập trung so sánh chế độ thích ứng với giải mã thông thường và giải mã suy đoán sử dụng ngân sách cố định $K=3$ trên cùng các điều kiện phần cứng, tác vụ và mức yêu cầu đồng thời.
 \par}
 
@@ -366,7 +366,7 @@ Việc đánh giá được thực hiện theo hai khía cạnh: hiệu năng gi
 \label{subsec:tn-tpot}
 \label{subsec:tn-thong-luong}
 
-{\color{black}
+{\color{black}\nobreak
 Hiệu năng của phương pháp điều chỉnh ngân sách nháp thích ứng được đánh giá trên 27 điều kiện thực nghiệm, tương ứng với ba GPU, ba tác vụ và ba mức yêu cầu đồng thời. Trong mỗi điều kiện, chế độ thích ứng (Adaptive) được so sánh với giải mã thông thường (Baseline) và giải mã suy đoán với ngân sách cố định (Fixed) nhằm xác định khả năng duy trì lợi ích tăng tốc và hạn chế suy giảm hiệu năng.
 \par}
 
@@ -448,7 +448,7 @@ Nhìn chung, kết quả thực nghiệm cho thấy phương pháp điều chỉ
 \subsection{Phân tích hành vi điều chỉnh ngân sách}
 \label{subsec:tn-hanh-vi}
 
-{\color{black}
+{\color{black}\nobreak
 Để làm rõ hoạt động của cơ chế điều chỉnh ngân sách nháp thích ứng, nghiên cứu phân tích nhật ký lựa chọn ngân sách của bộ điều khiển FlexSDS trong các điều kiện thực nghiệm. Việc phân tích tập trung vào phân bố các giá trị ngân sách được lựa chọn theo GPU, tác vụ và mức yêu cầu đồng thời, đồng thời đối chiếu với kết quả hiệu năng tại Mục~\ref{subsec:tn-tpot}.
 \par}
 
@@ -524,14 +524,14 @@ Nhìn chung, kết quả phân tích nhật ký cho thấy bộ điều khiển 
 \section{Các kiểm tra bổ trợ}
 \label{sec:tn-bo-tro}
 
-{\color{black}
+{\color{black}\nobreak
 Bên cạnh việc đánh giá hiệu năng giải mã, nghiên cứu thực hiện một số kiểm tra bổ trợ nhằm xem xét tính nhất quán của đầu ra và khả năng vận hành của hệ thống FlexSDS. Các kiểm tra này không nhằm chứng minh hiệu quả tăng tốc của phương pháp đề xuất mà cung cấp thêm thông tin về những khía cạnh chưa được phản ánh thông qua TPOT và thông lượng.
 \par}
 
 \subsection{Kiểm tra tính nhất quán của đầu ra}
 \label{subsec:kq-lossless}
 
-{\color{black}
+{\color{black}\nobreak
 Bên cạnh việc đánh giá hiệu năng, nghiên cứu thực hiện kiểm tra bổ trợ nhằm xem xét mức độ trùng khớp đầu ra giữa các chế độ giải mã. Phép kiểm tra được thực hiện trên cùng tập dữ liệu đầu vào, trong đó kết quả của giải mã suy đoán với ngân sách cố định và ngân sách thích ứng được đối chiếu với kết quả của giải mã thông thường.
 \par}
 
@@ -593,7 +593,7 @@ Do đó, kết quả đối chiếu đầu ra được sử dụng như một th
 \subsection{Đánh giá chất lượng trích xuất thông tin hóa đơn}
 \label{subsec:kq-chat-luong}
 
-{\color{black}
+{\color{black}\nobreak
 Bên cạnh việc đối chiếu mức độ trùng khớp đầu ra, nghiên cứu thực hiện đánh giá chất lượng trích xuất thông tin hóa đơn trên tác vụ W1. Mục tiêu của phép kiểm tra là xem xét mức độ chính xác của các trường thông tin được trích xuất khi sử dụng ba chế độ giải mã: thông thường, ngân sách cố định và ngân sách thích ứng.
 \par}
 
@@ -687,14 +687,14 @@ Nhìn chung, các kiểm tra bổ trợ cung cấp thêm thông tin về khả n
 \section{Thảo luận kết quả thực nghiệm}
 \label{sec:thao-luan}
 
-{\color{black}
+{\color{black}\nobreak
 Các kết quả thực nghiệm tại Mục~\ref{subsec:kq-ho-so} đến Mục~\ref{sec:tn-bo-tro} cung cấp cơ sở để đánh giá hiệu quả của giải mã suy đoán với ngân sách nháp cố định và phương pháp điều chỉnh ngân sách thích ứng trong hệ thống FlexSDS. Phần này tổng hợp những nhận xét chính, làm rõ phạm vi áp dụng và các giới hạn của nghiên cứu.
 \par}
 
 \subsection{Tổng hợp kết quả và phạm vi áp dụng}
 \label{subsec:tn-khuyen-nghi}
 
-{\color{black}
+{\color{black}\nobreak
 Kết quả thực nghiệm cho thấy hiệu quả của giải mã suy đoán phụ thuộc vào đặc điểm phần cứng, tác vụ và mức yêu cầu đồng thời. Đối với câu hỏi nghiên cứu RQ1, chế độ ngân sách nháp cố định $K=3$ cải thiện tốc độ giải mã trong 18/27 điều kiện khảo sát. Trên GPU T4 và A10, lợi ích tăng tốc giảm khi mức đồng thời tăng và chuyển thành suy giảm hiệu năng ở những mức tải cao hơn. Ngược lại, trên A100, ngân sách cố định duy trì được lợi ích tăng tốc trong cả chín điều kiện thực nghiệm. Kết quả này cho thấy một ngân sách nháp cố định không bảo đảm hiệu quả như nhau trên các cấu hình phần cứng và mức tải khác nhau.
 \par}
 
@@ -713,7 +713,7 @@ Từ các kết quả trên, phương pháp thích ứng cho thấy tiềm năng
 \subsection{Giới hạn của thực nghiệm}
 \label{sec:de-doa}
 
-{\color{black}
+{\color{black}\nobreak
 Mặc dù các thực nghiệm đã được triển khai trên nhiều cấu hình phần cứng, tác vụ và mức yêu cầu đồng thời, nghiên cứu vẫn tồn tại một số giới hạn cần được xem xét khi diễn giải kết quả.
 \par}
 
@@ -751,7 +751,7 @@ Những giới hạn trên xác định phạm vi áp dụng của các kết lu
 
 \section{Kết chương}
 
-{\color{black}
+{\color{black}\nobreak
 Chương 4 đã trình bày quá trình thực nghiệm và đánh giá hệ thống FlexSDS trên ba GPU NVIDIA T4, A10 và A100, với các tác vụ và mức yêu cầu đồng thời khác nhau. Thông qua việc so sánh ba chế độ giải mã, nghiên cứu đã khảo sát ảnh hưởng của ngân sách nháp cố định đến hiệu năng giải mã suy đoán, đồng thời đánh giá hiệu quả của phương pháp điều chỉnh ngân sách nháp thích ứng.
 \par}
 

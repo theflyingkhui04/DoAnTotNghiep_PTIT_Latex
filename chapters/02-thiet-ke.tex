@@ -79,9 +79,16 @@ Gửi yêu cầu đến API của máy chủ đã khởi chạy và nhận nội
 18 & Nhật ký vận hành & Ghi tiến độ khởi chạy, trạng thái máy chủ, cảnh báo và lỗi. Người vận hành xem nhật ký để theo dõi phiên phục vụ và xác định nguyên nhân khi phiên gặp lỗi. \\ \hline
 \multicolumn{3}{|c|}{Điều chỉnh ngân sách khi suy luận} \\* \hline
 19 & Serving request & Yêu cầu do ứng dụng gửi đến máy chủ, chứa nội dung đầu vào và các tham số sinh. Hệ thống dùng mã yêu cầu để theo dõi yêu cầu đó qua các bước cho đến khi sinh xong câu trả lời. \\ \hline
-20 & Trạng thái theo yêu cầu & Bộ điều khiển giữ riêng các bộ đếm xác thực và xác suất chấp nhận nháp ước lượng cho mỗi serving request. Ước lượng được cập nhật khi có kết quả xác thực nháp hợp lệ. Hệ thống giải phóng trạng thái khi yêu cầu kết thúc. \\ \hline
-21 & Lượt lập lịch & Một lần bộ lập lịch chọn nhóm yêu cầu để xử lý cùng nhau. Thông tin của lượt gồm số thứ tự bước, danh sách yêu cầu và số token được xếp lịch cho từng yêu cầu. \\ \hline
-22 & Kế hoạch ngân sách của batch & Ghi ngân sách nháp chung cho batch và giới hạn nháp riêng của từng yêu cầu. Bộ lập lịch dùng kế hoạch để đặt ngân sách ở bước sinh nháp và giới hạn số vị trí dành cho lượt xác thực sau. \\ \hline
+20 & Trạng thái theo yêu cầu & Để ước lượng chính xác hiệu quả của việc sinh nháp, bộ điều khiển duy trì một bộ theo dõi riêng cho từng yêu cầu đang phục vụ, ghi nhận hai chỉ số: tổng số vị trí đã kiểm tra và số token nháp được chấp nhận.
+
+Qua các lượt chạy, hệ thống liên tục cập nhật xác suất chấp nhận nháp cho từng yêu cầu dựa trên các kết quả xác thực hợp lệ. Ngay khi một yêu cầu kết thúc, toàn bộ trạng thái lưu trữ của nó sẽ được giải phóng khỏi bộ nhớ để nhường tài nguyên cho các tác vụ khác. \\ \hline
+21 & Lượt lập lịch & Trong mỗi chu kỳ vận hành, bộ lập lịch sẽ lựa chọn một nhóm các yêu cầu đang chờ để gom thành một batch và đưa vào xử lý đồng thời trên GPU; quá trình này được gọi là một lượt lập lịch.
+
+Để quản lý luồng thực thi và đảm bảo tính chính xác khi các bước chạy gối đầu lên nhau, mỗi lượt lập lịch được định danh bởi ba thông tin cốt lõi: số thứ tự bước, danh sách các yêu cầu tham gia vào batch, và số lượng token được xếp lịch tương ứng cho từng yêu cầu trong bước đó. \\ \hline
+22 & Kế hoạch ngân sách của batch & Trước khi bắt đầu giai đoạn sinh nháp, hệ thống thiết lập một kế hoạch ngân sách nhằm quy định chi tiết hạn mức token cho batch đang xử lý. Bản kế hoạch này lưu trữ hai thông số chính: ngân sách nháp chung áp dụng cho toàn bộ batch và giới hạn nháp riêng cho từng yêu cầu cụ thể.
+
+Bộ lập lịch sử dụng kế hoạch này để điều phối tài nguyên xuyên suốt hai giai đoạn liên tiếp. Đầu tiên, nó thiết lập số lượng token tối đa được phép tạo ra cho từng yêu cầu ở bước sinh nháp. Tiếp theo, dựa trên các giới hạn này, bộ lập lịch tính toán và cấp phát trước đúng số lượng vị trí cần thiết trên GPU cho lượt xác thực kế tiếp, đảm bảo tối ưu hóa bộ nhớ và hiệu suất tính toán.
+ \\ \hline
 23 & Quyết định ngân sách theo yêu cầu & Ghi mức nháp áp dụng cho một yêu cầu tại một bước và lý do chọn mức đó. Chẳng hạn, yêu cầu có thể dùng mức chung của batch hoặc mức thấp hơn khi cần bảo vệ bộ nhớ. \\ \hline
 24 & Nguồn gốc chuỗi nháp & Ghi mã yêu cầu, bước sinh nháp và quyết định ngân sách đã dùng để sinh chuỗi. Hệ thống dùng thông tin này để tìm lại bước đã sinh khi chuỗi nháp được đưa vào xác thực. \\ \hline
 25 & Bản ghi lượt thực thi & Gắn lượt chạy mô hình trên GPU với chuỗi nháp được đưa vào xác thực ở lượt đó, kèm số token nháp đã xếp lịch xác thực. Khi kết quả trả về, bộ lập lịch dùng bản ghi để xác định yêu cầu và bước đã sinh chuỗi nháp. \\ \hline
@@ -130,6 +137,7 @@ Gửi yêu cầu đến API của máy chủ đã khởi chạy và nhận nội
   \item Người vận hành đã chọn mô hình đích và bộ nháp.
   \item Người vận hành đã đặt số yêu cầu đồng thời và độ dài ngữ cảnh tối đa.
 \end{FlexFunctionConditions} &
+Kiểm tra tương thích là bước đánh giá sơ bộ xem bộ nháp có thể dùng cùng mô hình đích và GPU có đủ VRAM cho cấu hình phục vụ đã chọn hay không \par
 \begin{FlexFunctionSteps}
   \item Hệ thống lấy thông tin VRAM của GPU đã chọn.
   \item Hệ thống kiểm tra khả năng ghép cặp mô hình đích và bộ nháp.
@@ -169,7 +177,7 @@ Khi hiệu chuẩn GPU, hệ thống đo thời gian chạy mô hình đích và
 \hline
 4. Khởi chạy máy chủ phục vụ mô hình &
 \begin{FlexFunctionConditions}
-  \item Cấu hình phục vụ đã qua kiểm tra tương thích.
+  \item Cấu hình phục vụ đã đạt điều kiện sau khi kiểm tra tương thích.
   \item Hệ thống đã tìm thấy hồ sơ chi phí phù hợp.
 \end{FlexFunctionConditions} &
 \begin{FlexFunctionSteps}
@@ -190,7 +198,7 @@ Khi hiệu chuẩn GPU, hệ thống đo thời gian chạy mô hình đích và
   \item Người vận hành xác nhận thao tác dừng.
   \item Hệ thống gửi yêu cầu dừng theo App ID.
   \item Hệ thống thông báo kết quả.
-  \item Trên Colab, người vận hành dừng notebook hoặc kết thúc phiên GPU.
+  \item Trên Colab, người vận hành dừng notebook hoặc kết thúc phiên GPU; thao tác trên giao diện của Colab
 \end{FlexFunctionSteps} \\
 \hline
 6. Xem nhật ký máy chủ trên Modal &
@@ -229,32 +237,57 @@ Khi hiệu chuẩn GPU, hệ thống đo thời gian chạy mô hình đích và
 \endfoot
 \endlastfoot
 1. Tính đúng đắn của giải mã &
-Bộ điều khiển đặt số token nháp tối đa ở mỗi bước. vLLM tiếp tục xác thực chuỗi nháp và chọn token đầu ra theo quy tắc giải mã của mô hình đích. &
-Đối chiếu điểm tích hợp để xác nhận hệ thống truyền số token nháp vào bộ lập lịch. So sánh văn bản sinh ra từ cùng đầu vào để ghi nhận mức trùng khớp trên tập mẫu. \\
+Việc điều chỉnh động ngân sách nháp không làm thay đổi nội dung và chất lượng câu trả lời. Bộ điều khiển chỉ đặt số lượng token nháp tối đa ở mỗi bước; việc xác thực chuỗi nháp và chọn token đầu ra vẫn do engine vLLM thực hiện theo đúng quy tắc giải mã của mô hình đích. &
++ Kiểm tra bằng cách đối chiếu mã nguồn tại các điểm giao tiếp để xác nhận tham số số token nháp được truyền chính xác từ bộ điều khiển vào bộ lập lịch của vLLM.
+
++ Kiểm thử bằng cách chạy thử nghiệm trên cùng một tập đầu vào mẫu khi bật và tắt bộ điều khiển, sau đó so sánh văn bản sinh ra để ghi nhận mức độ trùng khớp. \\
 \hline
 2. Gắn kết quả xác thực với đúng lượt sinh nháp &
-Hệ thống phải gắn mỗi kết quả xác thực với đúng serving request và đúng quyết định ngân sách đã dùng để sinh chuỗi nháp. &
-Dùng hai mức ngân sách ở hai bước khác nhau. Cho kết quả xác thực của chuỗi cũ trả về sau khi hệ thống đã lập lịch bước mới. Kiểm tra kết quả có được gắn với đúng yêu cầu và quyết định ban đầu hay không. \\
+Đảm bảo tính nhất quán dữ liệu khi xử lý bất đồng bộ theo pipeline. Hệ thống phải truy vết và gắn chính xác mỗi kết quả xác thực trả về với đúng yêu cầu phục vụ và đúng quyết định ngân sách đã dùng để tạo ra chuỗi nháp đó. &
++ Tạo kịch bản chuyển đổi ngân sách bằng cách cho hệ thống thực thi hai batch liên tiếp nhau với hai mức ngân sách nháp khác nhau.
+
++ Mô phỏng phản hồi trễ bằng cách giữ kết quả xác thực của chuỗi nháp ở bước cũ trả về sau khi bộ lập lịch đã chốt xong kế hoạch cho bước mới.
+
++ Đối chiếu dữ liệu bằng cách kiểm tra log trạng thái để xác nhận kết quả này được cập nhật đúng cho yêu cầu ban đầu và mức ngân sách cũ, không bị gán nhầm sang bước mới.
+\\
 \hline
 3. Tính phù hợp của hồ sơ chi phí &
-Hồ sơ chi phí phải khớp với GPU và cặp mô hình của cấu hình phục vụ. Khi chưa có hồ sơ phù hợp, hệ thống hướng dẫn người vận hành hiệu chuẩn. &
-Thử một hồ sơ phù hợp và một hồ sơ có thông tin GPU hoặc cặp mô hình khác. Kiểm tra hệ thống có chấp nhận hồ sơ phù hợp, từ chối hồ sơ sai cấu hình và hướng dẫn hiệu chuẩn khi cần hay không. \\
+Đảm bảo độ chính xác cho việc ước lượng thời gian thực thi. Hồ sơ chi phí nạp vào bắt buộc phải trùng khớp với loại GPU và cặp mô hình của cấu hình đang phục vụ. &
++ Nạp hồ sơ khớp đúng GPU và cặp mô hình hiện tại; xác nhận hệ thống chấp nhận và vận hành bình thường.
+
++ Cố tình nạp hồ sơ thuộc GPU khác hoặc cặp mô hình khác => phải xác nhận hệ thống phát hiện và từ chối hồ sơ đó.
+\\
 \hline
 4. Tính tương thích với vLLM &
-Trước khi bật chế độ thích ứng, hệ thống kiểm tra phiên bản vLLM và mã băm SHA-256 của các tệp nguồn mà phần tích hợp sử dụng. &
-Thử khởi tạo với phiên bản và tệp nguồn được hỗ trợ. Trong môi trường kiểm thử, thay đổi phiên bản hoặc một tệp nguồn được kiểm tra rồi xác nhận hệ thống từ chối bật chế độ thích ứng. \\
+Trước khi bật chế độ thích ứng, hệ thống kiểm tra phiên bản vLLM đang cài đặt và mã băm SHA-256 của các tệp mã nguồn vLLM được hệ thống sử dụng để tích hợp. Nếu phiên bản hoặc mã băm không khớp với thông tin tham chiếu, hệ thống từ chối bật chế độ thích ứng. &
++ Khởi tạo với vLLM 0.30.0 và các tệp mã nguồn hợp lệ, kiểm tra hệ thống chấp nhận cấu hình.
+\newline
++ Lần lượt thay đổi phiên bản vLLM và nội dung một tệp mã nguồn thuộc danh sách kiểm tra. Xác nhận hệ thống từ chối bật chế độ thích ứng. \\
 \hline
+
 5. Chọn ngân sách nháp trên CPU &
-Ở mỗi lượt lập lịch, bộ điều khiển chọn ngân sách nháp trên CPU từ hồ sơ chi phí, trạng thái batch, thông tin bộ nhớ và phản hồi xác thực đã có. &
-Cấp dữ liệu giả lập cho bộ điều khiển trong môi trường CPU. Kiểm tra bộ điều khiển có trả về ngân sách cho từng lượt từ dữ liệu được cung cấp hay không. \\
+Tại mỗi lượt lập lịch, bộ điều khiển chọn ngân sách nháp trên CPU dựa vào hồ sơ chi phí, kích thước lô, trạng thái bộ nhớ và kết quả xác thực nháp trước đó mà không cần tính toán trên GPU. &
++ Chạy bộ điều khiển trong môi trường chỉ có CPU với hồ sơ chi phí và dữ liệu trạng thái giả lập.
+\newline
++ Thay đổi dữ liệu đầu vào và đối chiếu ngân sách nháp trả về với kết quả tính toán trước theo quy tắc lựa chọn ngân sách. \\
 \hline
+
 6. Tạm dừng sinh nháp khi thiếu bộ nhớ &
-Khi mức sử dụng KV cache vượt ngưỡng, hệ thống đưa ngân sách nháp về 0. Nếu bật theo dõi VRAM, hệ thống áp dụng cùng quy tắc khi VRAM trống xuống dưới ngưỡng. Hệ thống cho phép sinh nháp trở lại khi bộ nhớ phục hồi đủ. &
-Mô phỏng từng điều kiện thiếu bộ nhớ và kiểm tra ngân sách nháp có về 0 hay không. Sau đó mô phỏng bộ nhớ phục hồi để kiểm tra khi nào hệ thống cho phép sinh nháp trở lại. \\
+Với cấu hình mặc định, hệ thống đặt ngân sách nháp về 0 khi mức sử dụng KV cache vượt 90\% hoặc VRAM còn trống dưới 1500 MB nếu bật theo dõi VRAM. Hệ thống duy trì ngân sách bằng 0 trong ít nhất ba bước, tính cả bước phát hiện thiếu bộ nhớ. Sau đó, hệ thống cho phép sinh nháp trở lại khi mức sử dụng KV cache dưới 80\% và không còn điều kiện thiếu VRAM. &
++ Giả lập mức sử dụng KV cache là 95\% hoặc VRAM còn trống là 1000 MB khi bật theo dõi VRAM, kiểm tra ngân sách nháp bằng 0.
+\newline
++ Mô phỏng bộ nhớ phục hồi và xác nhận bộ điều khiển vẫn duy trì ngân sách bằng 0 trong thời gian chờ quy định.
+\newline
++ Sau thời gian chờ, kiểm tra hệ thống chỉ cho phép sinh nháp trở lại khi mức sử dụng bộ nhớ đệm KV xuống dưới 80\% và không còn điều kiện thiếu VRAM. \\
 \hline
-7. Bảo vệ token truy cập Modal &
-Hệ thống mặc định lưu token ngoài thư mục dự án và che Token Secret khi hiển thị trạng thái. Trên hệ thống tệp hỗ trợ quyền POSIX, chỉ chủ sở hữu được đọc và ghi tệp token. &
-Dùng token thử để kiểm tra nơi lưu và cách hệ thống che Token Secret khi hiển thị trạng thái. Trên môi trường hỗ trợ POSIX, kiểm tra quyền đọc và ghi của tệp. \\
+
+7. Bảo vệ thông tin xác thực Modal &
+Hệ thống mặc định lưu thông tin xác thực Modal tại tệp \texttt{\textasciitilde/.flexsds/credentials} ngoài thư mục dự án và che khóa bí mật khi hiển thị trạng thái. Trên hệ thống hỗ trợ POSIX, tệp phải có quyền truy cập \texttt{0600}, chỉ cấp quyền đọc và ghi cho chủ sở hữu. &
++ Lưu thông tin xác thực thử và kiểm tra vị trí tệp lưu trữ.
+\newline
++ Hiển thị trạng thái xác thực và kiểm tra khóa bí mật không xuất hiện nguyên văn.
+\newline
++ Kiểm tra quyền truy cập của tệp trên hệ thống hỗ trợ POSIX, xác nhận giá trị bằng \texttt{0600}. \\
 \hline
 \end{longtable}
 }
@@ -319,75 +352,14 @@ Dùng token thử để kiểm tra nơi lưu và cách hệ thống che Token Se
 
 \begin{figure}[H]
   \centering
-  \begingroup
-  \setlength{\unitlength}{1mm}
-  \setlength{\fboxsep}{0pt}
-  \fontsize{9.5}{11}\selectfont
-  \color{black}
-  \linethickness{.45pt}
-  % Tọa độ x là tâm cột, tọa độ y giảm theo thứ tự thông điệp.
-  \newcommand{\FlexSeqMainParticipant}[2]{%
-    \FlexSeqParticipant{#1}{211}{28}{#2}%
-    \multiput(#1,2)(0,2.4){85}{\color{black!45}\line(0,1){1.2}}%
-  }
-  \newcommand{\FlexSeqMainCheck}[2]{%
-    \put(44,\numexpr#1+4\relax){\line(1,0){4}}%
-    \put(48,#1){\line(0,1){4}}%
-    \put(48,#1){\vector(-1,0){4}}%
-    \put(49,\numexpr#1+2\relax){\makebox(0,0)[l]{\colorbox{white}{#2}}}%
-  }
-  \begin{picture}(154,217)(-1,0)
-    \FlexSeqMainParticipant{14}{Người vận hành}
-    \FlexSeqMainParticipant{44}{FlexSDS CLI}
-    \FlexSeqMainParticipant{75}{Nền tảng Modal}
-    \FlexSeqMainParticipant{106}{Máy chủ vLLM}
-    \FlexSeqMainParticipant{137}{Ứng dụng\\gọi API}
-
-    \FlexSeqPhase{0}{199}{152}{Chuẩn bị và khởi chạy máy chủ}
-    \FlexSeqCall{14}{44}{194}{Chọn cấu hình}
-    \FlexSeqMainCheck{185}{Kiểm tra cặp mô hình và VRAM}
-    \FlexSeqFrame{2}{159}{89}{24}{opt [Cần cấu hình token Modal]}
-    \FlexSeqCall{14}{44}{174}{Nhập cặp token}
-    \FlexSeqCall{44}{75}{168}{Xác minh token}
-    \FlexSeqReply{75}{44}{162}{Trạng thái xác thực}
-    \FlexSeqMainCheck{151}{Tra hồ sơ theo GPU và cặp mô hình}
-
-    \FlexSeqFrame{2}{113}{89}{36}{opt [Thiếu hồ sơ chi phí phù hợp]}
-    \FlexSeqReply{44}{14}{140}{Đề nghị hiệu chuẩn}
-    \FlexSeqCall{14}{44}{134}{Xác nhận và chọn chế độ đo}
-    \FlexSeqCall{44}{75}{128}{Chạy phép đo trên GPU}
-    \FlexSeqReply{75}{44}{122}{Trả kết quả đo}
-    \FlexSeqMainCheck{115}{Lưu hồ sơ chi phí}
-
-    \FlexSeqCall{44}{75}{108}{Triển khai Modal App}
-    \FlexSeqCall{75}{106}{102}{Khởi chạy vLLM}
-    \FlexSeqCall{44}{106}{96}{Kiểm tra sức khỏe, mô hình và sinh thử}
-    \FlexSeqReply{106}{44}{90}{Kết quả sinh thử}
-    \FlexSeqReply{44}{14}{84}{API URL và tên mô hình}
-
-    \FlexSeqPhase{0}{76}{152}{Phục vụ mô hình qua API}
-    \FlexSeqCall{137}{106}{71}{Gửi serving request}
-    \FlexSeqReply{106}{137}{65}{Trả token đầu ra}
-
-    \FlexSeqPhase{0}{57}{152}{Xem nhật ký Modal App}
-    \FlexSeqCall{14}{44}{52}{Yêu cầu xem nhật ký}
-    \FlexSeqCall{44}{75}{46}{Mở luồng nhật ký}
-    \FlexSeqReply{75}{44}{40}{Trả bản ghi mới}
-    \FlexSeqReply{44}{14}{34}{Hiển thị nhật ký}
-
-    \FlexSeqPhase{0}{26}{152}{Dừng Modal App}
-    \FlexSeqCall{14}{44}{21}{Chọn ứng dụng và xác nhận dừng}
-    \FlexSeqCall{44}{75}{15}{Dừng theo App ID}
-    \FlexSeqReply{75}{44}{9}{Trả trạng thái dừng}
-    \FlexSeqReply{44}{14}{3}{Thông báo kết quả}
-  \end{picture}
-  \par
-  \endgroup
-  \caption{Biểu đồ tuần tự triển khai và vận hành máy chủ trên Modal}
+  \includegraphics[
+    width=\textwidth,
+    height=0.85\textheight,
+    keepaspectratio
+  ]{assets/diagrams/so_do_tuan_tu.png}
+  \caption{Biểu đồ tuần tự triển khai và vận hành hệ thống FlexSDS}
   \label{fig:tuan-tu-flexsds}
 \end{figure}
-
-Khi thiếu hồ sơ chi phí phù hợp, hệ thống dừng thiết lập nếu người vận hành từ chối hiệu chuẩn hoặc phép đo thất bại.
 
 Trên Colab, hệ thống chuẩn bị notebook để người vận hành khởi chạy vLLM trên phiên GPU. Người vận hành có thể nhập URL tunnel để hệ thống kiểm tra kết nối. Khi muốn dừng máy chủ, người vận hành dừng notebook hoặc kết thúc phiên GPU trên Colab.
 
@@ -433,7 +405,7 @@ Trong Hình~\ref{fig:kien-truc-tong-the}, người vận hành dùng giao diện
 ]
 \node[tool] (cli) at (0,5.4) {Công cụ dòng lệnh FlexSDS};
 \node[tool] (client) at (5.2,5.4) {Ứng dụng client};
-\node[tool] (bench) at (9.0,5.4) {Bộ đo};
+% \node[tool] (bench) at (9.0,5.4) {Bộ đo};
 \node[eng] (api) at (5.2,2.9) {Máy chủ API tương thích OpenAI};
 \node[glue] (sched) at (9.0,2.9) {Bộ lập lịch mở rộng};
 \node[glue] (exec) at (13.6,2.9) {Bộ thực thi ghi nguồn gốc};
@@ -447,7 +419,7 @@ Trong Hình~\ref{fig:kien-truc-tong-the}, người vận hành dùng giao diện
 \end{scope}
 \node[anchor=south west, font=\small\bfseries] at ([xshift=1.5mm, yshift=1mm]srv.south west) {Tiến trình vLLM trên một GPU};
 \draw[arr] (client.south) -- node[lab, pos=0.4] {yêu cầu} (api.north);
-\draw[arr] (bench.south west) -- node[lab, pos=0.35] {yêu cầu đo} (api.north east);
+% \draw[arr] (bench.south west) -- node[lab, pos=0.35] {yêu cầu đo} (api.north east);
 \draw[arr] (api) -- (sched);
 \draw[both] (sched) -- node[lab] {batch, $K$\\kết quả} (exec);
 \draw[both] (exec) -- node[lab] {thực thi} (model);
@@ -556,23 +528,144 @@ Hình~\ref{fig:luu-do-ho-so-chi-phi} thể hiện hai nguồn số liệu dùng 
   \label{fig:luu-do-ho-so-chi-phi}
 \end{figure}
 
-\noindent\textit{b) Lập hồ sơ ban đầu từ phép hiệu chuẩn GPU}\par\nopagebreak
+\noindent\textit{b) Lập hồ sơ ban đầu từ phép hiệu chuẩn GPU}
+\par\nopagebreak
 
-Khi chưa có nhật ký phục vụ của GPU và cặp mô hình đã chọn, hệ thống đo riêng thời gian chạy mô hình đích và bộ nháp ở từng cặp $(K,B)$ cần hiệu chuẩn. Với $K>0$, thời gian chạy bộ nháp là số đo thay cho tích $KC_D$ trong công thức lý thuyết. Thời gian chạy mô hình đích ở cùng lượt đo cho biết chi phí thực thi mô hình khi xác thực chuỗi nháp. Sau khi bỏ các lượt làm nóng, hệ thống ghi vào hồ sơ chi phí thành phần giá trị
+Khi chưa có nhật ký phục vụ, hệ thống thực hiện hiệu
+chuẩn GPU bằng cách đo thời gian thực thi mô hình đích
+và bộ nháp tại các mức ngân sách nháp $K$ và kích thước
+batch $B$ khác nhau. Chi phí thành phần được xác định
+bằng trung vị của tổng thời gian thực thi hai thành phần
+qua các lượt đo hợp lệ:
+
 \[
 C_{\mathrm{tp}}(K,B)
-=\operatorname{median}_{r}
-\left[T_{\text{đích}}^{(r)}(K,B)+T_{\text{nháp}}^{(r)}(K,B)\right],
+=
+\operatorname{median}_{r}
+\left[
+T_{\text{đích}}^{(r)}(K,B)
++
+T_{\text{nháp}}^{(r)}(K,B)
+\right].
 \]
-trong đó $r$ là chỉ số lượt đo. Hệ thống cộng hai khoảng thời gian của cùng một lượt rồi lấy trung vị qua các lượt đo để hạn chế ảnh hưởng của những lượt có thời gian bất thường.
 
-Từ hồ sơ chi phí thành phần, hệ thống lập bảng chi phí bước phục vụ ban đầu. Với các mốc $B$ còn thiếu, hệ thống ước lượng từ các mốc đã đo ở cùng mức $K$. Bảng này cho phép bộ điều khiển so sánh các ngân sách ngay từ lần phục vụ đầu tiên, khi chi phí lấy mẫu token và lập lịch vẫn chưa được đo.
+Trong đó, $r$ là chỉ số lượt đo, $T_{\text{đích}}$
+và $T_{\text{nháp}}$ lần lượt là thời gian thực thi
+mô hình đích và bộ nháp.
 
-\noindent\textit{c) Ước lượng chi phí bước giải mã từ nhật ký phục vụ}\par\nopagebreak
+\begin{table}[H]
+    \centering
+    \begin{tabular}{ccc}
+        \toprule
+        $K \backslash B$ & 1 & 8 \\
+        \midrule
+        0 & 12 & 20 \\
+        1 & 10 & 25 \\
+        2 & 15 & 30 \\
+        \bottomrule
+    \end{tabular}
+    \caption{Ví dụ bảng chi phí trước điều chỉnh (ms)}
+    \label{tab:cost-before-adjustment}
+\end{table}
 
-Gọi $t_j$ là thời điểm ghi nhận lượt lập lịch thứ $j$ trong nhật ký phục vụ. Hệ thống dùng khoảng thời gian $\Delta t_j=t_{j+1}-t_j$ giữa hai lượt liên tiếp để ước lượng chi phí của một bước. Khoảng thời gian này phản ánh cả việc chạy mô hình, lấy mẫu token và lập lịch. Để gắn mẫu với một cặp $(K,B)$, hệ thống chọn những bước có cùng ngân sách với bước trước, cùng kích thước batch với bước sau và loại các khoảng thời gian bị gián đoạn.
+Do sai lệch trong phép đo, chi phí có thể giảm khi
+tăng ngân sách nháp. Hệ thống sử dụng thuật toán PAV
+để gộp các giá trị vi phạm tính đơn điệu. Ví dụ,
+tại $B=1$, hai giá trị 12 ms và 10 ms được thay thế
+bằng giá trị trung bình $(12+10)/2=11$ ms.
 
-Hệ thống tổng hợp các mẫu đủ điều kiện theo từng mức $K$ và từng mốc $B$. Với các ô thiếu số liệu, hệ thống có thể nội suy giữa các mốc đã có, dùng chênh lệch chi phí thành phần hoặc ngoại suy theo kích thước batch. Ở cùng một mốc $B$, hệ thống điều chỉnh bảng để chi phí không giảm khi $K$ tăng. Hồ sơ lưu các số liệu dùng để lập bảng cùng cách ước lượng từng ô còn thiếu.
+\begin{table}[H]
+    \centering
+    \begin{tabular}{ccc}
+        \toprule
+        $K \backslash B$ & 1 & 8 \\
+        \midrule
+        0 & \textbf{11} & 20 \\
+        1 & \textbf{11} & 25 \\
+        2 & 15 & 30 \\
+        \bottomrule
+    \end{tabular}
+    \caption{Ví dụ bảng chi phí ban đầu sau điều chỉnh (ms)}
+    \label{tab:cost-after-adjustment}
+\end{table}
+
+Bảng chi phí sau điều chỉnh được sử dụng làm hồ sơ
+ban đầu cho bộ điều khiển. Tuy nhiên, các giá trị này
+mới được ước lượng từ phép đo thành phần, chưa phản ánh
+đầy đủ chi phí phụ trợ trong quá trình phục vụ thực tế.
+
+
+\medskip
+\noindent\textit{c) Ước lượng chi phí bước giải mã
+từ nhật ký phục vụ}
+\par\nopagebreak
+
+Trong quá trình vận hành, hệ thống có thể xây dựng lại
+bảng chi phí từ nhật ký phục vụ. Chi phí của một bước
+giải mã được ước lượng thông qua khoảng thời gian
+giữa hai lượt lập lịch liên tiếp:
+
+\[
+\Delta t_j=1000(t_{j+1}-t_j).
+\]
+
+Trong đó, $t_j$ và $t_{j+1}$ là thời điểm ghi nhận
+hai lượt lập lịch tính bằng giây, còn $\Delta t_j$
+là khoảng thời gian tương ứng tính bằng mili giây.
+Các mẫu hợp lệ được phân nhóm, tính trung vị và
+chuẩn hóa theo loại tải công việc.
+
+\begin{table}[H]
+    \centering
+    \begin{tabular}{ccc}
+        \toprule
+        $K \backslash B$ & 1 & 8 \\
+        \midrule
+        0 & 14 & 22 \\
+        1 & -- & 28 \\
+        2 & 18 & 36 \\
+        \bottomrule
+    \end{tabular}
+    \caption{Ví dụ bảng chi phí từ nhật ký phục vụ
+    trước khi bổ sung các ô thiếu (ms)}
+    \label{tab:step-cost-before}
+\end{table}
+
+Khi một ô không có đủ dữ liệu, hệ thống có thể
+ước lượng chi phí bằng phương pháp nội suy hoặc
+tham chiếu hồ sơ thành phần. Ví dụ, tại $B=1$,
+chi phí của $K=1$ được nội suy từ hai giá trị
+đã biết tại $K=0$ và $K=2$:
+
+\[
+C(1,1)
+=
+14+\frac{18-14}{2}
+=
+16\ \mathrm{ms}.
+\]
+
+\begin{table}[H]
+    \centering
+    \begin{tabular}{ccc}
+        \toprule
+        $K \backslash B$ & 1 & 8 \\
+        \midrule
+        0 & 14 & 22 \\
+        1 & \textbf{16} & 28 \\
+        2 & 18 & 36 \\
+        \bottomrule
+    \end{tabular}
+    \caption{Ví dụ bảng chi phí bước phục vụ
+    sau khi hoàn thiện (ms)}
+    \label{tab:step-cost-after}
+\end{table}
+
+Bảng chi phí hoàn chỉnh phản ánh chi phí trong môi
+trường phục vụ tốt hơn so với hồ sơ hiệu chuẩn ban đầu
+và được sử dụng để lựa chọn ngân sách nháp phù hợp.
+Các bảng trên sử dụng số liệu giả định nhằm minh họa
+quá trình xây dựng và cập nhật hồ sơ chi phí.
 
 \noindent\textit{d) Kiểm tra và tra cứu hồ sơ khi phục vụ}\par\nopagebreak
 
@@ -583,7 +676,7 @@ Khi máy chủ khởi động, hệ thống nạp hồ sơ đã kiểm tra vào 
 \subsubsection{Thiết kế bộ điều khiển ngân sách nháp}
 \label{sec:bo-dieu-khien}
 
-Hồ sơ chi phí cho biết mỗi ngân sách nháp tốn bao lâu trên GPU đang dùng. Để chọn ngân sách, bộ điều khiển còn cần ước lượng số token đầu ra mà mỗi yêu cầu có thể sinh trong khoảng thời gian đó. Cùng một ngân sách có thể giúp một yêu cầu tiến thêm nhiều token nhưng đem lại ít lợi ích cho yêu cầu khác. Bộ điều khiển vì vậy theo dõi khả năng chấp nhận nháp riêng cho từng yêu cầu và dùng các ước lượng này để chọn một ngân sách chung cho batch. Hình~\ref{fig:luu-do-chon-ngan-sach} thể hiện cách bộ điều khiển kết hợp phản hồi xác thực với chi phí bước trước khi chuyển ngân sách đã chọn cho bộ lập lịch.
+Hồ sơ chi phí cho biết mỗi ngân sách nháp tốn bao lâu trên GPU đang dùng. Để chọn ngân sách, bộ điều khiển còn cần ước lượng số token đầu ra mà mỗi yêu cầu có thể sinh trong khoảng thời gian đó. Cùng một ngân sách có thể giúp một yêu cầu sinh ra thêm nhiều token nhưng đem lại ít lợi ích cho yêu cầu khác. Bộ điều khiển vì vậy theo dõi khả năng chấp nhận nháp riêng cho từng yêu cầu và dùng các ước lượng này để chọn một ngân sách chung cho batch. Hình~\ref{fig:luu-do-chon-ngan-sach} thể hiện cách bộ điều khiển kết hợp phản hồi xác thực với chi phí bước trước khi chuyển ngân sách đã chọn cho bộ lập lịch.
 
 \begin{figure}[H]
   \centering
@@ -594,36 +687,64 @@ Hồ sơ chi phí cho biết mỗi ngân sách nháp tốn bao lâu trên GPU đ
   \color{black}
   \linethickness{.5pt}
   \definecolor{FlexBudgetEdge}{HTML}{28536D}
+
   \newcommand{\FlexBudgetBox}[5]{%
-    \put(#1,#2){\makebox(0,0){\fcolorbox{FlexBudgetEdge}{FlexDiagramBlue}{%
-      \parbox[c][#4mm][c]{#3mm}{\centering #5}}}}%
+    \put(#1,#2){\makebox(0,0){%
+      \fcolorbox{FlexBudgetEdge}{FlexDiagramBlue}{%
+        \parbox[c][#4mm][c]{#3mm}{\centering #5}%
+      }%
+    }}%
   }
-  \begin{picture}(152,115)
-    \FlexBudgetBox{37}{106}{66}{11}{Phản hồi xác thực của từng yêu cầu}
-    \FlexBudgetBox{115}{106}{66}{11}{Hồ sơ chi phí và kích thước batch}
+
+  \begin{picture}(152,129)(0,-14)
+    \FlexBudgetBox{37}{106}{66}{11}
+      {Phản hồi xác thực của từng yêu cầu}
+    \FlexBudgetBox{115}{106}{66}{11}
+      {Hồ sơ chi phí và kích thước batch}
+
     \put(37,100){\vector(0,-1){7}}
     \put(115,100){\vector(0,-1){7}}
 
-    \FlexBudgetBox{37}{86}{66}{13}{Cập nhật xác suất chấp nhận\\và ước lượng số token đầu ra}
-    \FlexBudgetBox{115}{86}{66}{13}{Tra chi phí cho từng mức $K$\\và hiệu chỉnh khi có đủ dữ liệu}
+    \FlexBudgetBox{37}{86}{66}{13}
+      {Cập nhật xác suất chấp nhận\\
+       và ước lượng số token đầu ra}
+    \FlexBudgetBox{115}{86}{66}{13}
+      {Tra chi phí cho từng mức $K$\\
+       và hiệu chỉnh khi có đủ dữ liệu}
+
     \put(37,79.3){\line(0,-1){3.7}}
     \put(115,79.3){\line(0,-1){3.7}}
     \put(37,75.6){\line(1,0){78}}
     \put(76,75.6){\vector(0,-1){4}}
 
-    \FlexBudgetBox{76}{65}{119}{13}{So sánh số token kỳ vọng trên một đơn vị thời gian\\và chọn ngân sách theo ngưỡng lợi ích}
-    \put(76,58.3){\vector(0,-1){6}}
-    \FlexBudgetBox{76}{46}{76}{12}{Xét thăm dò sau nhiều bước $K=0$}
-    \put(76,39.8){\vector(0,-1){6}}
+    \FlexBudgetBox{76}{65}{119}{13}
+      {So sánh số token kỳ vọng trên một đơn vị thời gian\\
+       và chọn ngân sách theo ngưỡng lợi ích}
 
-    \FlexBudgetBox{76}{27}{55}{13}{Áp dụng giới hạn bộ nhớ}
-    \FlexBudgetBox{131}{27}{36}{13}{VRAM và\\KV cache}
-    \put(131,33.7){\line(0,1){12.3}}
-    \put(131,46){\vector(-1,0){16.7}}
-    \put(112.8,27){\vector(-1,0){9}}
-    \put(76,20.3){\vector(0,-1){6}}
+    % Rẽ nhánh theo K do bộ điều khiển chọn trước khi áp giới hạn bộ nhớ.
+    \put(37,58.3){\vector(0,-1){10}}
+    \put(39,53.5){\makebox(0,0)[l]{$K>0$}}
+    \put(115,58.3){\vector(0,-1){10}}
+    \put(117,53.5){\makebox(0,0)[l]{$K=0$}}
 
-    \FlexBudgetBox{76}{8}{76}{12}{Chuyển ngân sách cho bộ lập lịch}
+    \FlexBudgetBox{37}{38}{65}{20}
+      {Dùng mức $K$ đã chọn\\
+       và đặt lại bộ đếm về 0}
+    \FlexBudgetBox{115}{38}{72}{20}
+      {Chỉ thử $K>0$ khi bộ nhớ cho phép,\\
+       bộ đếm đạt ngưỡng và có mức khả thi.\\
+       Các bước còn lại giữ $K=0$.}
+
+    \put(37,27.8){\vector(0,-1){7.6}}
+    \put(115,27.8){\vector(0,-1){7.6}}
+
+    \FlexBudgetBox{76}{14}{121}{12}
+      {Áp dụng giới hạn KV cache và VRAM cho từng yêu cầu}
+
+    \put(76,7.8){\vector(0,-1){6.6}}
+
+    \FlexBudgetBox{76}{-5}{121}{12}
+      {Chuyển ngân sách chung và giới hạn từng yêu cầu cho bộ lập lịch}
   \end{picture}
   \par
   \endgroup
@@ -1256,6 +1377,6 @@ FlexSDS cung cấp chức năng xoá thông tin xác thực Modal được lưu 
 %=====================================================================
 \section{Kết chương}
 
-{\color{red}
-Chương này xác định hai tác nhân và sáu chức năng vận hành của FlexSDS. Thiết kế hệ thống trình bày cách các thành phần kiểm tra cấu hình, lập hồ sơ chi phí và phối hợp với vLLM để điều chỉnh ngân sách nháp. Chương~\ref{chap:trien-khai} trình bày cách các thành phần được triển khai và kiểm thử.
+{\color{black}
+Chương này đã phân tích yêu cầu và trình bày thiết kế của FlexSDS. Hệ thống phục vụ hai tác nhân với sáu chức năng chính; trọng tâm của thiết kế là hồ sơ chi phí GPU, bộ điều khiển ngân sách nháp và cách tích hợp bộ điều khiển vào vLLM. Chương~\ref{chap:thu-nghiem} đánh giá thiết kế này bằng thực nghiệm trên ba GPU NVIDIA T4, A10 và A100.
 \par}
