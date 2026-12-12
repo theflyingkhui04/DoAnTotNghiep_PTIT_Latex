@@ -1,7 +1,7 @@
 \TrangKhongSo{MỞ ĐẦU}
 
 {\color{black}
-Mô hình ngôn ngữ lớn LLM ngày càng được sử dụng rộng rãi. Với những tổ chức cần giữ dữ liệu trong hạ tầng của mình, hoặc các cá nhân không có sẵn GPU, cách phù hợp là tự triển khai các LLM mã nguồn mở trên GPU riêng hoặc GPU thuê. 
+Mô hình ngôn ngữ lớn LLM ngày càng được sử dụng rộng rãi. Đối với các tổ chức và cá nhân không có sẵn tài nguyên GPU, việc triển khai các mô hình ngôn ngữ lớn mã nguồn mở trên nền tảng GPU đám mây là một giải pháp phù hợp.
 
 Thông thường, mô hình sinh từng token dựa trên các token đã có. Câu trả lời càng dài thì mô hình càng phải chạy nhiều lượt sinh nối tiếp trên GPU. Để tăng tốc sinh token, người ta sử dụng giải mã suy đoán để làm giảm số lượt chạy của mô hình đích bằng cách cho một bộ nháp đề xuất trước một chuỗi token. Mô hình đích kiểm tra tất cả chuỗi nháp được sinh ra trong cùng một lượt và có thể chấp nhận nhiều token cùng lúc~\cite{leviathan2023speculative}.
 

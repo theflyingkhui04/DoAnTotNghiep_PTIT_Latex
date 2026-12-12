@@ -1388,7 +1388,7 @@ Các use case dưới đây cụ thể hóa sáu nhóm chức năng trong Bảng
 
 \begin{itemize}
   \item {UC1. Kiểm tra tương thích phần cứng và mô hình} (Mục~\ref{sec:uc-kiem-tra-tuong-thich}).
-  \item {UC2. Đo lường chi phí GPU tự động} (Mục~\ref{sec:uc-do-chi-phi}).
+  \item {UC2. Hiệu chuẩn GPU trên nền tảng Modal} (Mục~\ref{sec:uc-do-chi-phi}).
   \item {Quản lý thông tin xác thực} (Mục~\ref{sec:uc-quan-ly-xac-thuc}).
         \par {UC3a.} Cấu hình thông tin xác thực.
         \par {UC3b.} Xóa thông tin xác thực.
@@ -1400,9 +1400,9 @@ Các use case dưới đây cụ thể hóa sáu nhóm chức năng trong Bảng
 \subsubsection{Kiểm tra tương thích phần cứng và mô hình}
 \label{sec:uc-kiem-tra-tuong-thich}
 
-Sau khi người vận hành chọn nền tảng, GPU, mô hình đích, bộ nháp và giới hạn phục vụ, hệ thống xác định lượng VRAM có thể dùng. Trên máy cục bộ, giá trị này được lấy từ dung lượng VRAM còn trống. Với Modal hoặc Colab, hệ thống dùng ngân sách VRAM ước lượng cho loại GPU đã chọn.
+Sau khi người vận hành chọn nền tảng triển khai, loại GPU, mô hình đích, bộ nháp và các giới hạn phục vụ, hệ thống ước lượng ngân sách VRAM của loại GPU đã chọn trên Modal hoặc Google Colab.
 
-Hệ thống đọc siêu dữ liệu của mô hình trên máy cục bộ hoặc Hugging Face để xác định phương pháp suy đoán và kiểm tra xem mô hình đích có dùng được với bộ nháp hay không. Phép kiểm tra xét cả bộ từ vựng và bộ tách token. Hệ thống dựa vào kích thước trọng số, số yêu cầu đồng thời và độ dài ngữ cảnh tối đa để ước lượng VRAM cần cho trọng số, KV cache và phần bộ nhớ dự phòng. Người vận hành nhận được kết quả tương thích và mức sử dụng VRAM dự kiến sau các bước trong Hình~\ref{fig:tuan-tu-uc1}.
+Hệ thống đọc siêu dữ liệu của mô hình từ Hugging Face để xác định phương pháp giải mã suy đoán và kiểm tra khả năng tương thích giữa mô hình đích và bộ nháp. Phép kiểm tra xét cả bộ từ vựng và bộ tách token. Hệ thống dựa vào kích thước trọng số, số yêu cầu đồng thời và độ dài ngữ cảnh tối đa để ước lượng VRAM cần cho trọng số, KV cache và phần bộ nhớ dự phòng. Người vận hành nhận được kết quả tương thích và mức sử dụng VRAM dự kiến sau các bước trong Hình~\ref{fig:tuan-tu-uc1}.
 
 \begin{figure}[H]
   \centering
@@ -1421,8 +1421,8 @@ Hệ thống đọc siêu dữ liệu của mô hình trên máy cục bộ ho�
     \FlexUCParticipant[\FlexSeqActor]{14}{Người vận hành}
     \FlexUCParticipant{44}{FlexSDS CLI}
     \FlexUCParticipant{75}{Thông tin GPU}
-    \FlexUCParticipant{106}{Module kiểm tra tính thích hợp}
-    \FlexUCParticipant{137}{Tệp mô hình}
+    \FlexUCParticipant{106}{Bộ kiểm tra\\tương thích}
+    \FlexUCParticipant{137}{Hugging Face}
 
     \FlexSeqCall{14}{44}{122}{Nhập cấu hình}
     \FlexSeqCall{44}{75}{115}{Lấy thông tin GPU}
@@ -1454,14 +1454,14 @@ Hệ thống đọc siêu dữ liệu của mô hình trên máy cục bộ ho�
   \label{fig:tuan-tu-uc1}
 \end{figure}
 
-Hệ thống báo lý do và dừng thiết lập nếu cặp mô hình hoặc bộ tách token không tương thích, thiếu dữ liệu để kiểm tra hoặc máy cục bộ thiếu CUDA. Nếu cấu hình chỉ có cảnh báo do nhu cầu ước lượng vượt 95\% ngân sách VRAM, người vận hành có thể giảm số yêu cầu đồng thời hoặc độ dài ngữ cảnh rồi kiểm tra lại. Người vận hành cũng có thể hủy hoặc xác nhận tiếp tục với cấu hình đã chọn. Khi nhập lệnh trực tiếp, người vận hành dùng tùy chọn chấp nhận rủi ro hết bộ nhớ để tiếp tục.
+Hệ thống báo nguyên nhân và dừng thiết lập nếu cặp mô hình hoặc bộ tách token không tương thích, hoặc nếu thiếu dữ liệu để kiểm tra. Nếu cấu hình chỉ có cảnh báo do nhu cầu ước lượng vượt 95\% ngân sách VRAM, người vận hành có thể giảm số yêu cầu đồng thời hoặc độ dài ngữ cảnh rồi kiểm tra lại. Người vận hành cũng có thể hủy hoặc xác nhận tiếp tục với cấu hình đã chọn. Khi nhập lệnh trực tiếp, người vận hành dùng tùy chọn chấp nhận rủi ro hết bộ nhớ để tiếp tục.
 
 Sau khi qua kiểm tra tương thích, cấu hình được dùng để thiết lập máy chủ. Hệ thống kiểm tra khả năng phục vụ của máy chủ sau khi khởi chạy theo Mục~\ref{sec:uc-khoi-chay}.
 
-\subsubsection{Đo lường chi phí GPU tự động}
+\subsubsection{Hiệu chuẩn GPU trên nền tảng Modal}
 \label{sec:uc-do-chi-phi}
 
-Người vận hành chọn nền tảng, GPU, mô hình đích, bộ nháp và các kích thước batch cần đo, sau đó chọn đo nhanh hoặc đo đầy đủ. Hệ thống kiểm tra điều kiện đo và khả năng ghép cặp mô hình trước khi chạy hiệu chuẩn trên Modal hoặc GPU CUDA cục bộ. Khi đo trên Modal, hệ thống cần thông tin xác thực hợp lệ.
+Khi chưa có hồ sơ chi phí phù hợp hoặc cần đo lại, người vận hành chọn loại GPU trên Modal, mô hình đích, bộ nháp và chế độ đo nhanh hoặc đo đầy đủ. Hệ thống kiểm tra thông tin xác thực Modal và khả năng tương thích của cặp mô hình trước khi khởi tạo môi trường GPU để hiệu chuẩn.
 
 Với mỗi ngân sách nháp $K$ và kích thước batch $B$ cần đo, vLLM chạy các lượt warm-up rồi ghi thời gian xử lý của mô hình đích và bộ nháp. Bộ hiệu chuẩn đối chiếu GPU, phiên bản mô hình và kiểm tra xem các mẫu đo đã đủ chưa. Sau đó, bộ hiệu chuẩn cộng thời gian xử lý của hai thành phần trong từng lượt đo và lấy trung vị cho mỗi cặp $(K,B)$. Các bước đo và lưu hồ sơ được thể hiện trong Hình~\ref{fig:tuan-tu-uc2}.
 
@@ -1482,7 +1482,7 @@ Với mỗi ngân sách nháp $K$ và kích thước batch $B$ cần đo, vLLM c
     \FlexUCTwoParticipant[\FlexSeqActor]{14}{Người vận hành}
     \FlexUCTwoParticipant{44}{FlexSDS CLI}
     \FlexUCTwoParticipant{75}{Bộ hiệu chuẩn}
-    \FlexUCTwoParticipant{106}{Worker vLLM\\trên GPU}
+    \FlexUCTwoParticipant{106}{Worker vLLM\\trên Modal}
     \FlexUCTwoParticipant{137}{Kho hồ sơ JSON}
 
     \FlexSeqCall{14}{44}{135}{Nhập cấu hình đo}
@@ -1517,7 +1517,7 @@ Với mỗi ngân sách nháp $K$ và kích thước batch $B$ cần đo, vLLM c
   \end{picture}
   \par
   \endgroup
-  \caption{Biểu đồ tuần tự UC2 – Đo lường chi phí GPU tự động}
+  \caption{Biểu đồ tuần tự UC2 – Hiệu chuẩn GPU trên nền tảng Modal}
   \label{fig:tuan-tu-uc2}
 \end{figure}
 
@@ -1587,50 +1587,57 @@ Khi người vận hành yêu cầu xóa thông tin xác thực, hệ thống gh
 \subsubsection{Khởi chạy máy chủ suy luận}
 \label{sec:uc-khoi-chay}
 
-Người vận hành chọn cấu hình đã qua kiểm tra tương thích để khởi chạy máy chủ. Khi chạy chế độ thích ứng trên Modal hoặc GPU cục bộ, hệ thống tìm hồ sơ chi phí phù hợp với GPU và cặp mô hình rồi đưa hồ sơ đó vào cấu hình vLLM. Nếu chưa có hồ sơ phù hợp, hệ thống hướng dẫn người vận hành đo theo Mục~\ref{sec:uc-do-chi-phi}. Các bước khởi chạy trên từng nền tảng được thể hiện trong Hình~\ref{fig:tuan-tu-uc4}.
+FlexSDS CLI tra hồ sơ chi phí của GPU và cặp mô hình đã chọn. Khi thiết lập qua menu, cả chế độ ngân sách cố định và chế độ thích ứng đều yêu cầu hồ sơ này. Hình~\ref{fig:tuan-tu-uc4} mô tả cách khởi chạy máy chủ trên Modal và Google Colab.
 
 \begin{figure}[H]
   \centering
   \begingroup
   \FlexNumberSequence
-  \setlength{\unitlength}{1mm}
+  \setlength{\unitlength}{0.98mm}
   \setlength{\fboxsep}{0pt}
   \fontsize{9.5}{11}\selectfont
   \color{black}
   \linethickness{.45pt}
   \newcommand{\FlexUCFourParticipant}[3][\FlexSeqParticipant]{%
-    #1{#2}{158}{32}{#3}%
-    \multiput(#2,5)(0,2.4){62}{\color{black!45}\line(0,1){1.2}}%
+    #1{#2}{184}{32}{#3}%
+    \multiput(#2,5)(0,2.4){73}{\color{black!45}\line(0,1){1.2}}%
   }
-  \begin{picture}(154,168)(-1,0)
+  \begin{picture}(154,190)(-1,4)
     \FlexUCFourParticipant[\FlexSeqActor]{16}{Người vận hành}
     \FlexUCFourParticipant{56}{FlexSDS CLI}
     \FlexUCFourParticipant{96}{Hồ sơ chi phí}
     \FlexUCFourParticipant{136}{Nền tảng\\phục vụ}
 
-    \FlexSeqCall{16}{56}{147}{Gửi cấu hình phục vụ}
-    \FlexSeqCall{56}{96}{141}{Tra hồ sơ chi phí phù hợp}
-    \FlexSeqReply{96}{56}{135}{Trả kết quả tra cứu}
+    \FlexSeqCall{16}{56}{173}{Gửi cấu hình phục vụ}
+    \FlexSeqCall{56}{96}{167}{Tra hồ sơ chi phí phù hợp}
+    \FlexSeqReply{96}{56}{161}{Trả kết quả tra cứu}
 
-    \FlexSeqFrame{1}{7}{150}{121}{alt}
-    \put(12,124){\makebox(0,0)[l]{\colorbox{white}{[Modal hoặc CUDA cục bộ, kiểm tra thành công]}}}
-    \FlexSeqCall{56}{136}{113}{Chuyển cấu hình và khởi chạy}
-    \FlexSeqReply{136}{56}{107}{Trả thông tin phiên khởi chạy}
-    \FlexSeqCall{56}{136}{101}{\texttt{GET /health}}
-    \FlexSeqCall{56}{136}{95}{\texttt{GET /v1/models}}
-    \FlexSeqCall{56}{136}{89}{\texttt{POST /v1/completions} để sinh thử}
-    \FlexSeqReply{136}{56}{83}{Trả kết quả kiểm tra hợp lệ}
-    \FlexSeqReply{56}{16}{77}{Xác nhận API sẵn sàng}
+    \FlexSeqFrame{1}{7}{150}{147}{alt}
+    \put(12,150){\makebox(0,0)[l]{\colorbox{white}{[Triển khai trên Modal thành công]}}}
+    \FlexSeqCall{56}{136}{139}{Chuyển cấu hình và khởi chạy}
+    \FlexSeqReply{136}{56}{133}{Trả thông tin phiên khởi chạy}
+    \FlexSeqCall{56}{136}{127}{\texttt{GET /health}}
+    \FlexSeqCall{56}{136}{121}{\texttt{GET /v1/models}}
+    \FlexSeqCall{56}{136}{115}{\texttt{POST /v1/completions} để sinh thử}
+    \FlexSeqReply{136}{56}{109}{Trả kết quả kiểm tra hợp lệ}
+    \FlexSeqReply{56}{16}{103}{Xác nhận API sẵn sàng}
 
-    \multiput(1,72)(3,0){50}{\color{black!55}\line(1,0){1.5}}
-    \put(5,68){\makebox(0,0)[l]{\colorbox{white}{[Colab qua menu tương tác]}}}
-    \FlexSeqReply{56}{16}{61}{Hiện đường dẫn notebook}
-    \FlexSeqCall{16}{136}{55}{Chọn GPU và chạy notebook}
-    \FlexSeqReply{136}{16}{49}{Hiển thị URL tunnel}
-    \FlexSeqCall{16}{56}{43}{Nhập URL tunnel nếu cần}
-    \FlexSeqCall{56}{136}{37}{Kiểm tra \texttt{/health} qua tunnel}
-    \FlexSeqReply{136}{56}{31}{Trả kết quả kiểm tra sức khỏe}
-    \FlexSeqReply{56}{16}{25}{Báo kết quả kết nối}
+    \multiput(1,98)(3,0){50}{\color{black!55}\line(1,0){1.5}}
+    \put(5,94){\makebox(0,0)[l]{\colorbox{white}{[Google Colab qua menu tương tác]}}}
+    \put(56,89){\line(1,0){4}}
+    \put(60,89){\line(0,-1){6}}
+    \put(60,83){\vector(-1,0){4}}
+    \put(61,86){\makebox(0,0)[l]{\colorbox{white}{\FlexSeqNumber Ghi cấu hình vào notebook}}}
+    \FlexSeqReply{56}{16}{77}{Trả đường dẫn notebook}
+    \FlexSeqCall{16}{136}{70}{Chọn GPU và chạy notebook}
+    \FlexSeqReply{136}{16}{63}{Hiển thị URL tunnel}
+
+    \FlexSeqFrame{4}{23}{144}{35}{opt}
+    \put(17,54){\makebox(0,0)[l]{\colorbox{white}{[Người vận hành muốn kiểm tra kết nối]}}}
+    \FlexSeqCall{16}{56}{47}{Nhập URL tunnel}
+    \FlexSeqCall{56}{136}{40}{Kiểm tra \texttt{/health} qua tunnel}
+    \FlexSeqReply{136}{56}{33}{Trả kết quả kiểm tra}
+    \FlexSeqReply{56}{16}{26}{Báo kết quả kết nối}
 
     \multiput(1,19)(3,0){50}{\color{black!55}\line(1,0){1.5}}
     \put(5,15.5){\makebox(0,0)[l]{\colorbox{white}{[Thiếu điều kiện, khởi chạy hoặc kiểm tra sẵn sàng thất bại]}}}
@@ -1642,16 +1649,16 @@ Người vận hành chọn cấu hình đã qua kiểm tra tương thích để
   \label{fig:tuan-tu-uc4}
 \end{figure}
 
-Trên Modal, hệ thống kiểm tra thông tin xác thực trước khi mở phiên phát triển hoặc tạo bản triển khai lâu dài. vLLM chạy trong môi trường có GPU trên Modal. Với bản triển khai lâu dài, hệ thống chờ Modal triển khai thành công trước khi kiểm tra địa chỉ máy chủ. Nếu dùng GPU cục bộ, hệ thống khởi chạy tiến trình vLLM trên máy người vận hành.
+Nếu thiếu hồ sơ, người vận hành trên Modal có thể hủy thiết lập hoặc hiệu chuẩn GPU theo Mục~\ref{sec:uc-do-chi-phi} để tiếp tục. Trên Colab, CLI dừng thiết lập và hướng dẫn chọn cấu hình đã có hồ sơ hoặc chuyển sang Modal để hiệu chuẩn.
 
-Trên Modal và máy cục bộ, hệ thống kiểm tra trạng thái máy chủ, lấy tên mô hình mà máy chủ cung cấp rồi gửi một yêu cầu sinh thử. Hệ thống chỉ báo máy chủ sẵn sàng sau khi nhận phản hồi hợp lệ. Nếu quá trình khởi chạy thất bại hoặc hết thời gian chờ kiểm tra, hệ thống báo lỗi.
+Trên Modal, CLI kiểm tra thông tin xác thực trước khi mở phiên phát triển hoặc tạo bản triển khai lâu dài. Modal cấp phát GPU và khởi chạy vLLM. CLI kiểm tra trạng thái máy chủ, lấy tên mô hình và gửi yêu cầu sinh thử. CLI chỉ báo máy chủ sẵn sàng khi nhận được phản hồi hợp lệ và báo lỗi nếu khởi chạy thất bại hoặc hết thời gian chờ.
 
-Khi dùng Colab, hệ thống ghi cấu hình vào notebook để người vận hành chạy trên phiên GPU. Nếu người vận hành nhập địa chỉ tunnel do notebook cung cấp, hệ thống kiểm tra xem máy chủ có phản hồi qua địa chỉ đó tại thời điểm kiểm tra hay không.
+Trên Google Colab, CLI ghi cấu hình vào notebook rồi hiển thị đường dẫn để người vận hành mở tệp, chọn GPU và chạy notebook. Nếu người vận hành nhập địa chỉ tunnel, CLI gửi yêu cầu đến \texttt{/health} qua địa chỉ này để kiểm tra kết nối.
 
 \subsubsection{Dừng dịch vụ suy luận đang chạy}
 \label{sec:uc-dung-dich-vu}
 
-Để dừng bản triển khai trên Modal, người vận hành mở danh sách điểm truy cập trong không gian làm việc hiện tại, chọn điểm truy cập của bản triển khai cần dừng rồi xác nhận. Hệ thống dùng mã ứng dụng tương ứng để yêu cầu Modal dừng cả ứng dụng cùng các điểm truy cập của ứng dụng đó. Hệ thống hiển thị kết quả do Modal trả về hoặc báo lỗi nếu thao tác thất bại. Nếu người vận hành hủy ở bước xác nhận, hệ thống quay lại menu. Hình~\ref{fig:tuan-tu-uc5} thể hiện các bước dừng trên Modal, máy cục bộ và Colab.
+Hình~\ref{fig:tuan-tu-uc5} mô tả cách dừng dịch vụ trên Modal và Google Colab. Trên Modal, người vận hành chọn điểm truy cập của bản triển khai cần dừng. Nếu người vận hành xác nhận, CLI gửi mã ứng dụng cho Modal để dừng toàn bộ ứng dụng cùng các điểm truy cập của nó và thông báo kết quả. Nếu người vận hành hủy, CLI quay lại menu.
 
 \begin{figure}[H]
   \centering
@@ -1664,15 +1671,15 @@ Khi dùng Colab, hệ thống ghi cấu hình vào notebook để người vận
   \linethickness{.45pt}
   \newcommand{\FlexUCFiveParticipant}[3][\FlexSeqParticipant]{%
     #1{#2}{147}{32}{#3}%
-    \multiput(#2,4)(0,2.4){58}{\color{black!45}\line(0,1){1.2}}%
+    \multiput(#2,32)(0,2.4){46}{\color{black!45}\line(0,1){1.2}}%
   }
-  \begin{picture}(154,157)(-1,0)
+  \begin{picture}(154,129)(-1,28)
     \FlexUCFiveParticipant[\FlexSeqActor]{16}{Người vận hành}
     \FlexUCFiveParticipant{56}{FlexSDS CLI}
     \FlexUCFiveParticipant{96}{Dịch vụ Modal}
-    \FlexUCFiveParticipant{136}{Phiên vLLM\\cục bộ hoặc Colab}
+    \FlexUCFiveParticipant{136}{Phiên GPU Colab}
 
-    \FlexSeqFrame{1}{5}{150}{132}{alt}
+    \FlexSeqFrame{1}{33}{150}{104}{alt}
     \put(12,133){\makebox(0,0)[l]{\colorbox{white}{[Bản triển khai lâu dài trên Modal]}}}
     \FlexSeqCall{16}{56}{126}{Chọn \texttt{Running endpoint}}
     \FlexSeqCall{56}{96}{120}{Lấy danh sách bản triển khai}
@@ -1691,14 +1698,8 @@ Khi dùng Colab, hệ thống ghi cấu hình vào notebook để người vận
     \FlexSeqReply{56}{16}{52}{Báo kết quả hoặc lỗi}
 
     \multiput(1,47)(3,0){50}{\color{black!55}\line(1,0){1.5}}
-    \put(5,43){\makebox(0,0)[l]{\colorbox{white}{[Phiên nền cục bộ trên hệ hỗ trợ nhóm tiến trình]}}}
-    \FlexSeqCall{16}{56}{36}{Chạy \texttt{flexsds stop}}
-    \FlexSeqCall{56}{136}{30}{Gửi SIGTERM theo PID đã lưu}
-    \FlexSeqReply{56}{16}{24}{Thông báo kết quả}
-
-    \multiput(1,19)(3,0){50}{\color{black!55}\line(1,0){1.5}}
-    \put(5,15){\makebox(0,0)[l]{\colorbox{white}{[Phiên Colab]}}}
-    \FlexSeqCall{16}{136}{8}{Kết thúc phiên GPU trên Colab}
+    \put(5,43){\makebox(0,0)[l]{\colorbox{white}{[Google Colab]}}}
+    \FlexSeqCall{16}{136}{36}{Dừng thực thi notebook hoặc kết thúc phiên GPU}
   \end{picture}
   \par
   \endgroup
@@ -1706,7 +1707,7 @@ Khi dùng Colab, hệ thống ghi cấu hình vào notebook để người vận
   \label{fig:tuan-tu-uc5}
 \end{figure}
 
-Khi máy chủ chạy nền trên máy cục bộ, hệ thống đọc mã tiến trình đã lưu, gửi tín hiệu kết thúc đến nhóm tiến trình và xóa tệp lưu mã tiến trình. Nếu máy chủ đang chạy trong terminal, người vận hành có thể dừng ngay từ terminal đó. Trên Colab, người vận hành có thể dừng notebook hoặc kết thúc phiên GPU từ giao diện Colab.
+Trên Google Colab, máy chủ suy luận chạy trong phiên thực thi notebook của người vận hành. Để dừng dịch vụ, người vận hành có thể dừng thực thi notebook hoặc kết thúc phiên GPU trực tiếp trên giao diện Colab.
 
 \subsubsection{Giám sát nhật ký suy luận}
 \label{sec:uc-giam-sat}
@@ -1716,43 +1717,49 @@ Sau khi máy chủ trên Modal sẵn sàng, người vận hành có thể mở 
 \begin{figure}[H]
   \centering
   \begingroup
+  \FlexNumberSequence
   \setlength{\unitlength}{1mm}
   \setlength{\fboxsep}{0pt}
   \fontsize{9.5}{11}\selectfont
   \color{black}
   \linethickness{.45pt}
   \newcommand{\FlexUCSixParticipant}[3][\FlexSeqParticipant]{%
-    #1{#2}{147}{32}{#3}%
-    \multiput(#2,4)(0,2.4){58}{\color{black!45}\line(0,1){1.2}}%
+    #1{#2}{161}{28}{#3}%
+    \multiput(#2,4)(0,2.4){64}{\color{black!45}\line(0,1){1.2}}%
   }
-  \begin{picture}(154,157)(-1,0)
-    \FlexUCSixParticipant[\FlexSeqActor]{16}{Người vận hành}
-    \FlexUCSixParticipant{56}{FlexSDS CLI}
-    \FlexUCSixParticipant{96}{Dịch vụ Modal}
-    \FlexUCSixParticipant{136}{Tệp nhật ký\\cục bộ}
+  \begin{picture}(154,171)(-1,0)
+    \FlexUCSixParticipant[\FlexSeqActor]{14}{Người vận hành}
+    \FlexUCSixParticipant{44}{FlexSDS CLI}
+    \FlexUCSixParticipant{75}{Dịch vụ Modal}
+    \FlexUCSixParticipant{106}{Tiến trình\\khởi chạy}
+    \FlexUCSixParticipant{137}{Tệp nhật ký\\cục bộ}
 
-    \FlexSeqCall{16}{56}{136}{Chọn \texttt{Watch log}}
-    \FlexSeqFrame{1}{82}{150}{46}{alt}
-    \put(12,124){\makebox(0,0)[l]{\colorbox{white}{[Bản triển khai lâu dài]}}}
-    \FlexSeqCall{56}{96}{116}{Mở luồng nhật ký ứng dụng}
-    \FlexSeqReply{96}{56}{109}{Trả kết quả mở luồng}
-    \multiput(1,103)(3,0){50}{\color{black!55}\line(1,0){1.5}}
-    \put(5,98){\makebox(0,0)[l]{\colorbox{white}{[Phiên phát triển]}}}
-    \put(56,92){\line(1,0){4}}
-    \put(60,92){\line(0,-1){6}}
-    \put(60,86){\vector(-1,0){4}}
-    \put(61,89){\makebox(0,0)[l]{\colorbox{white}{Hiện chi tiết luồng đang thu}}}
+    \FlexSeqCall{14}{44}{150}{Chọn \texttt{Watch log}}
+    \FlexSeqFrame{1}{31}{150}{112}{alt}
+    \put(12,139){\makebox(0,0)[l]{\colorbox{white}{[Bản triển khai lâu dài trên Modal]}}}
+    \FlexSeqCall{44}{75}{129}{Mở luồng nhật ký\\ứng dụng}
+    \FlexSeqReply{75}{44}{122}{Trả trạng thái}
+    \FlexSeqFrame{4}{88}{144}{29}{loop}
+    \put(19,113){\makebox(0,0)[l]{\colorbox{white}{[Khi có dòng nhật ký mới]}}}
+    \FlexSeqReply{75}{44}{105}{Trả dòng nhật ký}
+    \FlexSeqCall{44}{137}{98}{Ghi dòng nhật ký vào tệp}
+    \FlexSeqReply{44}{14}{91}{Hiển thị nhật ký}
 
-    \FlexSeqFrame{1}{6}{150}{70}{alt}
-    \put(12,72){\makebox(0,0)[l]{\colorbox{white}{[Luồng hoạt động]}}}
-    \FlexSeqFrame{4}{34}{144}{32}{loop}
-    \put(19,62){\makebox(0,0)[l]{\colorbox{white}{[Trong khi theo dõi]}}}
-    \FlexSeqReply{96}{56}{56}{Trả dòng nhật ký mới}
-    \FlexSeqCall{56}{136}{49}{Ghi dòng vào tệp nhật ký}
-    \FlexSeqReply{56}{16}{42}{Hiển thị trên terminal}
-    \multiput(1,29)(3,0){50}{\color{black!55}\line(1,0){1.5}}
-    \put(5,24){\makebox(0,0)[l]{\colorbox{white}{[Lỗi mở luồng hoặc tiến trình theo dõi trả mã lỗi]}}}
-    \FlexSeqReply{56}{16}{15}{Báo lỗi theo dõi nhật ký}
+    \multiput(1,84)(3,0){50}{\color{black!55}\line(1,0){1.5}}
+    \put(5,80){\makebox(0,0)[l]{\colorbox{white}{[Phiên phát triển trên Modal]}}}
+    \put(44,75){\line(1,0){4}}
+    \put(48,75){\line(0,-1){6}}
+    \put(48,69){\vector(-1,0){4}}
+    \put(49,72){\makebox(0,0)[l]{\colorbox{white}{\FlexSeqNumber Bật hiển thị chi tiết đầu ra đang thu}}}
+    \FlexSeqFrame{4}{35}{144}{29}{loop}
+    \put(19,60){\makebox(0,0)[l]{\colorbox{white}{[Khi tiến trình có dòng đầu ra mới]}}}
+    \FlexSeqReply{106}{44}{52}{Trả dòng đầu ra của tiến trình}
+    \FlexSeqCall{44}{137}{45}{Ghi dòng đầu ra vào tệp}
+    \FlexSeqReply{44}{14}{38}{Hiển thị nhật ký}
+
+    \FlexSeqFrame{1}{6}{150}{20}{opt}
+    \put(14,22){\makebox(0,0)[l]{\colorbox{white}{[Lỗi mở luồng hoặc tiến trình theo dõi trả mã lỗi]}}}
+    \FlexSeqReply{44}{14}{10}{Báo lỗi theo dõi\\nhật ký}
   \end{picture}
   \par
   \endgroup
