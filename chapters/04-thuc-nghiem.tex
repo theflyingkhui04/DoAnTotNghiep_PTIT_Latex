@@ -110,15 +110,17 @@ Thực nghiệm sử dụng ba tác vụ W1, W2 và W3, tương ứng với ba b
 \small
 \renewcommand{\arraystretch}{1.15}
 \renewcommand{\tabularxcolumn}[1]{m{#1}}
-\begin{tabularx}{\linewidth}{|>{\centering\arraybackslash}m{18mm}|>{\raggedright\arraybackslash}X|>{\centering\arraybackslash}m{17mm}|>{\centering\arraybackslash}m{34mm}|}
+\begin{tabularx}{\linewidth}{|>{\centering\arraybackslash}m{14mm}|>{\raggedright\arraybackslash}X|>{\centering\arraybackslash}m{15mm}|>{\color{red}\centering\arraybackslash}m{22mm}|>{\centering\arraybackslash}m{30mm}|}
 \hline
-\textbf{Tác vụ} & \centering\arraybackslash \textbf{Nội dung} & \textbf{Số mẫu} & \textbf{Giới hạn đầu ra} \\
+\multirow{2}{*}{\textbf{Tác vụ}} & \multicolumn{1}{c|}{\multirow{2}{*}{\textbf{Nội dung}}} & \multirow{2}{*}{\textbf{Số mẫu}} & \multicolumn{2}{c|}{\textbf{\textcolor{red}{Số token}}} \\
+\cline{4-5}
+ & & & \textbf{Đầu vào} & \textbf{Giới hạn đầu ra} \\
 \hline
-W1 & Trích xuất thông tin hóa đơn từ dữ liệu MC-OCR thành JSON & 30 & 3\,072 token \\
+W1 & Trích xuất thông tin hóa đơn từ dữ liệu MC-OCR thành JSON & 30 & 1\,837--2\,155 & 3\,072 \\
 \hline
-W2 & Chuyển câu hỏi tiếng Việt thành truy vấn SQL trên các view dữ liệu hóa đơn & 12 & 96 token \\
+W2 & Chuyển câu hỏi tiếng Việt thành truy vấn SQL trên các view dữ liệu hóa đơn & 12 & 361--378 & 96 \\
 \hline
-W3 & Sinh văn bản phân tích nghiệp vụ từ dữ liệu tổng hợp & 12 & 768 token \\
+W3 & Sinh văn bản phân tích nghiệp vụ từ dữ liệu tổng hợp & 12 & 172--199 & 768 \\
 \hline
 \end{tabularx}
 \end{table}
@@ -131,52 +133,11 @@ Thực nghiệm được tổ chức trên ba GPU NVIDIA T4, A10 và A100, kết
 \par}
 
 {\color{black}
-Trong mỗi điều kiện, ba chế độ được khởi chạy lần lượt trên cùng một GPU vật lý nhằm hạn chế ảnh hưởng của sự khác biệt phần cứng. Mỗi chế độ sử dụng một máy chủ riêng nhưng giữ thống nhất cấu hình mô hình, dữ liệu đầu vào và mức đồng thời. Toàn bộ quá trình đo được thực hiện bằng công cụ \texttt{flexsds benchmark} trên cùng phiên bản mã nguồn. Thông tin tổng hợp các chiến dịch thực nghiệm được trình bày trong Bảng~\ref{tab:chien-dich}.
-\par}
-
-\begin{table}[H]
-\centering
-\caption{Tổng hợp các chiến dịch thực nghiệm}
-\label{tab:chien-dich}
-\small
-\setlength{\tabcolsep}{4pt}
-\renewcommand{\arraystretch}{1.15}
-\renewcommand{\tabularxcolumn}[1]{m{#1}}
-\begin{tabularx}{\linewidth}{|>{\raggedright\arraybackslash}X|c|c|c|c|}
-\hline
-\centering\arraybackslash \textbf{GPU} & \textbf{Số điều kiện} & \textbf{Số chiến dịch} & \textbf{Thời gian đo} & \textbf{Số ô hợp lệ} \\
-\hline
-NVIDIA T4 & 9 & 5 & 01--02/12/2026 & 27/27 \\
-\hline
-NVIDIA A10 & 9 & 4 & 01--02/12/2026 & 27/27 \\
-\hline
-NVIDIA A100-SXM4-80GB & 9 & 5 & 01--02/12/2026 & 27/27 \\
-\hline
-\end{tabularx}
-\end{table}
-
-{\color{black}
-Đối với mỗi ô đo, nhóm thực hiện ba yêu cầu warm-up, sau đó tiến hành năm lần lặp, mỗi lần gồm 32 yêu cầu. Tải được tạo theo cơ chế vòng kín, trong đó công cụ duy trì tối đa số yêu cầu đồng thời đã thiết lập và gửi yêu cầu tiếp theo ngay khi một yêu cầu hoàn tất.
+Đối với mỗi ô đo, nhóm thực hiện 3 yêu cầu warm-up, sau đó tiến hành 5 lần lặp, mỗi lần gồm 32 yêu cầu. Ba mức đồng thời được lựa chọn nhằm khảo sát hiệu năng trong những điều kiện tải khác nhau. Mức 1 đại diện cho trường hợp phục vụ từng yêu cầu riêng lẻ, mức 8 đại diện cho tải trung bình và mức 32 tương ứng với giới hạn số chuỗi được xử lý đồng thời trong cấu hình máy chủ. Ở mức 32, các yêu cầu của một lần lặp được gửi đồng thời, sau đó số yêu cầu đang xử lý giảm dần khi từng yêu cầu hoàn tất.
 \par}
 
 {\color{black}
-Ba mức đồng thời được lựa chọn nhằm khảo sát hiệu năng trong những điều kiện tải khác nhau. Mức 1 đại diện cho trường hợp phục vụ từng yêu cầu riêng lẻ, mức 8 đại diện cho tải trung bình và mức 32 tương ứng với giới hạn số chuỗi được xử lý đồng thời trong cấu hình máy chủ. Ở mức 32, các yêu cầu của một lần lặp được gửi đồng thời, sau đó số yêu cầu đang xử lý giảm dần khi từng yêu cầu hoàn tất.
-\par}
-
-{\color{black}
-Công cụ đo được triển khai trong cùng container với máy chủ trên Modal và gửi yêu cầu thông qua địa chỉ nội bộ. Trong mỗi lần lặp, hệ thống ghi nhận thời điểm bắt đầu, thời điểm nhận token đầu tiên, thời điểm hoàn tất, số token đầu ra và các thông tin liên quan đến quá trình giải mã suy đoán. Mức sử dụng VRAM được lấy mẫu theo chu kỳ 0,25 giây để xác định giá trị cao nhất quan sát được trong thời gian đo.
-\par}
-
-{\color{black}
-Các chỉ số đánh giá được tính theo phương pháp đã trình bày tại Mục~\ref{sec:chi-so}. Trong đó, TPOT là chỉ số chính để so sánh tốc độ giải mã, được tổng hợp bằng giá trị trung vị. Thông lượng được xác định từ tổng số token đầu ra và thời gian thực hiện của từng lần lặp. Hệ số tăng tốc được tính bằng tỉ số TPOT giữa chế độ giải mã thông thường và chế độ đang đánh giá trong cùng điều kiện thực nghiệm.
-\par}
-
-{\color{black}
-Để kiểm tra tính hợp lệ của dữ liệu, nhóm đối chiếu trạng thái hoàn tất của các yêu cầu, số token đầu ra và các bộ đếm giải mã suy đoán. Những bản ghi có số token nháp được chấp nhận vượt quá số token nháp được đề xuất sẽ không được sử dụng để tính các chỉ số liên quan đến hiệu quả sinh nháp. Dữ liệu thời gian vẫn được giữ lại nếu đáp ứng điều kiện hợp lệ.
-\par}
-
-{\color{black}
-Ngoài ra, kết quả được đánh dấu để kiểm tra khi biên độ TPOT trung vị giữa các lần lặp vượt quá 15\% giá trị trung vị của ô đo. Trong đợt thực nghiệm, toàn bộ 12\,960 yêu cầu đo đều hoàn tất và có đủ dữ liệu thời gian. Biên độ dao động TPOT giữa các lần lặp có trung vị 3,1\% và giá trị lớn nhất 13,2\%, không vượt ngưỡng kiểm tra. Không có bản ghi nào xuất hiện trường hợp số token được chấp nhận vượt số token nháp, do đó toàn bộ 81 ô đo đều được giữ lại để phân tích.
+Trong mỗi lần lặp, hệ thống ghi nhận thời điểm bắt đầu, thời điểm nhận token đầu tiên, thời điểm hoàn tất, số token đầu ra và các thông tin liên quan đến quá trình giải mã suy đoán. Mức sử dụng VRAM được lấy mẫu theo chu kỳ 0,25 giây để xác định giá trị cao nhất quan sát được trong thời gian đo.
 \par}
 
 {\color{black}
