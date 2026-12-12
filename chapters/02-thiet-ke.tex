@@ -356,9 +356,42 @@ Hệ thống mặc định lưu thông tin xác thực Modal tại tệp \texttt
   \put(#1,#2){\makebox(0,0){\fcolorbox{blue!30!black}{FlexDiagramBlue}{%
     \parbox[c][10mm][c]{#3mm}{\centering\bfseries #4}}}}%
 }
+\newcommand{\FlexSeqActor}[4]{%
+  \put(#1,#2){\begin{picture}(0,0)
+    \linethickness{.75pt}
+    \put(0,7.6){\circle{3.2}}
+    \put(0,6){\line(0,-1){3.5}}
+    \put(-3,5){\line(1,0){6}}
+    \qbezier(0,2.5)(-1,1)(-2,-.5)
+    \qbezier(0,2.5)(1,1)(2,-.5)
+    \put(0,-3.2){\makebox(0,0){\parbox{#3mm}{\centering\bfseries #4}}}
+  \end{picture}}%
+}
+% Mỗi biểu đồ được đánh số bắt đầu từ 1, kể cả phản hồi và lời gọi nội bộ.
+\newcounter{FlexSeqStep}
+\newcommand{\FlexSeqNumber}{\stepcounter{FlexSeqStep}\arabic{FlexSeqStep}.\,}
+\newcommand{\FlexSeqText}[3]{#3}
+\newsavebox{\FlexSeqTextBox}
+\newlength{\FlexSeqTextWidth}
+\newcommand{\FlexSeqNumberedText}[3]{%
+  % Chừa khoảng trống giữa nhãn và hai đường sinh.
+  \setlength{\FlexSeqTextWidth}{\dimexpr #2\unitlength-#1\unitlength\relax}%
+  \ifdim\FlexSeqTextWidth<0pt \FlexSeqTextWidth=-\FlexSeqTextWidth\fi
+  \addtolength{\FlexSeqTextWidth}{-2mm}%
+  \sbox{\FlexSeqTextBox}{\shortstack{\FlexSeqNumber #3}}%
+  \ifdim\wd\FlexSeqTextBox>\FlexSeqTextWidth
+    \resizebox{\FlexSeqTextWidth}{!}{\usebox{\FlexSeqTextBox}}%
+  \else
+    \usebox{\FlexSeqTextBox}%
+  \fi
+}
+\newcommand{\FlexNumberSequence}{%
+  \setcounter{FlexSeqStep}{0}%
+  \let\FlexSeqText\FlexSeqNumberedText
+}
 \newcommand{\FlexSeqLabel}[4]{%
   \put(\numexpr(#1+#2)/2\relax,#3){%
-    \makebox(0,0)[b]{\raisebox{.85mm}{\colorbox{white}{\kern.4mm #4\kern.4mm}}}}%
+    \makebox(0,0)[b]{\raisebox{.85mm}{\colorbox{white}{\kern.4mm\FlexSeqText{#1}{#2}{#4}\kern.4mm}}}}%
 }
 \newcommand{\FlexSeqCall}[4]{%
   \ifnum#1<#2\relax
@@ -847,6 +880,7 @@ Giả sử ở bước $s$, bộ nháp sinh ba token cho một yêu cầu. Ở b
 \begin{figure}[H]
   \centering
   \begingroup
+  \FlexNumberSequence
   \setlength{\unitlength}{1mm}
   \setlength{\fboxsep}{0pt}
   \fontsize{9.5}{11}\selectfont
@@ -864,27 +898,27 @@ Giả sử ở bước $s$, bộ nháp sinh ba token cho một yêu cầu. Ở b
     \FlexIntegrationParticipant{137}{Bản ghi\\nguồn nháp}
 
     \FlexSeqPhase{0}{166}{152}{Lập lịch và sinh nháp ở bước $s$}
-    \FlexSeqCall{75}{44}{157}{\shortstack{Yêu cầu lập lịch\\bước $s$}}
-    \FlexSeqCall{44}{14}{147}{\shortstack{Gửi batch và\\tình trạng bộ nhớ}}
-    \FlexSeqReply{14}{44}{137}{\shortstack{Trả ngân sách\\và giới hạn}}
+    \FlexSeqCall{75}{44}{157}{Yêu cầu lập lịch\\bước $s$}
+    \FlexSeqCall{44}{14}{147}{Gửi batch và\\tình trạng bộ nhớ}
+    \FlexSeqReply{14}{44}{137}{Trả ngân sách\\và giới hạn}
     \put(44,132){\line(1,0){4}}
     \put(48,132){\line(0,-1){7}}
     \put(48,125){\vector(-1,0){4}}
-    \put(49,128.5){\makebox(0,0)[l]{\colorbox{white}{\shortstack[l]{Áp dụng $K_s$ và\\giới hạn riêng}}}}
-    \FlexSeqCall{44}{137}{115}{\shortstack{Lưu quyết định\\và lịch bước $s$}}
+    \put(49,128.5){\makebox(0,0)[l]{\colorbox{white}{\shortstack[l]{\FlexSeqNumber Áp dụng $K_s$ và\\giới hạn riêng}}}}
+    \FlexSeqCall{44}{137}{115}{Lưu quyết định\\và lịch bước $s$}
     \FlexSeqReply{44}{75}{108}{Trả thông tin bước $s$}
     \FlexSeqCall{75}{106}{101}{Thực thi bước $s$}
-    \FlexSeqCall{106}{137}{91}{\shortstack{Ghi nguồn của\\nháp đã sinh}}
+    \FlexSeqCall{106}{137}{91}{Ghi nguồn của\\nháp đã sinh}
 
     \FlexSeqPhase{0}{82}{152}{Xác thực chuỗi nháp đó ở bước $t>s$}
     \FlexSeqCall{75}{106}{76}{Thực thi bước $t$}
-    \FlexSeqCall{106}{137}{66}{\shortstack{Gắn nháp bước $s$\\với lượt xác thực $t$}}
+    \FlexSeqCall{106}{137}{66}{Gắn nháp bước $s$\\với lượt xác thực $t$}
     \FlexSeqReply{106}{75}{59}{Trả kết quả bước $t$}
-    \FlexSeqCall{75}{44}{49}{\shortstack{Chuyển kết quả\\bước $t$}}
-    \FlexSeqCall{44}{14}{39}{\shortstack{Gửi mẫu thời gian\\bước $t$ nếu có}}
-    \FlexSeqCall{44}{137}{29}{\shortstack{Tra nguồn nháp\\của lượt xác thực $t$}}
-    \FlexSeqReply{137}{44}{19}{\shortstack{Trả bước sinh và số\\token nháp xếp lịch}}
-    \FlexSeqCall{44}{14}{9}{\shortstack{Cập nhật nếu\\khớp nguồn $s$}}
+    \FlexSeqCall{75}{44}{49}{Chuyển kết quả\\bước $t$}
+    \FlexSeqCall{44}{14}{39}{Gửi mẫu thời gian\\bước $t$ nếu có}
+    \FlexSeqCall{44}{137}{29}{Tra nguồn nháp\\của lượt xác thực $t$}
+    \FlexSeqReply{137}{44}{19}{Trả bước sinh và số\\token nháp xếp lịch}
+    \FlexSeqCall{44}{14}{9}{Cập nhật nếu\\khớp nguồn $s$}
   \end{picture}
   \par
   \endgroup
@@ -928,17 +962,18 @@ Hệ thống đọc siêu dữ liệu của mô hình trên máy cục bộ ho�
 \begin{figure}[H]
   \centering
   \begingroup
+  \FlexNumberSequence
   \setlength{\unitlength}{1mm}
   \setlength{\fboxsep}{0pt}
   \fontsize{9.5}{11}\selectfont
   \color{black}
   \linethickness{.45pt}
-  \newcommand{\FlexUCParticipant}[2]{%
-    \FlexSeqParticipant{#1}{132}{28}{#2}%
-    \multiput(#1,7)(0,2.4){50}{\color{black!45}\line(0,1){1.2}}%
+  \newcommand{\FlexUCParticipant}[3][\FlexSeqParticipant]{%
+    #1{#2}{132}{28}{#3}%
+    \multiput(#2,7)(0,2.4){50}{\color{black!45}\line(0,1){1.2}}%
   }
-  \begin{picture}(154,134)(-1,4)
-    \FlexUCParticipant{14}{Người vận hành}
+  \begin{picture}(154,138)(-1,4)
+    \FlexUCParticipant[\FlexSeqActor]{14}{Người vận hành}
     \FlexUCParticipant{44}{FlexSDS CLI}
     \FlexUCParticipant{75}{Thông tin GPU}
     \FlexUCParticipant{106}{Mô-đun\\\texttt{compatibility}}
@@ -953,7 +988,7 @@ Hệ thống đọc siêu dữ liệu của mô hình trên máy cục bộ ho�
     \put(106,83){\line(1,0){4}}
     \put(110,83){\line(0,-1){5}}
     \put(110,78){\vector(-1,0){4}}
-    \put(111,80.5){\makebox(0,0)[l]{\colorbox{white}{\shortstack[l]{Đối chiếu cặp mô hình\\và ước lượng VRAM}}}}
+    \put(111,80.5){\makebox(0,0)[l]{\colorbox{white}{\shortstack[l]{\FlexSeqNumber Đối chiếu cặp mô hình\\và ước lượng VRAM}}}}
     \FlexSeqReply{106}{44}{71}{Báo cáo tương thích và cảnh báo}
 
     \put(1,7){\makebox(0,0)[lb]{\framebox(150,55){}}}
@@ -988,17 +1023,18 @@ Với mỗi ngân sách nháp $K$ và kích thước batch $B$ cần đo, vLLM c
 \begin{figure}[H]
   \centering
   \begingroup
+  \FlexNumberSequence
   \setlength{\unitlength}{1mm}
   \setlength{\fboxsep}{0pt}
   \fontsize{9.5}{11}\selectfont
   \color{black}
   \linethickness{.45pt}
-  \newcommand{\FlexUCTwoParticipant}[2]{%
-    \FlexSeqParticipant{#1}{146}{28}{#2}%
-    \multiput(#1,6)(0,2.4){56}{\color{black!45}\line(0,1){1.2}}%
+  \newcommand{\FlexUCTwoParticipant}[3][\FlexSeqParticipant]{%
+    #1{#2}{146}{28}{#3}%
+    \multiput(#2,6)(0,2.4){56}{\color{black!45}\line(0,1){1.2}}%
   }
-  \begin{picture}(154,148)(-1,4)
-    \FlexUCTwoParticipant{14}{Người vận hành}
+  \begin{picture}(154,152)(-1,4)
+    \FlexUCTwoParticipant[\FlexSeqActor]{14}{Người vận hành}
     \FlexUCTwoParticipant{44}{FlexSDS CLI}
     \FlexUCTwoParticipant{75}{Bộ hiệu chuẩn}
     \FlexUCTwoParticipant{106}{Worker vLLM\\trên GPU}
@@ -1009,7 +1045,7 @@ Với mỗi ngân sách nháp $K$ và kích thước batch $B$ cần đo, vLLM c
     \put(75,122){\line(1,0){4}}
     \put(79,122){\line(0,-1){5}}
     \put(79,117){\vector(-1,0){4}}
-    \put(80,119.5){\makebox(0,0)[l]{\colorbox{white}{\shortstack[l]{Kiểm tra GPU\\và cặp mô hình}}}}
+    \put(80,119.5){\makebox(0,0)[l]{\colorbox{white}{\shortstack[l]{\FlexSeqNumber Kiểm tra GPU\\và cặp mô hình}}}}
 
     \put(1,6){\makebox(0,0)[lb]{\framebox(150,104){}}}
     \put(1,105.5){\makebox(0,0)[lb]{\colorbox{FlexDiagramBlue}{\strut\kern1.2mm\textbf{alt}\kern1.2mm}}}
@@ -1018,16 +1054,16 @@ Với mỗi ngân sách nháp $K$ và kích thước batch $B$ cần đo, vLLM c
     \put(106,92){\line(1,0){4}}
     \put(110,92){\line(0,-1){6}}
     \put(110,86){\vector(-1,0){4}}
-    \put(111,89){\makebox(0,0)[l]{\colorbox{white}{\shortstack[l]{Làm nóng và đo\\theo từng cặp $(K,B)$}}}}
+    \put(111,89){\makebox(0,0)[l]{\colorbox{white}{\shortstack[l]{\FlexSeqNumber Làm nóng và đo\\theo từng cặp $(K,B)$}}}}
     \FlexSeqReply{106}{75}{80}{Trả mẫu thời gian}
     \put(75,74){\line(1,0){4}}
     \put(79,74){\line(0,-1){6}}
     \put(79,68){\vector(-1,0){4}}
-    \put(80,71){\makebox(0,0)[l]{\colorbox{white}{\shortstack[l]{Kiểm tra mẫu\\và dựng hồ sơ}}}}
+    \put(80,71){\makebox(0,0)[l]{\colorbox{white}{\shortstack[l]{\FlexSeqNumber Kiểm tra mẫu\\và dựng hồ sơ}}}}
     \FlexSeqCall{75}{137}{60}{Lưu hồ sơ JSON}
     \FlexSeqReply{137}{75}{53}{Trả đường dẫn tệp}
-    \FlexSeqReply{75}{44}{46}{Trả kết quả hiệu chuẩn}
-    \FlexSeqReply{44}{14}{39}{Hiển thị đường dẫn}
+    \FlexSeqReply{75}{44}{43}{Trả kết quả\\hiệu chuẩn}
+    \FlexSeqReply{44}{14}{36.5}{Hiển thị đường dẫn}
 
     \multiput(1,33)(3,0){50}{\color{black!55}\line(1,0){1.5}}
     \put(5,28.5){\makebox(0,0)[l]{\colorbox{white}{[Có lỗi kiểm tra, đo hoặc lưu hồ sơ]}}}
@@ -1050,17 +1086,18 @@ Khi cấu hình thông tin xác thực Modal, người vận hành nhập mã to
 \begin{figure}[H]
   \centering
   \begingroup
+  \FlexNumberSequence
   \setlength{\unitlength}{1mm}
   \setlength{\fboxsep}{0pt}
   \fontsize{9.5}{11}\selectfont
   \color{black}
   \linethickness{.45pt}
-  \newcommand{\FlexUCThreeParticipant}[2]{%
-    \FlexSeqParticipant{#1}{156}{32}{#2}%
-    \multiput(#1,4)(0,2.4){62}{\color{black!45}\line(0,1){1.2}}%
+  \newcommand{\FlexUCThreeParticipant}[3][\FlexSeqParticipant]{%
+    #1{#2}{156}{32}{#3}%
+    \multiput(#2,4)(0,2.4){62}{\color{black!45}\line(0,1){1.2}}%
   }
-  \begin{picture}(154,162)(-1,0)
-    \FlexUCThreeParticipant{16}{Người vận hành}
+  \begin{picture}(154,166)(-1,0)
+    \FlexUCThreeParticipant[\FlexSeqActor]{16}{Người vận hành}
     \FlexUCThreeParticipant{56}{FlexSDS CLI}
     \FlexUCThreeParticipant{96}{Dịch vụ Modal}
     \FlexUCThreeParticipant{136}{Thông tin xác thực\\cục bộ}
@@ -1089,7 +1126,7 @@ Khi cấu hình thông tin xác thực Modal, người vận hành nhập mã to
     \put(56,34){\line(1,0){4}}
     \put(60,34){\line(0,-1){5}}
     \put(60,29){\vector(-1,0){4}}
-    \put(61,31.5){\makebox(0,0)[l]{\colorbox{white}{Gỡ biến môi trường}}}
+    \put(61,31.5){\makebox(0,0)[l]{\colorbox{white}{\FlexSeqNumber Gỡ biến môi trường}}}
     \FlexSeqCall{56}{136}{22}{Xóa token trong hồ sơ Modal đang dùng}
     \FlexSeqReply{136}{56}{16}{Trả trạng thái xóa cục bộ}
     \FlexSeqReply{56}{16}{10}{Xác nhận xóa hoặc báo lỗi}
@@ -1110,17 +1147,18 @@ Người vận hành chọn cấu hình đã qua kiểm tra tương thích để
 \begin{figure}[H]
   \centering
   \begingroup
+  \FlexNumberSequence
   \setlength{\unitlength}{1mm}
   \setlength{\fboxsep}{0pt}
   \fontsize{9.5}{11}\selectfont
   \color{black}
   \linethickness{.45pt}
-  \newcommand{\FlexUCFourParticipant}[2]{%
-    \FlexSeqParticipant{#1}{158}{32}{#2}%
-    \multiput(#1,5)(0,2.4){62}{\color{black!45}\line(0,1){1.2}}%
+  \newcommand{\FlexUCFourParticipant}[3][\FlexSeqParticipant]{%
+    #1{#2}{158}{32}{#3}%
+    \multiput(#2,5)(0,2.4){62}{\color{black!45}\line(0,1){1.2}}%
   }
-  \begin{picture}(154,164)(-1,0)
-    \FlexUCFourParticipant{16}{Người vận hành}
+  \begin{picture}(154,168)(-1,0)
+    \FlexUCFourParticipant[\FlexSeqActor]{16}{Người vận hành}
     \FlexUCFourParticipant{56}{FlexSDS CLI}
     \FlexUCFourParticipant{96}{Hồ sơ chi phí}
     \FlexUCFourParticipant{136}{Nền tảng\\phục vụ}
@@ -1173,17 +1211,18 @@ Khi dùng Colab, hệ thống ghi cấu hình vào notebook để người vận
 \begin{figure}[H]
   \centering
   \begingroup
+  \FlexNumberSequence
   \setlength{\unitlength}{1mm}
   \setlength{\fboxsep}{0pt}
   \fontsize{9.5}{11}\selectfont
   \color{black}
   \linethickness{.45pt}
-  \newcommand{\FlexUCFiveParticipant}[2]{%
-    \FlexSeqParticipant{#1}{147}{32}{#2}%
-    \multiput(#1,4)(0,2.4){58}{\color{black!45}\line(0,1){1.2}}%
+  \newcommand{\FlexUCFiveParticipant}[3][\FlexSeqParticipant]{%
+    #1{#2}{147}{32}{#3}%
+    \multiput(#2,4)(0,2.4){58}{\color{black!45}\line(0,1){1.2}}%
   }
-  \begin{picture}(154,153)(-1,0)
-    \FlexUCFiveParticipant{16}{Người vận hành}
+  \begin{picture}(154,157)(-1,0)
+    \FlexUCFiveParticipant[\FlexSeqActor]{16}{Người vận hành}
     \FlexUCFiveParticipant{56}{FlexSDS CLI}
     \FlexUCFiveParticipant{96}{Dịch vụ Modal}
     \FlexUCFiveParticipant{136}{Phiên vLLM\\cục bộ hoặc Colab}
@@ -1237,12 +1276,12 @@ Sau khi máy chủ trên Modal sẵn sàng, người vận hành có thể mở 
   \fontsize{9.5}{11}\selectfont
   \color{black}
   \linethickness{.45pt}
-  \newcommand{\FlexUCSixParticipant}[2]{%
-    \FlexSeqParticipant{#1}{147}{32}{#2}%
-    \multiput(#1,4)(0,2.4){58}{\color{black!45}\line(0,1){1.2}}%
+  \newcommand{\FlexUCSixParticipant}[3][\FlexSeqParticipant]{%
+    #1{#2}{147}{32}{#3}%
+    \multiput(#2,4)(0,2.4){58}{\color{black!45}\line(0,1){1.2}}%
   }
-  \begin{picture}(154,153)(-1,0)
-    \FlexUCSixParticipant{16}{Người vận hành}
+  \begin{picture}(154,157)(-1,0)
+    \FlexUCSixParticipant[\FlexSeqActor]{16}{Người vận hành}
     \FlexUCSixParticipant{56}{FlexSDS CLI}
     \FlexUCSixParticipant{96}{Dịch vụ Modal}
     \FlexUCSixParticipant{136}{Tệp nhật ký\\cục bộ}
