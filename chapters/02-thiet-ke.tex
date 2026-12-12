@@ -20,8 +20,8 @@ Các tổ chức và cá nhân sử dụng công cụ dòng lệnh FlexSDS để
 \subsection{Các tác nhân của hệ thống}
 
 \noindent\begin{minipage}{\linewidth}
-
-
+\captionsetup{type=table}
+\caption{Các tác nhân trong hệ thống}
 \label{tab:tac-nhan-flexsds}
 {\small\color{black}
 \renewcommand{\arraystretch}{1.15}
@@ -38,14 +38,15 @@ Gửi yêu cầu đến API của máy chủ đã khởi chạy và nhận nội
 \hline
 \end{tabularx}
 }
-\captionof{table}{Các tác nhân trong hệ thống}
 \end{minipage}\par
 
 \subsection{Các thực thể dữ liệu chính}
 
 {\small
+\setlength{\LTpre}{0pt}
 \renewcommand{\arraystretch}{1.15}
 \begin{longtable}{|>{\centering\arraybackslash}m{8mm}|>{\raggedright\arraybackslash}m{44mm}|>{\raggedright\arraybackslash}m{\dimexpr\linewidth-52mm-6\tabcolsep-4\arrayrulewidth\relax}|}
+\caption{Các thực thể dữ liệu chính của FlexSDS}\label{tab:thuc-the-flexsds} \\
 \hline
 \multicolumn{1}{|c|}{STT} & \multicolumn{1}{c|}{Thực thể dữ liệu} & \multicolumn{1}{c|}{Thông tin và vai trò} \\
 \hline
@@ -95,7 +96,6 @@ Bộ lập lịch sử dụng kế hoạch này để điều phối tài nguyê
 26 & Kết quả xác thực nháp & Ghi số token nháp hợp lệ được đưa vào xác thực và số token được chấp nhận. Sau khi đối chiếu với lượt sinh nháp, hệ thống dùng kết quả để cập nhật trạng thái của yêu cầu tương ứng. \\ \hline
 27 & Dữ liệu hiệu chỉnh chi phí & Lưu tỉ số giữa thời gian bước quan sát được và chi phí tra từ hồ sơ theo từng mức ngân sách và nhóm kích thước batch. Khi có đủ mẫu, bộ điều khiển dùng các tỉ số này để tính hệ số hiệu chỉnh chi phí cho các bước sau. \\ \hline
 28 & Nhật ký điều khiển & Ghi ngân sách nháp đã chọn, lý do chọn, ngân sách áp dụng, kết quả xác thực và các lần hiệu chỉnh chi phí. Hệ thống dùng nhật ký để theo dõi quyết định của bộ điều khiển trong quá trình phục vụ. \\ \hline
-\caption{Các thực thể dữ liệu chính của FlexSDS}\label{tab:thuc-the-flexsds} \\
 \end{longtable}
 }
 

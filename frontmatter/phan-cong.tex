@@ -1,69 +1,26 @@
-% Bang phan cong cong viec (Phu luc 1) - theo trang 4 Mau-huong-dan-quyen-DA-TN.pdf.
 \cleardoublepage
 \phantomsection
 \addcontentsline{toc}{chapter}{BẢNG PHÂN CÔNG CÔNG VIỆC}
 
-\begin{flushright}
-{\fontsize{12}{15}\selectfont PHỤ LỤC 1}
-\end{flushright}
-\vspace{-2mm}
 \begin{center}
 {\bfseries\fontsize{14}{18}\selectfont BẢNG PHÂN CÔNG CÔNG VIỆC\par}
-{\textit{\fontsize{12.5}{16}\selectfont (Đính kèm đề cương chi tiết)}\par}
 \end{center}
-\vspace{2mm}
-
-{\fontsize{12}{15}\selectfont
-\noindent\textbf{Họ và tên nhóm sinh viên, nhóm số \SoNhom\ (\TenNhom):}\par
-\noindent 1) \TenSinhVien\ -- Mã SV: \MaSinhVien\ (\VaiTroSinhVienMot); Lớp: \LopSinhVien\par
-\noindent 2) \TenSinhVienHai\ -- Mã SV: \MaSinhVienHai\ (\VaiTroSinhVienHai); Lớp: \LopSinhVien\par
-\noindent 3) \TenSinhVienBa\ -- Mã SV: \MaSinhVienBa\ (\VaiTroSinhVienBa); Lớp: \LopSinhVien\par
-}
 \vspace{3mm}
 
-{\fontsize{10.5}{13}\selectfont
+\begingroup
+\fontsize{12}{15}\selectfont
 \setlength{\tabcolsep}{4pt}
-\renewcommand{\arraystretch}{1.15}
-\noindent\begin{tabularx}{\linewidth}{|c|c|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}p{33mm}|p{13mm}|}
+\renewcommand{\arraystretch}{1.4}
+\renewcommand{\tabularxcolumn}[1]{m{#1}}
+\noindent\begin{tabularx}{\linewidth}{|c|>{\centering\arraybackslash}m{43mm}|c|>{\raggedright\arraybackslash}X|}
 \hline
-\textbf{STT} & \multicolumn{2}{c|}{\textbf{Nội dung chi tiết}} & \multicolumn{1}{c|}{\textbf{SV thực hiện}} & \multicolumn{1}{c|}{\textbf{Chữ ký}} \\
+\textbf{STT} & \textbf{Họ tên + MSV} & \textbf{Vai trò} & \multicolumn{1}{c|}{\textbf{Chi tiết nhiệm vụ}} \\
 \hline
-\multirow{2}{*}{\textcolor{red}{1}} & \multirow{2}{*}{\textcolor{red}{Chương 1}}
-  & \textcolor{red}{Bối cảnh, phát biểu bài toán; câu hỏi nghiên cứu, mục tiêu, phạm vi và đóng góp.}
-  & \textcolor{red}{\TenSinhVien} & \\ \cline{3-5}
-& & \textcolor{red}{Các phương pháp chọn ngân sách nháp (SmartSpec, Nightjar, D-cut), hạn chế và yêu cầu đặt ra.}
-  & \textcolor{red}{\TenSinhVienBa} & \\ \hline
-\multirow{3}{*}{\textcolor{red}{2}} & \multirow{3}{*}{Chương 2}
-  & Suy luận LLM (prefill, decode, KV cache), phục vụ mô hình và GPU serverless.
-  & \TenSinhVienHai & \\ \cline{3-5}
-& & Cơ sở toán học giải mã suy đoán, tính lossless, họ bộ nháp EAGLE (1 đến 3.1).
-  & \TenSinhVien & \\ \cline{3-5}
-& & Điều chỉnh động ngân sách nháp, chỉ số đánh giá, khoảng trống nghiên cứu.
-  & \TenSinhVienBa & \\ \hline
-\multirow{3}{*}{\textcolor{red}{3}} & \multirow{3}{*}{Chương 3}
-  & \textcolor{red}{Yêu cầu, kiến trúc FlexSDS và triển khai serverless.}
-  & \TenSinhVien & \\ \cline{3-5}
-& & Hồ sơ chi phí phần cứng và bộ điều khiển (ước lượng tỉ lệ chấp nhận, chọn ngân sách theo batch).
-  & \TenSinhVien, \TenSinhVienHai & \\ \cline{3-5}
-& & Tích hợp bộ lập lịch bất đồng bộ vLLM, quy phản hồi đúng nguồn, các làn đối chứng.
-  & \TenSinhVienBa & \\ \hline
-\multirow{3}{*}{\textcolor{red}{4}} & \multirow{3}{*}{Chương 4}
-  & Thiết lập thực nghiệm, workload đóng băng và kiểm chứng tính lossless.
-  & \TenSinhVienBa, \TenSinhVien & \\ \cline{3-5}
-& & \textcolor{red}{Chiến dịch đa GPU (A10, T4, A100) và đánh giá bộ điều khiển.}
-  & \TenSinhVienHai, \TenSinhVien & \\ \cline{3-5}
-& & Chất lượng nghiệp vụ, các trường hợp nên dùng giải mã suy đoán, tổng hợp quyển.
-  & \TenSinhVienHai & \\ \hline
-\end{tabularx}\par}
-
-\vspace{8mm}
-\noindent\begin{minipage}{\linewidth}
-\begin{flushright}
-\begin{minipage}{65mm}
-\centering
-\textbf{GIẢNG VIÊN HƯỚNG DẪN}\\
-\textit{\footnotesize (Ký và ghi rõ họ tên)}\\[20mm]
-\TenGiangVien
-\end{minipage}
-\end{flushright}
-\end{minipage}
+\rule[-8mm]{0pt}{20mm}1 & \TenSinhVien\newline\MaSinhVien & \VaiTroSinhVienMot & \\
+\hline
+\rule[-8mm]{0pt}{20mm}2 & \TenSinhVienHai\newline\MaSinhVienHai & \VaiTroSinhVienHai & \\
+\hline
+\rule[-8mm]{0pt}{20mm}3 & \TenSinhVienBa\newline\MaSinhVienBa & \VaiTroSinhVienBa & \\
+\hline
+\end{tabularx}\par
+\endgroup
