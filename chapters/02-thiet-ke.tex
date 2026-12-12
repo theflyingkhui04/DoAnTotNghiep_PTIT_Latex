@@ -342,7 +342,7 @@ Hệ thống mặc định lưu thông tin xác thực Modal tại tệp \texttt
         height=0.75\textheight,
         keepaspectratio
     ]{assets/diagrams/so_do_tong_quan.png}
-    \caption{Biểu đồ usecase tổng quan của hệ thống FlexSDS}
+    \caption{Biểu đồ use case tổng quan của hệ thống FlexSDS}
     \label{fig:usecase-overview}
 \end{figure}
 
@@ -1402,7 +1402,7 @@ Các use case dưới đây cụ thể hóa sáu nhóm chức năng trong Bảng
 
 Sau khi người vận hành chọn nền tảng triển khai, loại GPU, mô hình đích, bộ nháp và các giới hạn phục vụ, hệ thống ước lượng ngân sách VRAM của loại GPU đã chọn trên Modal hoặc Google Colab.
 
-Hệ thống đọc siêu dữ liệu của mô hình từ Hugging Face để xác định phương pháp giải mã suy đoán và kiểm tra khả năng tương thích giữa mô hình đích và bộ nháp. Phép kiểm tra xét cả bộ từ vựng và bộ tách token. Hệ thống dựa vào kích thước trọng số, số yêu cầu đồng thời và độ dài ngữ cảnh tối đa để ước lượng VRAM cần cho trọng số, KV cache và phần bộ nhớ dự phòng. Người vận hành nhận được kết quả tương thích và mức sử dụng VRAM dự kiến sau các bước trong Hình~\ref{fig:tuan-tu-uc1}.
+Hệ thống đọc siêu dữ liệu của mô hình từ Hugging Face để xác định phương pháp giải mã suy đoán và kiểm tra khả năng tương thích giữa mô hình đích và bộ nháp. Phép kiểm tra xét cả bộ từ vựng và tokenizer. Hệ thống dựa vào kích thước trọng số, số yêu cầu đồng thời và độ dài ngữ cảnh tối đa để ước lượng VRAM cần cho trọng số, KV cache và phần bộ nhớ dự phòng. Người vận hành nhận được kết quả tương thích và mức sử dụng VRAM dự kiến sau các bước trong Hình~\ref{fig:tuan-tu-uc1}.
 
 \begin{figure}[H]
   \centering
@@ -1454,7 +1454,7 @@ Hệ thống đọc siêu dữ liệu của mô hình từ Hugging Face để x�
   \label{fig:tuan-tu-uc1}
 \end{figure}
 
-Hệ thống báo nguyên nhân và dừng thiết lập nếu cặp mô hình hoặc bộ tách token không tương thích, hoặc nếu thiếu dữ liệu để kiểm tra. Nếu cấu hình chỉ có cảnh báo do nhu cầu ước lượng vượt 95\% ngân sách VRAM, người vận hành có thể giảm số yêu cầu đồng thời hoặc độ dài ngữ cảnh rồi kiểm tra lại. Người vận hành cũng có thể hủy hoặc xác nhận tiếp tục với cấu hình đã chọn. Khi nhập lệnh trực tiếp, người vận hành dùng tùy chọn chấp nhận rủi ro hết bộ nhớ để tiếp tục.
+Hệ thống báo nguyên nhân và dừng thiết lập nếu cặp mô hình hoặc tokenizer không tương thích, hoặc nếu thiếu dữ liệu để kiểm tra. Nếu cấu hình chỉ có cảnh báo do nhu cầu ước lượng vượt 95\% ngân sách VRAM, người vận hành có thể giảm số yêu cầu đồng thời hoặc độ dài ngữ cảnh rồi kiểm tra lại. Người vận hành cũng có thể hủy hoặc xác nhận tiếp tục với cấu hình đã chọn. Khi nhập lệnh trực tiếp, người vận hành dùng tùy chọn chấp nhận rủi ro hết bộ nhớ để tiếp tục.
 
 Sau khi qua kiểm tra tương thích, cấu hình được dùng để thiết lập máy chủ. Hệ thống kiểm tra khả năng phục vụ của máy chủ sau khi khởi chạy theo Mục~\ref{sec:uc-khoi-chay}.
 
