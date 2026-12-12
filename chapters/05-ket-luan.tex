@@ -1,45 +1,29 @@
 \TrangKhongSo{KẾT LUẬN}
 
-\section*{Các kết quả đạt được}
-
-{\color{red}
-Đồ án đã xây dựng bộ điều khiển chọn lại ngân sách nháp ở mỗi bước giải mã và tích hợp bộ điều khiển này vào FlexSDS, hệ thống phục vụ mô hình qua API tương thích OpenAI trên nền vLLM. Bộ điều khiển dựa vào hồ sơ chi phí đo trên từng GPU và kết quả xác thực của các bước trước. Hệ thống được đánh giá trên ba GPU T4, A10 và A100, với ba tác vụ của quy trình xử lý hoá đơn và ba mức một, tám và ba mươi hai yêu cầu đồng thời. Trong từng điều kiện, nhóm so sánh giải mã thông thường, giải mã suy đoán với ngân sách cố định và giải mã suy đoán với ngân sách thích ứng.
-
-Với RQ1, ngân sách nháp cố định giảm TPOT so với giải mã thông thường ở cả ba GPU khi máy chủ phục vụ một yêu cầu tại mỗi thời điểm, với mức giảm khoảng 21--43\%. Ở mức 8 yêu cầu, lợi ích này chỉ còn trên A10 và A100. Ở mức 32, chỉ A100 vẫn có lợi, còn trên T4 và A10, ngân sách cố định làm TPOT tăng lần lượt tới khoảng 43\% và 76\%. Ba tác vụ cho cùng một kết luận ở mỗi GPU và mỗi mức tải, nên ranh giới giữa vùng có lợi và vùng bất lợi do GPU và số yêu cầu đồng thời quyết định. Số token sinh ra mỗi vòng suy đoán gần như không đổi giữa các điều kiện; điều thay đổi là chi phí xác thực token nháp, vốn tăng theo tải nhanh hơn nhiều trên T4 và A10 so với A100.
-
-Với RQ2, ở 9 hàng mà ngân sách cố định làm chậm, chế độ thích ứng giảm TPOT so với ngân sách cố định ở 8 hàng. Ba hàng trên T4 trở nên nhanh hơn giải mã thông thường. Trên A10 với 32 yêu cầu, thông lượng của chế độ thích ứng cao hơn ngân sách cố định từ $11{,}1\%$ đến $34{,}6\%$ nhưng vẫn thấp hơn giải mã thông thường từ $3{,}5\%$ đến $10{,}0\%$. Ở 18 hàng mà ngân sách cố định có lợi, chế độ thích ứng giữ lại phần lớn lợi ích nhưng luôn chậm hơn ngân sách cố định, tối đa khoảng 7\% về tốc độ sinh token. Thông lượng của máy chủ thay đổi cùng chiều với TPOT ở hầu hết các hàng. Trên cả 27 hàng, hệ số tăng tốc thấp nhất so với giải mã thông thường tăng từ $0{,}57\times$ của ngân sách cố định lên $0{,}86\times$ của chế độ thích ứng. Như vậy, bộ điều khiển đạt được mục tiêu giữ phần lớn lợi ích khi tải thấp và hạn chế suy giảm khi tải tăng, nhưng chưa loại bỏ hoàn toàn phần chậm đi so với giải mã thông thường. Trên A100, ngân sách cố định vẫn đạt TPOT thấp nhất ở cả chín hàng.
-
-Ở mức đồng thời 1, đầu ra của hai chế độ suy đoán trùng nguyên văn với giải mã thông thường ở khoảng 57--62\% số prompt, ngang mức trùng khớp của chính giải mã thông thường khi số yêu cầu đồng thời thay đổi. Trên 30 hoá đơn của W1, số hoá đơn trích xuất đúng ở mỗi trường chênh tối đa một giữa ba chế độ. Về triển khai, trong 14 chiến dịch trên GPU serverless, trung vị thời gian từ bản tin đầu tiên của tiến trình API đến khi vLLM bắt đầu lắng nghe cổng là 180,5 giây cho máy chủ khởi chạy đầu tiên trong mỗi container và 40,5 giây cho các máy chủ khởi chạy sau. Các kết quả này mô tả hành vi của cấu hình đã đo trên tập mẫu của đồ án.
+{\color{black}
+Đồ án đã nghiên cứu bài toán tối ưu hiệu năng suy luận mô hình ngôn ngữ lớn thông qua phương pháp giải mã suy đoán, tập trung vào việc lựa chọn ngân sách nháp phù hợp với điều kiện phục vụ. Trên cơ sở phân tích những hạn chế của việc sử dụng ngân sách nháp cố định, đồ án đã đề xuất và xây dựng hệ thống FlexSDS với cơ chế điều chỉnh ngân sách nháp thích ứng dựa trên hồ sơ chi phí GPU và thông tin thu thập trong quá trình giải mã.
 \par}
 
-{\color{red}
-Qua quá trình thực hiện, nhóm vận dụng các kỹ thuật phục vụ LLM và giải mã suy đoán vào việc triển khai trên GPU. Nhóm cũng thực hành đối chiếu tài liệu, xây dựng phép đo có đối chứng và phân tích kết quả trên nhiều cấu hình phần cứng.
+{\color{black}
+Hệ thống được triển khai trên nền tảng GPU serverless, tích hợp mô hình đích Qwen2.5-7B-Instruct, bộ nháp EAGLE-3.1 và công cụ phục vụ suy luận vLLM. Bên cạnh cơ chế điều chỉnh ngân sách, đồ án đã xây dựng quy trình thực nghiệm nhằm so sánh ba chế độ giải mã: thông thường, ngân sách cố định và ngân sách thích ứng.
 \par}
 
-\section*{Đóng góp của đồ án}
-
-{\color{red}
-Đóng góp của đồ án là bộ điều khiển chọn số token nháp theo chi phí đo của GPU và phản hồi xác thực, được tích hợp vào bộ lập lịch vLLM trong FlexSDS. Hệ thống dùng hồ sơ chi phí của bước phục vụ và hiệu chỉnh chi phí trong lúc chạy. Công cụ dòng lệnh hỗ trợ kiểm tra cấu hình, hiệu chuẩn và triển khai máy chủ. Bộ số liệu thực nghiệm đối chiếu TPOT và thông lượng của ba chế độ trên cùng GPU, tác vụ và mức đồng thời trong từng hàng đo.
+{\color{black}
+Các thực nghiệm được tiến hành trên ba GPU NVIDIA T4, A10 và A100, kết hợp với ba tác vụ xử lý thông tin hóa đơn và ba mức yêu cầu đồng thời. Kết quả cho thấy giải mã suy đoán với ngân sách cố định cải thiện tốc độ giải mã trong 18/27 điều kiện khảo sát, nhưng có thể gây suy giảm hiệu năng khi mức đồng thời tăng, và hiện tượng này chỉ xuất hiện trên T4 và A10. Điều này cho thấy hiệu quả của ngân sách nháp cố định phụ thuộc đáng kể vào đặc điểm phần cứng và điều kiện phục vụ.
 \par}
 
-\section*{Hạn chế}
-
-{\color{red}
-Ở cả 18 hàng mà ngân sách cố định có lợi, chế độ thích ứng vẫn chậm hơn ngân sách cố định một ít. Nguyên nhân có thể là chi phí phụ trợ của bộ lập lịch mở rộng và việc ghi nhật ký, cùng sai số của hồ sơ chi phí ở batch nhỏ, nơi các ngân sách cho kết quả gần nhau. So với giải mã thông thường, chế độ thích ứng vẫn có TPOT cao hơn ở 6 trong 27 hàng. Khi ngân sách giảm về 0, máy chủ vẫn chạy bộ nháp để đồng bộ KV cache, nên bước có ngân sách 0 không rẻ bằng một bước giải mã thông thường. Hồ sơ chi phí hiện chỉ phụ thuộc vào ngân sách nháp và kích thước batch, chưa tính đến độ dài ngữ cảnh, và một phần giá trị được ước lượng từ các ô có dữ liệu hoặc từ phép đo chi phí thành phần.
-
-Đợt đo chỉ khảo sát một cặp mô hình đích và bộ nháp trên ba GPU, với một giá trị ngân sách cố định $K=3$. Hồ sơ L40S hiện là hồ sơ khởi tạo. Các tác vụ có số mẫu nhỏ và được gửi lặp. Mỗi điều kiện chỉ được đo một lần với năm lần lặp, và số yêu cầu đồng thời giữ cố định trong mỗi lần đo, nên khuyến nghị cho tải thay đổi mới được suy ra từ ba mức tải riêng biệt. Lớp bảo vệ bộ nhớ chưa được đánh giá dưới tải gây áp lực bộ nhớ. Phép kiểm tra đầu ra giới hạn ở so sánh văn bản trong cấu hình giải mã tham lam, và chất lượng chỉ được chấm trên tác vụ trích xuất hoá đơn. Phép đo thời gian khởi động được tính từ khi tiến trình API bắt đầu ghi nhật ký trong container đã được cấp GPU.
+{\color{black}
+Đối với phương pháp thích ứng, FlexSDS cải thiện thời gian sinh token so với giải mã thông thường trong 21/27 điều kiện. Đặc biệt, trong chín điều kiện mà ngân sách cố định gây suy giảm hiệu năng, phương pháp thích ứng đạt kết quả tốt hơn ngân sách cố định ở tám điều kiện. Tuy nhiên, phương pháp chưa bảo đảm cải thiện hiệu năng trong mọi trường hợp. Những kết quả này cho thấy cơ chế điều chỉnh ngân sách có khả năng hạn chế suy giảm tốc độ giải mã trong nhiều điều kiện khảo sát, đồng thời vẫn còn những hạn chế cần tiếp tục cải thiện.
 \par}
 
-\section*{Hướng phát triển}
+{\color{black}
+Mặc dù đã hoàn thành việc thiết kế, triển khai và đánh giá hệ thống, đồ án vẫn có một số giới hạn. Phạm vi thực nghiệm mới tập trung vào một cặp mô hình đích và bộ nháp, ba loại GPU và tập tác vụ có quy mô hạn chế. Ngoài ra, các phép đo được thực hiện tại những mức yêu cầu đồng thời cố định, chưa phản ánh đầy đủ môi trường có lưu lượng yêu cầu biến động liên tục.
+\par}
 
-{\color{red}
-FlexSDS đã có hồ sơ chi phí theo bước phục vụ và cơ chế hiệu chỉnh trực tuyến. Khi hiệu chuẩn GPU mới, công cụ hiện đo chi phí thành phần để dựng hồ sơ khởi tạo. Hướng tiếp theo là đo thời gian của cả bước phục vụ ngay trong quá trình hiệu chuẩn, gồm sinh nháp, xác thực, lấy mẫu và lập lịch. Có thể khảo sát thêm ảnh hưởng của độ dài ngữ cảnh và kiểm tra liệu số đo bổ sung có cải thiện lựa chọn ngân sách ở batch nhỏ hay không. Hiệu quả cần được đối chiếu với cách hiệu chuẩn hiện tại qua TPOT và thông lượng trên cùng cấu hình.
+{\color{black}
+Trong thời gian tới, nghiên cứu có thể được mở rộng bằng cách đánh giá trên nhiều mô hình, bộ nháp và cấu hình phần cứng khác nhau; thử nghiệm với tải biến động và nhiều loại tác vụ đồng thời; đồng thời cải thiện phương pháp ước lượng chi phí và lựa chọn ngân sách nháp. Bên cạnh đó, việc bổ sung các phép đánh giá chất lượng đầu ra sẽ giúp kiểm chứng toàn diện hơn ảnh hưởng của cơ chế giải mã đến kết quả sinh văn bản.
+\par}
 
-Trên A10 với 32 yêu cầu đồng thời, giải mã thông thường vẫn đạt TPOT thấp hơn và thông lượng cao hơn chế độ thích ứng. Có thể thử định tuyến yêu cầu mới sang một máy chủ giải mã thông thường khi tải cao, trong khi máy chủ có bộ nháp tiếp tục xử lý các yêu cầu đã nhận. Phép thử cần xem xét cả hiệu năng sinh token, thời gian chờ và chi phí duy trì hai máy chủ.
-
-FlexSDS đã hỗ trợ nhập hồ sơ chi phí từ tệp. Một hướng phát triển là xây dựng kho hồ sơ dùng chung để giảm việc đo lặp trên các cấu hình tương thích. Hồ sơ cần lưu nguồn gốc phép đo, biến thể GPU, cặp mô hình và phiên bản môi trường thực thi. Người dùng có thể chủ động chia sẻ hồ sơ. FlexSDS cần kiểm tra chất lượng phép đo và tính tương thích trước khi áp dụng một hồ sơ tải về. Các cấu hình chưa có hồ sơ phù hợp tiếp tục dùng quy trình hiệu chuẩn tại chỗ.
-
-Trên Colab, FlexSDS hiện chuẩn bị notebook để người dùng tự chạy. Nếu nền tảng cung cấp giao diện phù hợp để điều khiển phiên GPU, công cụ có thể tự động kiểm tra thiết bị được cấp, khởi chạy máy chủ và kiểm tra endpoint bằng một yêu cầu sinh thử. Quy trình xuất notebook vẫn dùng được khi phiên chạy cần thao tác thủ công.
-
-Phạm vi thực nghiệm có thể mở rộng sang L40S, các cặp mô hình khác và tải có số yêu cầu đồng thời thay đổi liên tục. Tải có ngữ cảnh dài hoặc nhiều yêu cầu đồng thời có thể dùng để kiểm tra lớp bảo vệ bộ nhớ. Đối với đầu ra, phép thử tiếp theo có thể đối chiếu chuỗi token và lặp lại phép đo ở các cấu hình độ chính xác khác nhau để khảo sát ảnh hưởng của đường thực thi.
+{\color{black}
+Nhìn chung, đồ án đã hoàn thành việc nghiên cứu, thiết kế, triển khai và đánh giá hệ thống FlexSDS. Kết quả thực nghiệm góp phần làm rõ mối quan hệ giữa ngân sách nháp, hiệu quả sinh token và chi phí xử lý trên GPU, đồng thời cho thấy tiềm năng của phương pháp điều chỉnh ngân sách thích ứng trong việc cải thiện hiệu năng giải mã suy đoán.
 \par}

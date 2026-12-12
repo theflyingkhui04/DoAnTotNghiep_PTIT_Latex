@@ -1,34 +1,52 @@
-\begin{table}[htbp]
+\begin{table}[!t]
 \centering
 \caption{Kết quả đo ba làn phục vụ trên GPU NVIDIA A100-SXM4-80GB}
 \label{tab:a100}
 \small
-\begin{tabular}{@{}llrrr@{}}
-\toprule
-\textbf{Workload} & \textbf{Đại lượng} & \textbf{1 yêu cầu} & \textbf{8 yêu cầu} & \textbf{32 yêu cầu} \\
-\midrule
-W1 & TPOT giải mã thường (ms) & 11{,}82 & 24{,}48 & 27{,}95 \\
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.15}
+\renewcommand{\tabularxcolumn}[1]{m{#1}}
+\begin{tabularx}{\linewidth}{|c|l|*{3}{>{\centering\arraybackslash}X|}}
+\hline
+\textbf{Workload} & \multicolumn{1}{c|}{\textbf{Đại lượng}} & \textbf{1 yêu cầu} & \textbf{8 yêu cầu} & \textbf{32 yêu cầu} \\
+\hline
+\multirow{6}{*}{W1} & TPOT giải mã thường (ms) & 11{,}82 & 24{,}48 & 27{,}95 \\
+\cline{2-5}
  & TPOT ngân sách cố định $K=3$ (ms) & 7{,}42 & 14{,}85 & 19{,}13 \\
+\cline{2-5}
  & Tăng tốc của ngân sách cố định & 1{,}59 & 1{,}65 & 1{,}46 \\
+\cline{2-5}
  & TPOT thích ứng (ms) & 7{,}60 & 15{,}08 & 20{,}11 \\
+\cline{2-5}
  & Tăng tốc của thích ứng & 1{,}55 & 1{,}62 & 1{,}39 \\
+\cline{2-5}
  & Thích ứng so với cố định & $-2{,}4$\,\% & $-1{,}6$\,\% & $-4{,}9$\,\% \\
-\midrule
-W2 & TPOT giải mã thường (ms) & 19{,}55 & 20{,}50 & 24{,}43 \\
+\hline
+\multirow{6}{*}{W2} & TPOT giải mã thường (ms) & 19{,}55 & 20{,}50 & 24{,}43 \\
+\cline{2-5}
  & TPOT ngân sách cố định $K=3$ (ms) & 12{,}87 & 13{,}76 & 18{,}96 \\
+\cline{2-5}
  & Tăng tốc của ngân sách cố định & 1{,}52 & 1{,}49 & 1{,}29 \\
+\cline{2-5}
  & TPOT thích ứng (ms) & 13{,}87 & 14{,}48 & 19{,}18 \\
+\cline{2-5}
  & Tăng tốc của thích ứng & 1{,}41 & 1{,}42 & 1{,}27 \\
+\cline{2-5}
  & Thích ứng so với cố định & $-7{,}2$\,\% & $-5{,}0$\,\% & $-1{,}1$\,\% \\
-\midrule
-W3 & TPOT giải mã thường (ms) & 23{,}65 & 19{,}82 & 20{,}46 \\
+\hline
+\multirow{6}{*}{W3} & TPOT giải mã thường (ms) & 23{,}65 & 19{,}82 & 20{,}46 \\
+\cline{2-5}
  & TPOT ngân sách cố định $K=3$ (ms) & 15{,}17 & 13{,}22 & 14{,}41 \\
+\cline{2-5}
  & Tăng tốc của ngân sách cố định & 1{,}56 & 1{,}50 & 1{,}42 \\
+\cline{2-5}
  & TPOT thích ứng (ms) & 15{,}22 & 13{,}47 & 14{,}85 \\
+\cline{2-5}
  & Tăng tốc của thích ứng & 1{,}55 & 1{,}47 & 1{,}38 \\
+\cline{2-5}
  & Thích ứng so với cố định & $-0{,}3$\,\% & $-1{,}8$\,\% & $-2{,}9$\,\% \\
-\bottomrule
-\end{tabular}
+\hline
+\end{tabularx}
 
 \vspace{2pt}
 {\footnotesize Mỗi ô gồm 160 yêu cầu đo (5 lần lặp, mỗi lần 32 yêu cầu, sau 3 yêu cầu khởi động); TPOT là trung vị. Tăng tốc là tỉ số giữa TPOT của giải mã thường và TPOT của làn suy đoán trong cùng hàng; giá trị nhỏ hơn 1, tức chậm hơn giải mã thường, được in đậm. Dòng cuối của mỗi workload cho biết làn thích ứng nhanh hơn (dấu dương) hay chậm hơn (dấu âm) làn ngân sách cố định. Ba làn của cùng một workload và cùng một mức đồng thời chạy trên cùng một card.}

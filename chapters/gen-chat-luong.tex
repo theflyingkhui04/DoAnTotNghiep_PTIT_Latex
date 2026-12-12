@@ -4,23 +4,31 @@
 \label{tab:chat-luong}
 \small
 \setlength{\tabcolsep}{4pt}
-\begin{tabular}{@{}llccccc@{}}
-\toprule
-\textbf{GPU} & \textbf{Làn} & \textbf{JSON hợp lệ} & \textbf{Người bán} & \textbf{Địa chỉ} & \textbf{Thời gian} & \textbf{Tổng tiền} \\
-\midrule
-NVIDIA T4 & Giải mã thường & 30/30 & 26/30 & 21/30 & 26/30 & 29/30 \\
+\renewcommand{\arraystretch}{1.15}
+\renewcommand{\tabularxcolumn}[1]{m{#1}}
+\begin{tabularx}{\linewidth}{|c|l|*{5}{>{\centering\arraybackslash}X|}}
+\hline
+\textbf{GPU} & \multicolumn{1}{c|}{\textbf{Làn}} & \textbf{JSON hợp lệ} & \textbf{Người bán} & \textbf{Địa chỉ} & \textbf{Thời gian} & \textbf{Tổng tiền} \\
+\hline
+\multirow{3}{*}{NVIDIA T4} & Giải mã thường & 30/30 & 26/30 & 21/30 & 26/30 & 29/30 \\
+\cline{2-7}
  & Cố định $K=3$ & 30/30 & 26/30 & 21/30 & 26/30 & 29/30 \\
+\cline{2-7}
  & Thích ứng & 30/30 & 26/30 & 21/30 & 26/30 & 29/30 \\
-\midrule
-NVIDIA A10 & Giải mã thường & 30/30 & 26/30 & 21/30 & 25/30 & 29/30 \\
+\hline
+\multirow{3}{*}{NVIDIA A10} & Giải mã thường & 30/30 & 26/30 & 21/30 & 25/30 & 29/30 \\
+\cline{2-7}
  & Cố định $K=3$ & 30/30 & 26/30 & 21/30 & 26/30 & 29/30 \\
+\cline{2-7}
  & Thích ứng & 30/30 & 26/30 & 21/30 & 26/30 & 28/30 \\
-\midrule
-NVIDIA A100 & Giải mã thường & 30/30 & 26/30 & 21/30 & 25/30 & 29/30 \\
+\hline
+\multirow{3}{*}{NVIDIA A100} & Giải mã thường & 30/30 & 26/30 & 21/30 & 25/30 & 29/30 \\
+\cline{2-7}
  & Cố định $K=3$ & 30/30 & 26/30 & 21/30 & 26/30 & 28/30 \\
+\cline{2-7}
  & Thích ứng & 30/30 & 26/30 & 21/30 & 26/30 & 29/30 \\
-\bottomrule
-\end{tabular}
+\hline
+\end{tabularx}
 
 \vspace{2pt}
 {\footnotesize Đầu ra ở lần lặp đo đầu tiên của các hàng một yêu cầu. Nhãn gốc của bộ dữ liệu chỉ dùng để chấm, không đưa vào prompt; giá trị và nhãn được bỏ dấu tiếng Việt trước khi so, vì văn bản đầu vào của W1 không dấu.}

@@ -1,7 +1,7 @@
 \chapter{Cơ sở lý thuyết và các nghiên cứu liên quan}
 \label{chap:tong-quan}
 
-Chương này giải thích vì sao thời gian sinh token phụ thuộc vào GPU và số yêu cầu được xử lý cùng lúc. Từ cách mô hình đích xác thực các token nháp, chương trình bày điều kiện để giải mã suy đoán nhanh hơn giải mã thông thường. \textcolor{red}{Phần tiếp theo giới thiệu cách bộ nháp EAGLE đề xuất token. Phần cuối trình bày các chỉ số dùng để so sánh tốc độ sinh token và đối chiếu đầu ra giữa các chế độ giải mã.}
+Chương này trình bày cơ sở lý thuyết về quá trình suy luận và phục vụ mô hình ngôn ngữ lớn, bao gồm cơ chế sinh văn bản tự hồi quy, các yếu tố ảnh hưởng đến hiệu năng và những kỹ thuật phục vụ mô hình liên quan. Tiếp theo, chương giới thiệu nguyên lý giải mã suy đoán, cơ chế xác thực token nháp, tính bảo toàn phân phối và các điều kiện ảnh hưởng đến khả năng tăng tốc. Các phiên bản và kiến trúc của bộ nháp EAGLE cũng được trình bày nhằm làm rõ quá trình phát triển của kỹ thuật sinh nháp. Cuối cùng, chương giới thiệu các chỉ số được sử dụng để đánh giá hiệu năng và chất lượng đầu ra trong thực nghiệm.
 
 %=====================================================================
 \section{Suy luận và phục vụ mô hình ngôn ngữ lớn}
@@ -12,20 +12,24 @@ Chương này giải thích vì sao thời gian sinh token phụ thuộc vào GP
 Nhiều LLM hiện nay sử dụng kiến trúc Transformer dạng decoder-only~\cite{vaswani2017attention}. Văn bản đầu vào được chia thành các token trước khi đưa vào mô hình. Quá trình sinh văn bản diễn ra theo cơ chế tự hồi quy, trong đó mỗi token mới phụ thuộc vào ngữ cảnh ban đầu và các token đã sinh trước đó. Xác suất của chuỗi đầu ra được biểu diễn theo quy tắc chuỗi:
 
 \begin{equation}\label{eq:tu-hoi-quy}
-  p(x_{1:T}\mid h)
-  =
-  \prod_{t=1}^{T}p(x_t\mid h,x_{<t})
+ p(x_{1:T}\mid h)
+ =
+ \prod_{t=1}^{T}p(x_t\mid h,x_{<t})
 \end{equation}
 
 trong đó $h$ là ngữ cảnh ban đầu, $T$ là số token đầu ra, $x_t$ là token tại vị trí $t$ và $x_{<t}$ là chuỗi token đứng trước vị trí đó.
 
-Tại mỗi vị trí $t$, mô hình tính phân phối xác suất trên tập từ vựng. Giải mã tham lam chọn token có xác suất cao nhất và cho kết quả xác định khi phân phối cùng quy tắc lựa chọn được giữ nguyên, còn phương pháp lấy mẫu chọn token ngẫu nhiên theo phân phối này. Dù sử dụng phương pháp nào, token tại vị trí $t$ chỉ được xác định sau khi đã có các token đứng trước. Trong giải mã tự hồi quy thông thường, mỗi token tiếp theo cần một lượt truyền xuôi của mô hình, làm hạn chế khả năng tận dụng năng lực tính toán song song của GPU giữa các vị trí đầu ra.
+Tại mỗi vị trí $t$, mô hình tính phân phối xác suất trên tập từ vựng, thể hiện khả năng xuất hiện của từng token tiếp theo. Từ phân phối này, hệ thống cần lựa chọn một token để bổ sung vào chuỗi đầu ra. Quá trình lựa chọn token dựa trên phân phối xác suất của mô hình được gọi là giải mã (decoding).
+
+Có nhiều phương pháp giải mã, trong đó hai phương pháp cơ bản là giải mã tham lam - greedy decoding và giải mã lấy mẫu - sampling. Giải mã tham lam luôn chọn token có xác suất cao nhất tại mỗi bước. Do đó, với cùng phân phối xác suất và quy tắc lựa chọn, phương pháp này cho kết quả xác định. Ngược lại, giải mã lấy mẫu lựa chọn token ngẫu nhiên theo phân phối xác suất, nên có thể tạo ra các chuỗi đầu ra khác nhau từ cùng một ngữ cảnh.
+
+Dù sử dụng phương pháp nào, token tại vị trí $t$ chỉ được xác định sau khi đã có các token đứng trước. Trong giải mã tự hồi quy thông thường, mỗi token tiếp theo cần một lượt truyền xuôi của mô hình, làm hạn chế khả năng tận dụng năng lực tính toán song song của GPU giữa các vị trí đầu ra.
 
 \subsection{Hai pha prefill và decode, KV cache}
 
 Quá trình suy luận gồm hai pha chính. Trong pha prefill, mô hình xử lý chuỗi đầu vào, xây dựng KV cache và tính phân phối xác suất của token đầu ra đầu tiên. Pha decode sử dụng ngữ cảnh đã có để sinh lần lượt các token tiếp theo. Do toàn bộ token đầu vào đã được biết trước, pha prefill có thể xử lý nhiều vị trí trong cùng một lượt truyền xuôi, còn pha decode phải chờ kết quả của bước hiện tại trước khi thực hiện bước tiếp theo.
 
-KV cache lưu các vector khoá và giá trị của những token đã xử lý, giúp tránh tính toán lại các vector này trong cơ chế self-attention. Dung lượng KV cache tăng theo độ dài ngữ cảnh và số yêu cầu đang được xử lý. \textcolor{red}{Thời gian xử lý đầu vào trong pha prefill góp phần vào thời gian chờ token đầu tiên. Sau đó, tốc độ sinh các token còn lại phụ thuộc vào pha decode. Với đầu ra dài, pha decode có thể chiếm phần lớn thời gian xử lý do mô hình phải thực hiện nhiều lượt truyền xuôi nối tiếp.}
+KV cache lưu các vector khoá và giá trị của những token đã xử lý, giúp tránh tính toán lại các vector này trong cơ chế self-attention. Dung lượng KV cache tăng theo độ dài ngữ cảnh và số yêu cầu đang được xử lý. \textcolor{black}{Thời gian xử lý đầu vào trong pha prefill góp phần vào thời gian chờ token đầu tiên. Sau đó, tốc độ sinh các token còn lại phụ thuộc vào pha decode. Với đầu ra dài, pha decode có thể chiếm phần lớn thời gian xử lý do mô hình phải thực hiện nhiều lượt truyền xuôi nối tiếp.}
 
 \subsection{Giới hạn băng thông bộ nhớ}
 \label{subsec:bang-thong}
@@ -52,16 +56,16 @@ C_T
 
 trong đó $M_{\text{weights}}$ là lượng dữ liệu trọng số cần đọc, tính bằng byte, và $C_T$ là thời gian một bước giải mã thông thường của mô hình đích, tính bằng giây.
 
-{\color{red}
-Theo tài liệu của Qwen, bộ trọng số Qwen2.5-7B-Instruct-AWQ chứa $5\,570\,747\,392$ byte dữ liệu tensor, tương đương khoảng $5{,}19$~GiB~\cite{qwen-awq-weights}. Con số này gồm các tham số của mô hình và dữ liệu phụ trợ dùng cho lượng tử hoá.
+% {\color{red}
+% Theo tài liệu của Qwen, bộ trọng số Qwen2.5-7B-Instruct-AWQ chứa $5\,570\,747\,392$ byte dữ liệu tensor, tương đương khoảng $5{,}19$~GiB~\cite{qwen-awq-weights}. Con số này gồm các tham số của mô hình và dữ liệu phụ trợ dùng cho lượng tử hoá.
 
-Băng thông bộ nhớ danh định là tốc độ truyền dữ liệu tối đa theo thông số phần cứng do nhà sản xuất công bố. Với NVIDIA L4, mức này là $300$~GB/s, tức $300\times10^9$ byte mỗi giây~\cite{nvidia-l4}. Nếu GPU đọc toàn bộ dữ liệu tensor của bộ trọng số từ VRAM đúng một lần và duy trì tốc độ đó trong suốt lượt đọc, thời gian đọc ước tính là
-\[
-\frac{5\,570\,747\,392~\text{byte}}{300\times10^9~\text{byte/s}}
-\approx18{,}57~\text{ms}.
-\]
-Giá trị này chỉ tính thời gian đọc theo giả thiết trên. Khi giải mã thực tế, GPU còn thực hiện các phép tính của mô hình và truy cập KV cache. Tốc độ đọc đạt được phụ thuộc vào cách chương trình truy cập bộ nhớ.
-\par}
+% Băng thông bộ nhớ danh định là tốc độ truyền dữ liệu tối đa theo thông số phần cứng do nhà sản xuất công bố. Với NVIDIA L4, mức này là $300$~GB/s, tức $300\times10^9$ byte mỗi giây~\cite{nvidia-l4}. Nếu GPU đọc toàn bộ dữ liệu tensor của bộ trọng số từ VRAM đúng một lần và duy trì tốc độ đó trong suốt lượt đọc, thời gian đọc ước tính là
+% \[
+% \frac{5\,570\,747\,392~\text{byte}}{300\times10^9~\text{byte/s}}
+% \approx18{,}57~\text{ms}.
+% \]
+% Giá trị này chỉ tính thời gian đọc theo giả thiết trên. Khi giải mã thực tế, GPU còn thực hiện các phép tính của mô hình và truy cập KV cache. Tốc độ đọc đạt được phụ thuộc vào cách chương trình truy cập bộ nhớ.
+% \par}
 
 Khi kích thước batch $B$ tăng, trọng số có thể được tái sử dụng để xử lý nhiều token hơn trong cùng một lượt truyền xuôi, làm tăng cường độ tính toán. Chi phí tính toán và truy cập KV cache cũng tăng theo tải, khiến pha decode có thể chuyển từ giới hạn băng thông bộ nhớ sang giới hạn năng lực tính toán. Mức độ chuyển đổi phụ thuộc vào đặc tính GPU, kích thước batch, độ dài ngữ cảnh và cấu hình mô hình.
 
@@ -69,11 +73,11 @@ Khi kích thước batch $B$ tăng, trọng số có thể được tái sử d�
 
 Ở cấp lập lịch, continuous batching cho phép thêm hoặc loại bỏ yêu cầu tại từng bước xử lý thay vì chờ toàn bộ batch kết thúc. Orca~\cite{yu2022orca} là một trong những hệ thống sử dụng cơ chế lập lịch theo từng bước. PagedAttention~\cite{kwon2023vllm} quản lý KV cache theo các khối, giúp giảm lãng phí bộ nhớ và hỗ trợ nhiều yêu cầu đồng thời, còn FlashAttention~\cite{dao2022flashattention} giảm lượng dữ liệu trao đổi giữa các cấp bộ nhớ GPU trong quá trình tính toán cơ chế self-attention.
 
-Các phương pháp lượng tử hoá như GPTQ~\cite{frantar2023gptq} và AWQ~\cite{lin2024awq} biểu diễn trọng số ở độ chính xác thấp hơn nhằm giảm nhu cầu bộ nhớ. AWQ sử dụng thông tin kích hoạt để điều chỉnh trọng số trước khi lượng tử hoá. Trọng số 4-bit có dung lượng biểu diễn lý tưởng bằng một phần tư so với trọng số 16-bit, chưa tính dữ liệu phụ trợ. Mức giảm dung lượng không đồng nghĩa với mức tăng tốc tương ứng do hệ thống vẫn phải thực hiện các phép tính và thao tác giải lượng tử.
+% Các phương pháp lượng tử hoá như GPTQ~\cite{frantar2023gptq} và AWQ~\cite{lin2024awq} biểu diễn trọng số ở độ chính xác thấp hơn nhằm giảm nhu cầu bộ nhớ. AWQ sử dụng thông tin kích hoạt để điều chỉnh trọng số trước khi lượng tử hoá. Trọng số 4-bit có dung lượng biểu diễn lý tưởng bằng một phần tư so với trọng số 16-bit, chưa tính dữ liệu phụ trợ. Mức giảm dung lượng không đồng nghĩa với mức tăng tốc tương ứng do hệ thống vẫn phải thực hiện các phép tính và thao tác giải lượng tử.
 
 Bên cạnh triển khai trên GPU cục bộ, hạ tầng GPU serverless cho phép phục vụ mô hình mà không cần duy trì máy chủ GPU liên tục. Tài nguyên được cấp phát khi cần thiết và có thể được thu hồi khi không còn tải~\cite{modal-scale}. Hạn chế của hình thức này là độ trễ khởi động nguội do cần cấp phát tài nguyên, nạp mô hình và khởi tạo môi trường phục vụ. Việc duy trì tài nguyên ở trạng thái chờ giúp giảm độ trễ khởi động nhưng làm tăng chi phí~\cite{modal-cold-start}.
 
-Trong đồ án, nhóm sử dụng Qwen2.5-7B-Instruct-AWQ~\cite{qwen2024qwen25,lin2024awq} làm mô hình đích, vLLM phiên bản 0.30.0~\cite{vllm-repo} làm engine suy luận và Modal làm nền tảng GPU serverless. Hệ thống cung cấp API tương thích OpenAI để các ứng dụng client có thể gọi mô hình trong những quy trình gồm nhiều bước xử lý nối tiếp. Dù các kỹ thuật trên cải thiện hiệu quả sử dụng tài nguyên, giải mã tự hồi quy thông thường vẫn phải thực hiện mô hình đích qua từng bước sinh token. Giải mã suy đoán hướng tới giảm số lượt thực thi này.
+% Trong đồ án, nhóm sử dụng Qwen2.5-7B-Instruct-AWQ~\cite{qwen2024qwen25,lin2024awq} làm mô hình đích, vLLM phiên bản 0.30.0~\cite{vllm-repo} làm engine suy luận và Modal làm nền tảng GPU serverless. Hệ thống cung cấp API tương thích OpenAI để các ứng dụng client có thể gọi mô hình trong những quy trình gồm nhiều bước xử lý nối tiếp. Dù các kỹ thuật trên cải thiện hiệu quả sử dụng tài nguyên, giải mã tự hồi quy thông thường vẫn phải thực hiện mô hình đích qua từng bước sinh token. Giải mã suy đoán hướng tới giảm số lượt thực thi này.
 
 %=====================================================================
 \section{Giải mã suy đoán}
@@ -83,165 +87,191 @@ Trong đồ án, nhóm sử dụng Qwen2.5-7B-Instruct-AWQ~\cite{qwen2024qwen25,
 
 Giải mã suy đoán được đề xuất nhằm tăng tốc quá trình sinh token trong các nghiên cứu của Leviathan et al.~\cite{leviathan2023speculative} và Chen et al.~\cite{chen2023speculative}. Thay vì sử dụng mô hình đích để sinh từng token, phương pháp sử dụng một bộ nháp có chi phí thực thi thấp hơn để dự đoán trước $K$ token. Mô hình đích sau đó tính các phân phối cần thiết để xác thực chuỗi nháp trong một lượt truyền xuôi.
 
-Các token nháp được kiểm tra theo thứ tự. Khi một token bị bác bỏ, hệ thống sinh token thay thế và loại bỏ phần nháp còn lại. Nếu toàn bộ chuỗi nháp được chấp nhận, hệ thống có thể sinh thêm một token bổ sung. Khi chưa gặp điều kiện kết thúc và còn đủ ngân sách đầu ra, mỗi vòng sinh từ $1$ đến $K+1$ token. Hình~\ref{fig:sd-timeline} minh hoạ quá trình sinh sáu token bằng giải mã thông thường và giải mã suy đoán với ngân sách nháp $K=3$.
+Các token nháp được kiểm tra theo thứ tự. Khi một token bị bác bỏ, hệ thống sinh token thay thế và loại bỏ phần nháp còn lại. Nếu toàn bộ chuỗi nháp được chấp nhận, hệ thống có thể sinh thêm một token bổ sung. Khi chưa gặp điều kiện kết thúc và còn đủ ngân sách đầu ra, mỗi vòng sinh từ $1$ đến $K+1$ token. Hình~\ref{fig:sd-timeline} minh hoạ quá trình sinh sáu token bằng giải mã thông thường và giải mã suy đoán với ngân sách nháp cố định
 
 \begin{figure}[H]
 \centering
-\resizebox{\linewidth}{!}{
+\resizebox{\linewidth}{!}{%
 \begin{tikzpicture}[
-  x=1cm,
-  y=1cm,
-  font=\footnotesize,
-  tok/.style={
-    draw,
-    rounded corners=1pt,
-    minimum width=7mm,
-    minimum height=6mm,
-    inner sep=1pt
-  },
-  draft/.style={tok,fill=orange!20},
-  accept/.style={tok,fill=green!20},
-  extra/.style={tok,fill=blue!20},
-  reject/.style={tok,fill=red!20},
-  discard/.style={tok,fill=gray!25,dashed},
-  normal/.style={tok,fill=gray!12},
-  verify/.style={
-    draw,
-    rounded corners=1pt,
-    fill=gray!12,
-    minimum width=27mm,
-    minimum height=9mm,
-    align=center
-  },
-  arr/.style={-{Stealth},semithick}
+ x=1cm,
+ y=1cm,
+ font=\footnotesize,
+ every node/.style={font=\footnotesize},
+ tok/.style={
+ draw,
+ rounded corners=1pt,
+ minimum width=7mm,
+ minimum height=6mm,
+ inner sep=1pt
+ },
+ draft/.style={tok,fill=orange!20},
+ accept/.style={tok,fill=green!20},
+ extra/.style={tok,fill=blue!20},
+ reject/.style={tok,fill=red!20},
+ discard/.style={tok,fill=gray!25,dashed},
+ normal/.style={tok,fill=gray!12},
+ verify/.style={
+ draw,
+ rounded corners=1pt,
+ fill=gray!12,
+ minimum width=27mm,
+ minimum height=9mm,
+ align=center
+ },
+ arr/.style={-{Stealth},semithick}
 ]
 
-% Giai ma tu hoi quy
-\node[anchor=west,font=\small\bfseries]
-  at (0,0) {a) Giải mã tự hồi quy};
+% ==========================================
+% a) GIAI MA TU HOI QUY
+% ==========================================
+
+\node[anchor=west,font=\footnotesize\bfseries]
+ at (0,0) {a) Giải mã tự hồi quy};
 
 \foreach \lab [count=\i from 0] in {A,B,C,D,E,F}{
-  \node[normal] (ar\i)
-    at ({3+1.5*\i},-0.65) {\lab};
+ \node[normal] (ar\i)
+ at ({3+1.5*\i},-0.8) {\lab};
 }
 
 \foreach \i in {0,...,4}{
-  \pgfmathtruncatemacro{\j}{\i+1}
-  \draw[arr] (ar\i.east)--(ar\j.west);
+ \pgfmathtruncatemacro{\j}{\i+1}
+ \draw[arr] (ar\i.east)--(ar\j.west);
 }
 
-\node at (6.75,-1.2)
-  {6 lượt thực thi mô hình đích};
+% Tang khoang cach voi chuoi token
+\node at (6.75,-1.65)
+ {6 lượt thực thi mô hình đích};
 
-\draw[gray!60] (0,-1.55)--(14,-1.55);
+% Duong phan cach
+\draw[gray!60] (0,-2.15)--(14,-2.15);
 
-% Giai ma suy doan
-\node[anchor=west,font=\small\bfseries]
-  at (0,-1.9) {b) Giải mã suy đoán ($K=3$)};
+% ==========================================
+% b) GIAI MA SUY DOAN
+% ==========================================
 
-\node[font=\bfseries]
-  at (3.5,-2.45) {Sinh nháp};
+\node[anchor=west,font=\footnotesize\bfseries]
+ at (0,-2.65)
+ {b) Giải mã suy đoán (ngân sách nháp cố định)};
 
-\node[font=\bfseries]
-  at (7,-2.25) {Xác thực};
+% Tieu de cot
+\node[font=\footnotesize\bfseries]
+ at (3.5,-3.45) {Sinh nháp};
 
-\node[font=\bfseries]
-  at (11.5,-2.45) {Token đầu ra};
+\node[font=\footnotesize\bfseries]
+ at (7,-3.45) {Xác thực};
 
-% Vong 1
-\node[anchor=west,font=\bfseries]
-  at (0,-3) {Vòng 1};
+\node[font=\footnotesize\bfseries]
+ at (11.5,-3.45) {Token đầu ra};
 
-\node[draft] at (2.6,-3) {A};
-\node[draft] at (3.5,-3) {B};
-\node[draft] (d13) at (4.4,-3) {C};
+% ==========================================
+% VONG 1
+% ==========================================
+
+\node[anchor=west,font=\footnotesize\bfseries]
+ at (0,-4.35) {Vòng 1};
+
+\node[draft] at (2.6,-4.35) {A};
+\node[draft] at (3.5,-4.35) {B};
+\node[draft] (d13) at (4.4,-4.35) {C};
 
 \node[verify] (v1)
-  at (7,-3) {1 lượt\\mô hình đích};
+ at (7,-4.35) {1 lượt\\mô hình đích};
 
-\node[accept] (a11) at (10,-3) {A};
-\node[accept] at (11,-3) {B};
-\node[accept] at (12,-3) {C};
-\node[extra] at (13,-3) {D};
+\node[accept] (a11) at (10,-4.35) {A};
+\node[accept] at (11,-4.35) {B};
+\node[accept] at (12,-4.35) {C};
+\node[extra] at (13,-4.35) {D};
 
 \draw[arr] (d13.east)--(v1.west);
 \draw[arr] (v1.east)--(a11.west);
 
-\node[align=center] (out1)
-  at (11.5,-3.65)
-  {Chấp nhận A, B, C; thêm D};
+% Giai thich vong 1
+\node[align=center]
+ (out1) at (11.5,-5.15)
+ {Chấp nhận A, B, C; thêm D};
 
-% Cap nhat ngu canh
+% ==========================================
+% CAP NHAT NGU CANH
+% ==========================================
+
 \node[
-  draw=gray,
-  dashed,
-  rounded corners=1pt,
-  inner sep=3pt
-] (ctx) at (7,-4.3)
-  {Cập nhật ngữ cảnh với A, B, C, D};
+ draw=gray,
+ dashed,
+ rounded corners=1pt,
+ inner sep=4pt
+] (ctx) at (7,-5.95)
+ {Cập nhật ngữ cảnh với A, B, C, D};
 
 \draw[arr] (out1.south) |- (ctx.east);
 
-% Vong 2
-\node[anchor=west,font=\bfseries]
-  at (0,-5.2) {Vòng 2};
+% ==========================================
+% VONG 2
+% ==========================================
 
-\node[draft] (d21) at (2.6,-5.2) {E};
-\node[reject] at (3.5,-5.2) {X};
-\node[discard] (d23) at (4.4,-5.2) {Y};
+\node[anchor=west,font=\footnotesize\bfseries]
+ at (0,-7.0) {Vòng 2};
+
+\node[draft] (d21) at (2.6,-7.0) {E};
+\node[reject] at (3.5,-7.0) {X};
+\node[discard] (d23) at (4.4,-7.0) {Y};
 
 \draw[arr] (ctx.west) -| (d21.north);
 
 \node[verify] (v2)
-  at (7,-5.2) {1 lượt\\mô hình đích};
+ at (7,-7.0) {1 lượt\\mô hình đích};
 
-\node[accept] (a21) at (10,-5.2) {E};
-\node[extra] at (11,-5.2) {F};
+\node[accept] (a21) at (10,-7.0) {E};
+\node[extra] at (11,-7.0) {F};
 
 \draw[arr] (d23.east)--(v2.west);
 \draw[arr] (v2.east)--(a21.west);
 
+% Giai thich vong 2
 \node[align=center]
-  at (11.5,-5.85)
-  {Chấp nhận E; thay X bằng F; loại Y};
+ at (11.5,-7.85)
+ {Chấp nhận E; thay X bằng F; loại Y};
 
-\node[font=\bfseries] at (7,-6.55)
-  {2 lượt xác thực, tổng cộng 6 token đầu ra};
+% ==========================================
+% TONG KET
+% ==========================================
 
-% Chu giai
+\node[font=\footnotesize\bfseries]
+ at (7,-8.75)
+ {2 lượt xác thực, tổng cộng 6 token đầu ra};
+
+% ==========================================
+% CHU GIAI
+% ==========================================
+
 \node[draft,minimum width=4mm,minimum height=4mm]
-  (l1) at (0.4,-7.15) {};
-
+ (l1) at (0.4,-9.65) {};
 \node[anchor=west]
-  at (l1.east) {Token nháp};
+ at (l1.east) {Token nháp};
 
 \node[accept,minimum width=4mm,minimum height=4mm]
-  (l2) at (4,-7.15) {};
-
+ (l2) at (4,-9.65) {};
 \node[anchor=west]
-  at (l2.east) {Được chấp nhận};
+ at (l2.east) {Được chấp nhận};
 
 \node[extra,minimum width=4mm,minimum height=4mm]
-  (l3) at (8.2,-7.15) {};
-
+ (l3) at (8.2,-9.65) {};
 \node[anchor=west]
-  at (l3.east) {Bổ sung hoặc thay thế};
+ at (l3.east) {Bổ sung hoặc thay thế};
 
 \node[reject,minimum width=4mm,minimum height=4mm]
-  (l4) at (0.4,-7.65) {};
-
+ (l4) at (0.4,-10.35) {};
 \node[anchor=west]
-  at (l4.east) {Bị bác bỏ};
+ at (l4.east) {Bị bác bỏ};
 
 \node[discard,minimum width=4mm,minimum height=4mm]
-  (l5) at (4,-7.65) {};
-
+ (l5) at (4,-10.35) {};
 \node[anchor=west]
-  at (l5.east) {Bị loại bỏ sau vị trí bác bỏ};
+ at (l5.east) {Bị loại bỏ sau vị trí bác bỏ};
 
-\end{tikzpicture}
+\end{tikzpicture}%
 }
-\caption{So sánh giải mã tự hồi quy và giải mã suy đoán với ngân sách nháp $K=3$}
+
+\caption{So sánh giải mã tự hồi quy và giải mã suy đoán với ngân sách nháp cố định}
 \label{fig:sd-timeline}
 \end{figure}
 
@@ -280,7 +310,7 @@ Xét một vòng giải mã với ngữ cảnh $h$ tại đầu vòng và chuỗ
 \caption{Một vòng giải mã suy đoán tuyến tính~\cite{leviathan2023speculative}}
 \label{alg:sd}
 \small
-{\color{red}
+{\color{black}
 \algrenewcommand{\algorithmicfor}{Với}
 \algrenewcommand{\algorithmicdo}{thực hiện}
 \algrenewcommand{\algorithmicend}{Kết thúc}
@@ -310,7 +340,7 @@ Xét một vòng giải mã với ngữ cảnh $h$ tại đầu vòng và chuỗ
 }
 \end{algorithm}
 
-{\color{red}
+{\color{black}
 Ví dụ, với chuỗi nháp $A$, $B$, $C$, nếu $A$ được chấp nhận và $B$ bị từ chối, ngữ cảnh được nối thêm $A$ và một token thay thế cho $B$. Token $C$ bị bỏ và vòng giải mã kết thúc. Nếu cả ba token được chấp nhận, ngữ cảnh được nối thêm $A$, $B$, $C$ và một token bổ sung do mô hình đích sinh.
 \par}
 
