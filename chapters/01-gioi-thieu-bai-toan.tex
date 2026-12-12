@@ -67,4 +67,15 @@ Nhóm đã xây dựng bộ điều khiển ngân sách nháp và tích hợp v�
 
 \section{Kết luận chương}
 
-Ở mỗi bước giải mã, hệ thống cần chọn một ngân sách nháp chung cho các yêu cầu trong cùng một batch. Tăng ngân sách cho phép bộ nháp đề xuất thêm token, nhưng chỉ giúp tăng tốc nếu số token được chấp nhận đủ bù cho thời gian sinh và xác thực phần nháp thêm. Vì thời gian này phụ thuộc vào GPU và kích thước batch, còn khả năng chấp nhận phụ thuộc vào nội dung đang sinh, hệ thống kết hợp số đo trên GPU với kết quả xác thực ở các bước trước để chọn ngân sách. Đồ án khảo sát khi nào ngân sách cố định giúp giảm thời gian sinh mỗi token so với giải mã thông thường, rồi đánh giá việc chọn lại ngân sách trong cùng các điều kiện đó. Chương tiếp theo trình bày cách mô hình đích xác thực token nháp và điều kiện để giải mã suy đoán có lợi về thời gian.
+Ở mỗi bước giải mã, hệ thống cần chọn một ngân sách nháp $K$ chung cho các yêu cầu trong cùng một batch. Tăng $K$ cho phép bộ nháp đề xuất thêm token, nhưng chỉ giúp tăng tốc khi số token được chấp nhận đủ bù cho thời gian sinh và xác thực phần nháp bổ sung. Thời gian này phụ thuộc vào loại GPU và kích thước batch, còn khả năng chấp nhận nháp phụ thuộc vào nội dung đang sinh.
+
+Hình~\ref{fig:yeu-to-va-tac-dong-cua-k} tóm tắt cách ba yếu tố trên chi phối việc lựa chọn $K$ và cách $K$ ảnh hưởng đến tốc độ sinh token. Hai mũi tên nét đứt cho thấy hệ thống dùng thời gian xử lý thực tế và kết quả xác thực của từng yêu cầu để cập nhật các ước lượng cho những bước sau.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{assets/diagrams/yeu_to_va_tac_dong_cua_ngan_sach_nhap.png}
+  \caption{Cơ sở lựa chọn ngân sách nháp $K$ và tác động đến tốc độ sinh token}
+  \label{fig:yeu-to-va-tac-dong-cua-k}
+\end{figure}
+
+Đồ án khảo sát khi nào ngân sách cố định giúp giảm thời gian sinh mỗi token so với giải mã thông thường, rồi đánh giá việc chọn lại ngân sách trong cùng các điều kiện đó. Chương tiếp theo trình bày cách mô hình đích xác thực token nháp và điều kiện để giải mã suy đoán có lợi về thời gian.

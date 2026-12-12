@@ -66,7 +66,7 @@ Gửi yêu cầu đến API của máy chủ đã khởi chạy và nhận nội
 7 & Kết quả kiểm tra tương thích & Kết quả kiểm tra cặp mô hình, bộ từ vựng, VRAM ước lượng và các lý do chặn khởi chạy nếu có. \\ \hline
 \multicolumn{3}{|c|}{Hiệu chuẩn và hồ sơ chi phí} \\* \hline
 8 & Cấu hình hiệu chuẩn & GPU, cặp mô hình, chế độ đo và các mức ngân sách nháp, kích thước batch cần đo. \\ \hline
-9 & Mẫu đo hiệu chuẩn & Thời gian thực thi của mô hình đích và bộ nháp trong một lần lặp, kèm cấu hình và trạng thái warm-up \\ \hline
+9 & Mẫu đo hiệu chuẩn & Ghi cấu hình và thời gian thực thi của mô hình đích và bộ nháp trong từng lượt. Hệ thống đánh dấu các lượt chạy thử (warm-up) trước khi đo chính thức và loại các lượt này khi tính trung vị để tránh sai lệch do thời gian khởi tạo tài nguyên trên GPU. \\ \hline
 10 & Hồ sơ chi phí thành phần & Lưu kết quả hiệu chuẩn trên GPU theo từng ngân sách nháp và kích thước batch. Hệ thống đo riêng thời gian xử lý mô hình đích và bộ nháp, rồi lấy trung vị của tổng hai thời gian qua các lượt đo \\ \hline
 11 & Hồ sơ chi phí bước phục vụ & Lưu bảng chi phí $C(K, B)$ trong đó mỗi ô là thời gian ước lượng của một bước phục vụ với ngân sách nháp K và kích thước batch B. Hệ thống có thể lập bảng từ nhật ký phục vụ hoặc dùng hồ sơ chi phí thành phần để lập bảng ban đầu. Bộ điều khiển tra bảng để chọn ngân sách nháp \\ \hline
 \multicolumn{3}{|c|}{Triển khai và vận hành máy chủ} \\* \hline
@@ -1018,7 +1018,7 @@ Sau khi qua kiểm tra tương thích, cấu hình được dùng để thiết 
 
 Người vận hành chọn nền tảng, GPU, mô hình đích, bộ nháp và các kích thước batch cần đo, sau đó chọn đo nhanh hoặc đo đầy đủ. Hệ thống kiểm tra điều kiện đo và khả năng ghép cặp mô hình trước khi chạy hiệu chuẩn trên Modal hoặc GPU CUDA cục bộ. Khi đo trên Modal, hệ thống cần thông tin xác thực hợp lệ.
 
-Với mỗi ngân sách nháp $K$ và kích thước batch $B$ cần đo, vLLM chạy các lượt làm nóng rồi ghi thời gian xử lý của mô hình đích và bộ nháp. Bộ hiệu chuẩn đối chiếu GPU, phiên bản mô hình và kiểm tra xem các mẫu đo đã đủ chưa. Sau đó, bộ hiệu chuẩn cộng thời gian xử lý của hai thành phần trong từng lượt đo và lấy trung vị cho mỗi cặp $(K,B)$. Các bước đo và lưu hồ sơ được thể hiện trong Hình~\ref{fig:tuan-tu-uc2}.
+Với mỗi ngân sách nháp $K$ và kích thước batch $B$ cần đo, vLLM chạy các lượt warm-up rồi ghi thời gian xử lý của mô hình đích và bộ nháp. Bộ hiệu chuẩn đối chiếu GPU, phiên bản mô hình và kiểm tra xem các mẫu đo đã đủ chưa. Sau đó, bộ hiệu chuẩn cộng thời gian xử lý của hai thành phần trong từng lượt đo và lấy trung vị cho mỗi cặp $(K,B)$. Các bước đo và lưu hồ sơ được thể hiện trong Hình~\ref{fig:tuan-tu-uc2}.
 
 \begin{figure}[H]
   \centering
@@ -1054,7 +1054,7 @@ Với mỗi ngân sách nháp $K$ và kích thước batch $B$ cần đo, vLLM c
     \put(106,92){\line(1,0){4}}
     \put(110,92){\line(0,-1){6}}
     \put(110,86){\vector(-1,0){4}}
-    \put(111,89){\makebox(0,0)[l]{\colorbox{white}{\shortstack[l]{\FlexSeqNumber Làm nóng và đo\\theo từng cặp $(K,B)$}}}}
+    \put(111,89){\makebox(0,0)[l]{\colorbox{white}{\shortstack[l]{\FlexSeqNumber Warm-up và đo\\theo từng cặp $(K,B)$}}}}
     \FlexSeqReply{106}{75}{80}{Trả mẫu thời gian}
     \put(75,74){\line(1,0){4}}
     \put(79,74){\line(0,-1){6}}

@@ -34,7 +34,7 @@ Giải mã suy đoán có thể rút ngắn thời gian sinh token khi số toke
  \setlength{\itemsep}{2pt}
  \setlength{\parskip}{0pt}
  \item Khảo sát giải mã suy đoán và các phương pháp điều chỉnh ngân sách nháp. Mô hình hoá số token đầu ra kỳ vọng trên một đơn vị thời gian theo ngân sách nháp, tỉ lệ chấp nhận và chi phí thực thi.
- \item Hiệu chuẩn phần cứng bằng cách đo lặp thời gian xử lý ứng với từng ngân sách nháp và kích thước batch. Dùng trung vị của các phép đo sau khi làm nóng để lập hồ sơ chi phí và hiệu chỉnh ước lượng bằng số đo trong lúc phục vụ.
+ \item Hiệu chuẩn phần cứng bằng cách đo lặp thời gian xử lý theo từng mức ngân sách nháp và kích thước batch. Trước mỗi loạt phép đo, hệ thống chạy thử một số lượt (warm-up) vì các lượt đầu có thể mất thêm thời gian để khởi tạo tài nguyên trên GPU. Nhóm dùng trung vị thời gian xử lý của các lượt đo sau đó để lập hồ sơ chi phí và hiệu chỉnh ước lượng bằng số đo trong lúc phục vụ.
  \item Tích hợp bộ điều khiển vào bộ lập lịch bất đồng bộ của vLLM, gắn phản hồi xác thực với lượt sinh nháp tương ứng và giảm ngân sách khi bộ nhớ chịu áp lực. Xây dựng công cụ dòng lệnh FlexSDS để kiểm tra tương thích, ước lượng nhu cầu VRAM, hiệu chuẩn GPU, khởi chạy và xác nhận endpoint thực hiện được suy luận.
  \item Đo đối chứng ba chế độ gồm giải mã thường, EAGLE với \(K=3\) và ngân sách thích ứng. Giữ chung mô hình đích, GPU và tải đầu vào trong mỗi phép so sánh. Đo TPOT và thông lượng trên T4, A10 và A100 ở các mức đồng thời 1, 8 và 32 yêu cầu để xác định khi nào ngân sách cố định gây chậm và mức cải thiện của bộ điều khiển.
 \end{itemize}

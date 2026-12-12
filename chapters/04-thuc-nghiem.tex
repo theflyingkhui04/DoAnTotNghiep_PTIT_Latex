@@ -156,7 +156,7 @@ NVIDIA A100-SXM4-80GB & 9 & 5 & 01--02/12/2026 & 27/27 \\
 \end{table}
 
 {\color{black}
-Đối với mỗi ô đo, nhóm thực hiện ba yêu cầu khởi động để làm nóng hệ thống, sau đó tiến hành năm lần lặp, mỗi lần gồm 32 yêu cầu. Tải được tạo theo cơ chế vòng kín, trong đó công cụ duy trì tối đa số yêu cầu đồng thời đã thiết lập và gửi yêu cầu tiếp theo ngay khi một yêu cầu hoàn tất.
+Đối với mỗi ô đo, nhóm thực hiện ba yêu cầu warm-up, sau đó tiến hành năm lần lặp, mỗi lần gồm 32 yêu cầu. Tải được tạo theo cơ chế vòng kín, trong đó công cụ duy trì tối đa số yêu cầu đồng thời đã thiết lập và gửi yêu cầu tiếp theo ngay khi một yêu cầu hoàn tất.
 \par}
 
 {\color{black}
@@ -606,7 +606,7 @@ Thời gian khởi động được ghi nhận từ khi bắt đầu quá trình
 \par}
 
 {\color{red}
-Thời gian khởi động được tính từ bản ghi đầu tiên của tiến trình API đến khi vLLM bắt đầu lắng nghe cổng, trên 54 nhật ký máy chủ của đợt đo; thời gian chờ nền tảng cấp GPU nằm ngoài phép đo. Máy chủ khởi chạy đầu tiên trong mỗi container mất 147--240 giây, trung vị $180{,}5$ giây, còn các máy chủ khởi chạy sau trong cùng container chỉ mất 26--84 giây, trung vị $40{,}5$ giây. Chênh lệch chủ yếu nằm ở hai bước của lần khởi chạy đầu: làm nóng các kernel biên dịch tức thời (JIT), trung vị khoảng 89 giây, và đo bộ nhớ trước khi cấp phát KV cache, trung vị khoảng 81 giây; ở các lần sau, hai bước này không quá 3 giây, nhiều khả năng vì kernel đã được biên dịch từ lần đầu. Vì máy chủ khởi chạy đầu tiên luôn thuộc làn giải mã thường, các số liệu này không dùng để so sánh thời gian khởi động giữa các chế độ.
+Thời gian khởi động được tính từ bản ghi đầu tiên của tiến trình API đến khi vLLM bắt đầu lắng nghe cổng, trên 54 nhật ký máy chủ của đợt đo; thời gian chờ nền tảng cấp GPU nằm ngoài phép đo. Máy chủ khởi chạy đầu tiên trong mỗi container mất 147--240 giây, trung vị $180{,}5$ giây, còn các máy chủ khởi chạy sau trong cùng container chỉ mất 26--84 giây, trung vị $40{,}5$ giây. Chênh lệch chủ yếu nằm ở hai bước của lần khởi chạy đầu: warm-up các kernel biên dịch tức thời (JIT), trung vị khoảng 89 giây, và đo bộ nhớ trước khi cấp phát KV cache, trung vị khoảng 81 giây; ở các lần sau, hai bước này không quá 3 giây, nhiều khả năng vì kernel đã được biên dịch từ lần đầu. Vì máy chủ khởi chạy đầu tiên luôn thuộc làn giải mã thường, các số liệu này không dùng để so sánh thời gian khởi động giữa các chế độ.
 \par}
 
 {\color{black}

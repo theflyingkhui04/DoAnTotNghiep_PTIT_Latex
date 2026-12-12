@@ -1,0 +1,143 @@
+<mxfile host="app.diagrams.net" compressed="false">
+  <diagram id="flexsds-k" name="Ngân sách nháp K">
+    <mxGraphModel dx="1160" dy="906" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1160" pageHeight="906" math="0" shadow="0" background="#ffffff">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="gpu" parent="1" vertex="1" value="&lt;b&gt;Đặc tính phần cứng&lt;/b&gt;&lt;br&gt;Loại GPU đang dùng" style="rounded=0;shadow=0;strokeWidth=1.65;fillColor=#F4F4F4;strokeColor=#383838;fontFamily=Times New Roman;fontColor=#151515;align=center;verticalAlign=middle;html=1;whiteSpace=wrap;spacing=0;fontSize=24;">
+          <mxGeometry x="39" y="15" width="314" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="batch" parent="1" vertex="1" value="&lt;b&gt;Trạng thái batch&lt;/b&gt;&lt;br&gt;Số lượng và thành phần yêu cầu" style="rounded=0;shadow=0;strokeWidth=1.65;fillColor=#F4F4F4;strokeColor=#383838;fontFamily=Times New Roman;fontColor=#151515;align=center;verticalAlign=middle;html=1;whiteSpace=wrap;spacing=0;fontSize=24;">
+          <mxGeometry x="395" y="15" width="350" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="content" parent="1" vertex="1" value="&lt;b&gt;Nội dung đang sinh&lt;/b&gt;&lt;br&gt;Khả năng dự đoán của bộ nháp" style="rounded=0;shadow=0;strokeWidth=1.65;fillColor=#F4F4F4;strokeColor=#383838;fontFamily=Times New Roman;fontColor=#151515;align=center;verticalAlign=middle;html=1;whiteSpace=wrap;spacing=0;fontSize=24;">
+          <mxGeometry x="787" y="15" width="350" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="time-estimate" parent="1" vertex="1" value="&lt;b&gt;Thời gian xử lý dự kiến&lt;/b&gt;&lt;br&gt;Tra hồ sơ chi phí theo từng mức &lt;i&gt;K&lt;/i&gt;&lt;br&gt;và kích thước batch" style="rounded=0;shadow=0;strokeWidth=1.65;fillColor=#F4F4F4;strokeColor=#383838;fontFamily=Times New Roman;fontColor=#151515;align=center;verticalAlign=middle;html=1;whiteSpace=wrap;spacing=0;fontSize=24;">
+          <mxGeometry x="150" y="159" width="390" height="104" as="geometry" />
+        </mxCell>
+        <mxCell id="output-estimate" parent="1" vertex="1" value="&lt;b&gt;Số token đầu ra dự kiến&lt;/b&gt;&lt;br&gt;Ước lượng theo từng mức &lt;i&gt;K&lt;/i&gt; từ kết quả&lt;br&gt;xác thực gần đây của từng yêu cầu" style="rounded=0;shadow=0;strokeWidth=1.65;fillColor=#F4F4F4;strokeColor=#383838;fontFamily=Times New Roman;fontColor=#151515;align=center;verticalAlign=middle;html=1;whiteSpace=wrap;spacing=0;fontSize=24;">
+          <mxGeometry x="590" y="159" width="412" height="104" as="geometry" />
+        </mxCell>
+        <mxCell id="controller" parent="1" vertex="1" value="&lt;b&gt;Bộ điều khiển ngân sách nháp&lt;/b&gt;&lt;br&gt;So sánh tốc độ sinh dự kiến ở từng mức &lt;i&gt;K&lt;/i&gt;" style="rounded=0;shadow=0;strokeWidth=1.65;fillColor=#F4F4F4;strokeColor=#383838;fontFamily=Times New Roman;fontColor=#151515;align=center;verticalAlign=middle;html=1;whiteSpace=wrap;spacing=0;fontSize=24;">
+          <mxGeometry x="328" y="329" width="484" height="84" as="geometry" />
+        </mxCell>
+        <mxCell id="budget" parent="1" vertex="1" value="&lt;b&gt;Ngân sách nháp &lt;i&gt;K&lt;/i&gt; chung cho batch&lt;/b&gt;&lt;br&gt;Số token nháp tối đa mỗi lượt cho từng yêu cầu" style="rounded=0;shadow=0;strokeWidth=1.65;fillColor=#F4F4F4;strokeColor=#383838;fontFamily=Times New Roman;fontColor=#151515;align=center;verticalAlign=middle;html=1;whiteSpace=wrap;spacing=0;fontSize=24;">
+          <mxGeometry x="310" y="472" width="520" height="86" as="geometry" />
+        </mxCell>
+        <mxCell id="step-time" parent="1" vertex="1" value="&lt;b&gt;Thời gian xử lý mỗi bước&lt;/b&gt;&lt;br&gt;Bao gồm thời gian sinh nháp&lt;br&gt;và xác thực nháp" style="rounded=0;shadow=0;strokeWidth=1.65;fillColor=#F4F4F4;strokeColor=#383838;fontFamily=Times New Roman;fontColor=#151515;align=center;verticalAlign=middle;html=1;whiteSpace=wrap;spacing=0;fontSize=24;">
+          <mxGeometry x="150" y="627" width="390" height="104" as="geometry" />
+        </mxCell>
+        <mxCell id="step-output" parent="1" vertex="1" value="&lt;b&gt;Kết quả xác thực của mô hình đích&lt;/b&gt;&lt;br&gt;Số token nháp được chấp nhận&lt;br&gt;và số token đầu ra mỗi bước" style="rounded=0;shadow=0;strokeWidth=1.65;fillColor=#F4F4F4;strokeColor=#383838;fontFamily=Times New Roman;fontColor=#151515;align=center;verticalAlign=middle;html=1;whiteSpace=wrap;spacing=0;fontSize=24;">
+          <mxGeometry x="590" y="627" width="412" height="104" as="geometry" />
+        </mxCell>
+        <mxCell id="performance" parent="1" vertex="1" value="&lt;b&gt;Hiệu năng suy luận&lt;/b&gt;&lt;br&gt;Thời gian sinh mỗi token của từng yêu cầu&lt;br&gt;Số token đầu ra mỗi giây của máy chủ" style="rounded=0;shadow=0;strokeWidth=1.65;fillColor=#F4F4F4;strokeColor=#383838;fontFamily=Times New Roman;fontColor=#151515;align=center;verticalAlign=middle;html=1;whiteSpace=wrap;spacing=0;fontSize=24;">
+          <mxGeometry x="326" y="790" width="488" height="104" as="geometry" />
+        </mxCell>
+        <mxCell id="gpu-time" edge="1" parent="1" source="gpu" target="time-estimate" style="edgeStyle=none;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeWidth=1.65;strokeColor=#303030;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.11794871794871795;entryY=0;entryPerimeter=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="load-time" edge="1" parent="1" source="batch" target="time-estimate" style="edgeStyle=none;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeWidth=1.65;strokeColor=#303030;exitX=0.25;exitY=1;exitPerimeter=0;entryX=0.8525641025641025;entryY=0;entryPerimeter=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="load-output" edge="1" parent="1" source="batch" target="output-estimate" style="edgeStyle=none;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeWidth=1.65;strokeColor=#303030;exitX=0.75;exitY=1;exitPerimeter=0;entryX=0.1638349514563107;entryY=0;entryPerimeter=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="content-output" edge="1" parent="1" source="content" target="output-estimate" style="edgeStyle=none;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeWidth=1.65;strokeColor=#303030;exitX=0.4;exitY=1;exitPerimeter=0;entryX=0.8179611650485437;entryY=0;entryPerimeter=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="time-control" edge="1" parent="1" source="time-estimate" target="controller" style="edgeStyle=none;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeWidth=1.65;strokeColor=#303030;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.4;entryY=0;entryPerimeter=0;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="345" y="296" />
+              <mxPoint x="521.6" y="296" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="output-control" edge="1" parent="1" source="output-estimate" target="controller" style="edgeStyle=none;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeWidth=1.65;strokeColor=#303030;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.6;entryY=0;entryPerimeter=0;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="796" y="296" />
+              <mxPoint x="618.4" y="296" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="choice" edge="1" parent="1" source="controller" target="budget" style="edgeStyle=none;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeWidth=1.65;strokeColor=#303030;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="impact-time" edge="1" parent="1" source="budget" target="step-time" style="edgeStyle=none;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeWidth=1.65;strokeColor=#303030;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="570" y="593" />
+              <mxPoint x="345" y="593" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="impact-output" edge="1" parent="1" source="budget" target="step-output" style="edgeStyle=none;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeWidth=1.65;strokeColor=#303030;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="570" y="593" />
+              <mxPoint x="796" y="593" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="time-speed" edge="1" parent="1" source="step-time" target="performance" style="edgeStyle=none;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeWidth=1.65;strokeColor=#303030;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.4;entryY=0;entryPerimeter=0;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="345" y="760" />
+              <mxPoint x="521.2" y="760" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="output-speed" edge="1" parent="1" source="step-output" target="performance" style="edgeStyle=none;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeWidth=1.65;strokeColor=#303030;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.6;entryY=0;entryPerimeter=0;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="796" y="760" />
+              <mxPoint x="618.8" y="760" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="time-feedback" edge="1" parent="1" source="step-time" target="time-estimate" style="edgeStyle=none;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeWidth=1.65;strokeColor=#303030;exitX=0;exitY=0.5;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;dashed=1;dashPattern=5 5;strokeColor=#434343;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="89" y="679" />
+              <mxPoint x="89" y="211" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="draft-feedback" edge="1" parent="1" source="step-output" target="output-estimate" style="edgeStyle=none;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeWidth=1.65;strokeColor=#303030;exitX=1;exitY=0.5;exitPerimeter=0;entryX=1;entryY=0.5;entryPerimeter=0;dashed=1;dashPattern=5 5;strokeColor=#434343;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1041" y="679" />
+              <mxPoint x="1041" y="211" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="separator-left" parent="1" edge="1" style="endArrow=none;startArrow=none;dashed=1;dashPattern=1 4;strokeWidth=2;strokeColor=#484848;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="10" y="515" as="sourcePoint" />
+            <mxPoint x="310" y="515" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="separator-right" parent="1" edge="1" style="endArrow=none;startArrow=none;dashed=1;dashPattern=1 4;strokeWidth=2;strokeColor=#484848;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="830" y="515" as="sourcePoint" />
+            <mxPoint x="1150" y="515" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="correct" parent="1" vertex="1" value="Hiệu chỉnh&lt;br&gt;chi phí" style="text;strokeColor=none;fillColor=#FFFFFF;fontFamily=Times New Roman;fontColor=#151515;align=center;verticalAlign=middle;html=1;whiteSpace=wrap;spacing=0;fontSize=23;">
+          <mxGeometry x="9" y="339" width="166" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="feedback" parent="1" vertex="1" value="Phản hồi&lt;br&gt;xác thực" style="text;strokeColor=none;fillColor=#FFFFFF;fontFamily=Times New Roman;fontColor=#151515;align=center;verticalAlign=middle;html=1;whiteSpace=wrap;spacing=0;fontSize=23;">
+          <mxGeometry x="955" y="339" width="172" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="basis" parent="1" vertex="1" value="&lt;b&gt;Cơ sở lựa chọn&lt;br&gt;ngân sách nháp&lt;/b&gt;" style="text;strokeColor=none;fillColor=#FFFFFF;fontFamily=Times New Roman;fontColor=#151515;align=center;verticalAlign=middle;html=1;whiteSpace=wrap;spacing=0;fontSize=23;">
+          <mxGeometry x="847" y="433" width="176" height="68" as="geometry" />
+        </mxCell>
+        <mxCell id="impact" parent="1" vertex="1" value="&lt;b&gt;Tác động của&lt;br&gt;ngân sách nháp&lt;/b&gt;" style="text;strokeColor=none;fillColor=#FFFFFF;fontFamily=Times New Roman;fontColor=#151515;align=center;verticalAlign=middle;html=1;whiteSpace=wrap;spacing=0;fontSize=23;">
+          <mxGeometry x="847" y="531" width="176" height="68" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
