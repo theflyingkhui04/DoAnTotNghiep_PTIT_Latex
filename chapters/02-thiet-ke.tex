@@ -627,6 +627,8 @@ mô hình đích và bộ nháp.
 
 \begin{table}[H]
     \centering
+    \caption{Ví dụ bảng chi phí trước điều chỉnh (ms)}
+    \label{tab:cost-before-adjustment}
     \begin{tabular}{ccc}
         \toprule
         $K \backslash B$ & 1 & 8 \\
@@ -636,8 +638,6 @@ mô hình đích và bộ nháp.
         2 & 15 & 30 \\
         \bottomrule
     \end{tabular}
-    \caption{Ví dụ bảng chi phí trước điều chỉnh (ms)}
-    \label{tab:cost-before-adjustment}
 \end{table}
 
 Do sai lệch trong phép đo, chi phí có thể giảm khi
@@ -648,6 +648,8 @@ bằng giá trị trung bình $(12+10)/2=11$ ms.
 
 \begin{table}[H]
     \centering
+    \caption{Ví dụ bảng chi phí ban đầu sau điều chỉnh (ms)}
+    \label{tab:cost-after-adjustment}
     \begin{tabular}{ccc}
         \toprule
         $K \backslash B$ & 1 & 8 \\
@@ -657,8 +659,6 @@ bằng giá trị trung bình $(12+10)/2=11$ ms.
         2 & 15 & 30 \\
         \bottomrule
     \end{tabular}
-    \caption{Ví dụ bảng chi phí ban đầu sau điều chỉnh (ms)}
-    \label{tab:cost-after-adjustment}
 \end{table}
 
 Bảng chi phí sau điều chỉnh được sử dụng làm hồ sơ
@@ -689,6 +689,9 @@ chuẩn hóa theo loại tải công việc.
 
 \begin{table}[H]
     \centering
+    \caption{Ví dụ bảng chi phí từ nhật ký phục vụ
+    trước khi bổ sung các ô thiếu (ms)}
+    \label{tab:step-cost-before}
     \begin{tabular}{ccc}
         \toprule
         $K \backslash B$ & 1 & 8 \\
@@ -698,9 +701,6 @@ chuẩn hóa theo loại tải công việc.
         2 & 18 & 36 \\
         \bottomrule
     \end{tabular}
-    \caption{Ví dụ bảng chi phí từ nhật ký phục vụ
-    trước khi bổ sung các ô thiếu (ms)}
-    \label{tab:step-cost-before}
 \end{table}
 
 Khi một ô không có đủ dữ liệu, hệ thống có thể
@@ -719,6 +719,9 @@ C(1,1)
 
 \begin{table}[H]
     \centering
+    \caption{Ví dụ bảng chi phí bước phục vụ
+    sau khi hoàn thiện (ms)}
+    \label{tab:step-cost-after}
     \begin{tabular}{ccc}
         \toprule
         $K \backslash B$ & 1 & 8 \\
@@ -728,9 +731,6 @@ C(1,1)
         2 & 18 & 36 \\
         \bottomrule
     \end{tabular}
-    \caption{Ví dụ bảng chi phí bước phục vụ
-    sau khi hoàn thiện (ms)}
-    \label{tab:step-cost-after}
 \end{table}
 
 Bảng chi phí hoàn chỉnh phản ánh chi phí trong môi

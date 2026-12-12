@@ -159,27 +159,26 @@ Kết quả cho thấy thời gian thực hiện một bước giải mã thay �
 \par}
 
 {\color{black}
-Khi kích thước batch tăng lên 32, sự khác biệt về chi phí trở nên rõ rệt hơn. Trên T4 và A10, thời gian xử lý với ngân sách $K=3$ lần lượt cao khoảng 2,5 và 2,4 lần so với $K=0$. Trong khi đó, trên A100, mức chênh lệch ước tính chỉ khoảng 8\%. Tuy nhiên, giá trị chi phí tại $K=0$, batch 32 của A100 được ước lượng từ hồ sơ thay vì đo trực tiếp, do đó kết quả so sánh này chỉ mang tính tham khảo.
+Khi kích thước batch tăng lên 32, sự khác biệt về chi phí trở nên rõ rệt hơn. Trên T4 và A10, thời gian xử lý với ngân sách $K=3$ lần lượt cao khoảng 2,5 và 2,4 lần so với $K=0$. Trong khi đó, trên A100, mức chênh lệch ước tính chỉ khoảng 8\%.
 \par}
 
 {\color{black}
-Sự khác biệt trên có thể liên quan đến năng lực tính toán và băng thông bộ nhớ của từng GPU. Khi kích thước batch tăng, việc xử lý thêm token nháp làm tăng khối lượng tính toán trong mỗi bước giải mã. Trên T4 và A10, chi phí bổ sung này có thể trở nên đáng kể, trong khi A100 có khả năng xử lý khối lượng tính toán lớn hơn. Tuy nhiên, do thực nghiệm chưa đo riêng thời gian tính toán, truy cập bộ nhớ và lập lịch, nghiên cứu chưa thể xác định chính xác mức đóng góp của từng thành phần.
+Sự khác biệt trên có thể liên quan đến năng lực tính toán và băng thông bộ nhớ của từng GPU. Khi kích thước batch tăng, việc xử lý thêm token nháp làm tăng khối lượng tính toán trong mỗi bước giải mã. Trên T4 và A10, chi phí bổ sung này có thể trở nên đáng kể, trong khi A100 có khả năng xử lý khối lượng tính toán lớn hơn.
 \par}
 
 {\color{black}
-Nhìn chung, hồ sơ chi phí cho thấy cùng một ngân sách nháp có thể tạo ra chi phí thực thi khác nhau tùy theo GPU và kích thước batch. Kết quả này cung cấp cơ sở cho việc lựa chọn ngân sách dựa trên chi phí phần cứng, thay vì duy trì một giá trị cố định trong mọi điều kiện phục vụ. Hiệu quả tăng tốc thực tế của các chế độ giải mã được đánh giá tại Mục~\ref{sec:tn-rq1} và~\ref{sec:tn-rq2}.
-\par}
+Nhìn chung, hồ sơ chi phí cho thấy cùng một ngân sách nháp có thể tạo ra chi phí thực thi khác nhau tùy theo GPU và kích thước batch. Kết quả này cung cấp cơ sở cho việc lựa chọn ngân sách dựa trên chi phí phần cứng, thay vì duy trì một giá trị cố định trong mọi điều kiện phục vụ.
 
 %=====================================================================
 \section{Đánh giá hiệu năng với ngân sách nháp cố định}
 \label{sec:tn-rq1}
 
 {\color{black}\nobreak
-Mục này đánh giá hiệu năng của giải mã suy đoán với ngân sách nháp cố định nhằm trả lời câu hỏi nghiên cứu RQ1. Thực nghiệm so sánh chế độ ngân sách cố định $K=3$ với giải mã thông thường trên ba GPU NVIDIA T4, A10 và A100, tương ứng với các tác vụ và mức yêu cầu đồng thời đã trình bày tại Mục~\ref{sec:thiet-lap}.
+Mục này đánh giá hiệu năng của giải mã suy đoán với ngân sách nháp cố định nhằm trả lời câu hỏi nghiên cứu RQ1. Thực nghiệm so sánh chế độ ngân sách cố định $K=3$ với giải mã thông thường trên ba GPU NVIDIA T4, A10 và A100, tương ứng với các tác vụ và mức yêu cầu đồng thời.
 \par}
 
 {\color{black}
-Kết quả được phân tích dựa trên thời gian trung bình sinh mỗi token đầu ra (TPOT), thông lượng và hệ số tăng tốc. Bên cạnh đó, số token đầu ra trung bình trong mỗi vòng suy đoán và hồ sơ chi phí GPU được sử dụng để hỗ trợ giải thích sự khác biệt hiệu năng giữa các điều kiện thực nghiệm.
+Kết quả được phân tích dựa trên TPOT, thông lượng và hệ số tăng tốc. Bên cạnh đó, số token đầu ra trung bình trong mỗi vòng suy đoán và hồ sơ chi phí GPU được sử dụng để hỗ trợ giải thích sự khác biệt hiệu năng giữa các điều kiện thực nghiệm.
 \par}
 
 \subsection{Kết quả hiệu năng theo GPU và mức đồng thời}
@@ -212,10 +211,6 @@ Ngược lại, trên GPU NVIDIA A100, ngân sách cố định cải thiện hi
 \par}
 
 \input{chapters/gen-a10-plot}
-
-{\color{black}
-Hình~\ref{fig:tang-toc} thể hiện sự khác biệt về xu hướng tăng tốc giữa ba GPU. Trên T4 và A10, lợi ích của ngân sách cố định giảm khi mức đồng thời tăng và có thể chuyển thành suy giảm hiệu năng. Trong khi đó, A100 vẫn duy trì hệ số tăng tốc lớn hơn 1 ở cả ba mức đồng thời. Kết quả này cho thấy một ngân sách nháp cố định không bảo đảm mang lại hiệu quả giống nhau trên các cấu hình phần cứng và mức tải khác nhau.
-\par}
 
 {\color{black}
 Như vậy, đối với câu hỏi nghiên cứu RQ1, giải mã suy đoán với ngân sách cố định $K=3$ có thể cải thiện tốc độ sinh token, nhưng hiệu quả phụ thuộc đáng kể vào GPU và mức yêu cầu đồng thời. Để làm rõ nguyên nhân của sự khác biệt này, Mục~\ref{subsec:tn-hoa-von} tiếp tục phân tích mối quan hệ giữa số token đầu ra trung bình trong mỗi vòng suy đoán và chi phí thực hiện vòng giải mã.
