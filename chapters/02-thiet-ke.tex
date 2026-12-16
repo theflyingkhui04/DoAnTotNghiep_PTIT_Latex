@@ -88,7 +88,7 @@ Qua các lượt chạy, hệ thống liên tục cập nhật xác suất chấ
 Để quản lý luồng thực thi và đảm bảo tính chính xác khi các bước chạy gối đầu lên nhau, mỗi lượt lập lịch được định danh bởi ba thông tin cốt lõi: số thứ tự bước, danh sách các yêu cầu tham gia vào batch, và số lượng token được xếp lịch tương ứng cho từng yêu cầu trong bước đó. \\ \hline
 22 & Kế hoạch ngân sách của batch & Trước khi bắt đầu giai đoạn sinh nháp, hệ thống thiết lập một kế hoạch ngân sách nhằm quy định chi tiết hạn mức token cho batch đang xử lý. Bản kế hoạch này lưu trữ hai thông số chính: ngân sách nháp chung áp dụng cho toàn bộ batch và giới hạn nháp riêng cho từng yêu cầu cụ thể.
 
-Bộ lập lịch sử dụng kế hoạch này để điều phối tài nguyên xuyên suốt hai giai đoạn liên tiếp. Đầu tiên, nó thiết lập số lượng token tối đa được phép tạo ra cho từng yêu cầu ở bước sinh nháp. Tiếp theo, dựa trên các giới hạn này, bộ lập lịch tính toán và cấp phát trước đúng số lượng vị trí cần thiết trên GPU cho lượt xác thực kế tiếp, đảm bảo tối ưu hóa bộ nhớ và hiệu suất tính toán.
+Bộ lập lịch sử dụng kế hoạch này để điều phối tài nguyên xuyên suốt hai giai đoạn liên tiếp. Đầu tiên, nó thiết lập số lượng token tối đa được phép tạo ra cho từng yêu cầu ở bước sinh nháp. Tiếp theo, dựa trên các giới hạn này, bộ lập lịch tính toán và cấp phát trước đúng số lượng vị trí cần thiết trên GPU cho lượt xác thực kế tiếp, đảm bảo tối ưu hoá bộ nhớ và hiệu suất tính toán.
  \\ \hline
 23 & Quyết định ngân sách theo yêu cầu & Ghi mức nháp áp dụng cho một yêu cầu tại một bước và lý do chọn mức đó. Chẳng hạn, yêu cầu có thể dùng mức chung của batch hoặc mức thấp hơn khi cần bảo vệ bộ nhớ. \\ \hline
 24 & Nguồn gốc chuỗi nháp & Ghi mã yêu cầu, bước sinh nháp và quyết định ngân sách đã dùng để sinh chuỗi. Hệ thống dùng thông tin này để tìm lại bước đã sinh khi chuỗi nháp được đưa vào xác thực. \\ \hline
@@ -422,7 +422,7 @@ Hệ thống mặc định lưu thông tin xác thực Modal tại tệp \texttt
     \colorbox{FlexDiagramBlue}{\strut\kern1.2mm\textbf{#5}\kern1.2mm}}}%
 }
 
-\begin{figure}[H]
+\begin{figure}[p]
   \centering
   \includegraphics[
     width=\textwidth,
@@ -503,7 +503,7 @@ Trong Hình~\ref{fig:kien-truc-tong-the}, người vận hành dùng giao diện
 \draw[arr] (cli.east) -- node[lab, above, sloped] {khởi chạy} (srv.west |- 0,3.0);
 \end{tikzpicture}
 }
-\caption[]{Kiến trúc chi tiết của lớp điều chỉnh ngân sách nháp thích ứng}
+\caption{Kiến trúc chi tiết của lớp điều chỉnh ngân sách nháp thích ứng}
 \label{fig:k-kien-truc}
 \end{figure}
 
@@ -685,7 +685,7 @@ Trong đó, $t_j$ và $t_{j+1}$ là thời điểm ghi nhận
 hai lượt lập lịch tính bằng giây, còn $\Delta t_j$
 là khoảng thời gian tương ứng tính bằng mili giây.
 Các mẫu hợp lệ được phân nhóm, tính trung vị và
-chuẩn hóa theo loại tải công việc.
+chuẩn hoá theo loại tải công việc.
 
 \begin{table}[H]
     \centering
@@ -1280,7 +1280,7 @@ lập lịch, sinh nháp cho đến khi nhận được kết quả
 xác thực. Quá trình này được minh họa trong
 Hình~\ref{fig:tuan-tu-tich-hop-vllm}.
 
-\begin{figure}[H]
+\begin{figure}[p]
   \centering
   \begingroup
   \FlexNumberSequence
@@ -1384,7 +1384,7 @@ tại phần a) và b) của Mục~\ref{sec:bo-dieu-khien}.
 \subsection{Thiết kế luồng xử lý theo use case}
 \label{subsec:luong-ca-su-dung}
 
-Các use case dưới đây cụ thể hóa sáu nhóm chức năng trong Bảng~\ref{tab:yeu-cau-chuc-nang}. Mỗi luồng xác định điều kiện bắt đầu, thứ tự tương tác giữa người vận hành, CLI và thành phần liên quan, cùng kết quả trả về. Nhóm quản lý thông tin xác thực gồm hai use case trong cùng một tiểu mục, tương ứng với thao tác cấu hình và thao tác xóa.
+Các use case dưới đây cụ thể hoá sáu nhóm chức năng trong Bảng~\ref{tab:yeu-cau-chuc-nang}. Mỗi luồng xác định điều kiện bắt đầu, thứ tự tương tác giữa người vận hành, CLI và thành phần liên quan, cùng kết quả trả về. Nhóm quản lý thông tin xác thực gồm hai use case trong cùng một tiểu mục, tương ứng với thao tác cấu hình và thao tác xóa.
 
 \begin{itemize}
   \item {UC1. Kiểm tra tương thích phần cứng và mô hình} (Mục~\ref{sec:uc-kiem-tra-tuong-thich}).
@@ -1804,7 +1804,7 @@ Khi cần hiệu chuẩn GPU, người vận hành lựa chọn loại GPU trên
 
 \subsection{Khởi chạy dịch vụ suy luận}
 
-Khi khởi chạy dịch vụ suy luận, người vận hành lựa chọn cấu hình mô hình mặc định hoặc sử dụng mô hình tùy chỉnh từ Hugging Face. Cấu hình mặc định của FlexSDS sử dụng mô hình đích Qwen2.5-7B được lượng tử hóa bằng AWQ kết hợp với bộ nháp EAGLE-3.1. Giao diện lựa chọn cấu hình mô hình được trình bày trong Hình~\ref{fig:flexsds-serve-config}.
+Khi khởi chạy dịch vụ suy luận, người vận hành lựa chọn cấu hình mô hình mặc định hoặc sử dụng mô hình tùy chỉnh từ Hugging Face. Cấu hình mặc định của FlexSDS sử dụng mô hình đích Qwen2.5-7B được lượng tử hoá bằng AWQ kết hợp với bộ nháp EAGLE-3.1. Giao diện lựa chọn cấu hình mô hình được trình bày trong Hình~\ref{fig:flexsds-serve-config}.
 
 \begin{figure}[H]
     \centering
@@ -1824,7 +1824,7 @@ Với cấu hình sử dụng GPU A10, dung lượng bộ nhớ cần thiết đ
     \label{fig:flexsds-serve-compatibility}
 \end{figure}
 
-Người vận hành có thể lựa chọn triển khai tạm thời trong quá trình phát triển hoặc triển khai lâu dài trên Modal, đồng thời lựa chọn kích hoạt bộ máy HardwareAdaptive. Khi lựa chọn chế độ thích ứng, hệ thống liên kết hồ sơ chi phí phần cứng phù hợp với cấu hình đã chọn. Các tham số triển khai được lưu vào tệp \texttt{serving\_config.json} trước khi người vận hành xác nhận khởi chạy máy chủ. Kết quả cấu hình được trình bày trong Hình~\ref{fig:flexsds-serve-summary}.
+Người vận hành có thể lựa chọn triển khai tạm thời trong quá trình phát triển hoặc triển khai lâu dài trên Modal, đồng thời lựa chọn kích hoạt bộ máy HardwareAdaptive. Khi lựa chọn chế độ thích ứng, hệ thống liên kết hồ sơ chi phí phần cứng phù hợp với cấu hình đã chọn. Các tham số triển khai được lưu vào tệp cấu hình trước khi người vận hành xác nhận khởi chạy máy chủ. Kết quả cấu hình được trình bày trong Hình~\ref{fig:flexsds-serve-summary}.
 
 \begin{figure}[H]
     \centering

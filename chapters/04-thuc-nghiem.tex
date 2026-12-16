@@ -66,7 +66,7 @@ A100 & HBM2e & 2\,039~GB/s & 312~TFLOPS \\
 \end{table}
 
 {\color{black}
-Về môi trường phần mềm, các máy chủ thực nghiệm được triển khai trên Ubuntu 22.04, sử dụng CUDA 13.0, Python 3.11, PyTorch 2.13.0 và vLLM 0.30.0. Mô hình đích được sử dụng là Qwen2.5-7B-Instruct, với trọng số lượng tử hóa 4 bit theo phương pháp AWQ. Hai chế độ giải mã suy đoán sử dụng chung bộ nháp EAGLE-3.1 được huấn luyện tương ứng với mô hình đích.
+Về môi trường phần mềm, các máy chủ thực nghiệm được triển khai trên Ubuntu 22.04, sử dụng CUDA 13.0, Python 3.11, PyTorch 2.13.0 và vLLM 0.30.0. Mô hình đích được sử dụng là Qwen2.5-7B-Instruct, với trọng số lượng tử hoá 4 bit theo phương pháp AWQ. Hai chế độ giải mã suy đoán sử dụng chung bộ nháp EAGLE-3.1 được huấn luyện tương ứng với mô hình đích.
 \par}
 
 \subsection{Các chế độ so sánh}
@@ -100,7 +100,7 @@ Ngân sách thích ứng & EAGLE-3.1 & Lựa chọn ngân sách $K$ từ 0 đế
 \label{sec:workload}
 
 {\color{black}\nobreak
-Thực nghiệm sử dụng ba tác vụ W1, W2 và W3, tương ứng với ba bước trong quy trình xử lý thông tin hóa đơn: trích xuất dữ liệu từ văn bản hóa đơn, chuyển câu hỏi thành truy vấn SQL và tạo báo cáo phân tích từ dữ liệu đã tổng hợp. Các tác vụ được lựa chọn nhằm đánh giá hiệu năng giải mã suy đoán trên những dạng đầu ra có đặc điểm khác nhau, từ dữ liệu có cấu trúc đến văn bản tự do. Thông tin về các tác vụ được tổng hợp trong Bảng~\ref{tab:workload}.
+Thực nghiệm sử dụng ba tác vụ W1, W2 và W3, tương ứng với ba bước trong quy trình xử lý thông tin hoá đơn: trích xuất dữ liệu từ văn bản hoá đơn, chuyển câu hỏi thành truy vấn SQL và tạo báo cáo phân tích từ dữ liệu đã tổng hợp. Các tác vụ được lựa chọn nhằm đánh giá hiệu năng giải mã suy đoán trên những dạng đầu ra có đặc điểm khác nhau, từ dữ liệu có cấu trúc đến văn bản tự do. Thông tin về các tác vụ được tổng hợp trong Bảng~\ref{tab:workload}.
 \par}
 
 \begin{table}[H]
@@ -116,9 +116,9 @@ Thực nghiệm sử dụng ba tác vụ W1, W2 và W3, tương ứng với ba b
 \cline{4-5}
  & & & \textbf{Đầu vào} & \textbf{Giới hạn đầu ra} \\
 \hline
-W1 & Trích xuất thông tin hóa đơn từ dữ liệu MC-OCR thành JSON & 30 & 1\,837--2\,155 & 3\,072 \\
+W1 & Trích xuất thông tin hoá đơn từ dữ liệu MC-OCR thành JSON & 30 & 1\,837--2\,155 & 3\,072 \\
 \hline
-W2 & Chuyển câu hỏi tiếng Việt thành truy vấn SQL trên các view dữ liệu hóa đơn & 12 & 361--378 & 96 \\
+W2 & Chuyển câu hỏi tiếng Việt thành truy vấn SQL trên các view dữ liệu hoá đơn & 12 & 361--378 & 96 \\
 \hline
 W3 & Sinh văn bản phân tích nghiệp vụ từ dữ liệu tổng hợp & 12 & 172--199 & 768 \\
 \hline
@@ -253,7 +253,7 @@ GPU & Mức đồng thời & W1 & W2 & W3 \\
 \cline{2-5}
  & 32 & 1{,}45 & 1{,}39 & 1{,}26 \\
 \hline
-\multicolumn{2}{|l|}{$\tau$ của làn cố định} & 2{,}11--2{,}12 & 1{,}77--1{,}81 & 1{,}77--1{,}79 \\
+\multicolumn{2}{|l|}{$\tau$ của chế độ ngân sách cố định} & 2{,}11--2{,}12 & 1{,}77--1{,}81 & 1{,}77--1{,}79 \\
 \hline
 \end{tabularx}
 \end{table}
@@ -458,24 +458,24 @@ Một vấn đề khác với mức trùng khớp giữa các cấu hình là đ
 \par}
 
 {\color{black}
-Cần lưu ý rằng phép đối chiếu nguyên văn chỉ phản ánh sự giống nhau về mặt ký tự, không đại diện cho chất lượng nội dung của mô hình. Vì vậy, kết quả này được dùng để quan sát hành vi của hệ thống, còn chất lượng đầu ra được kiểm chứng trực tiếp qua bài toán trích xuất thông tin hóa đơn tại Mục~\ref{subsec:kq-chat-luong}.
+Cần lưu ý rằng phép đối chiếu nguyên văn chỉ phản ánh sự giống nhau về mặt ký tự, không đại diện cho chất lượng nội dung của mô hình. Vì vậy, kết quả này được dùng để quan sát hành vi của hệ thống, còn chất lượng đầu ra được kiểm chứng trực tiếp qua bài toán trích xuất thông tin hoá đơn tại Mục~\ref{subsec:kq-chat-luong}.
 \par}
 
-\subsection{Đánh giá chất lượng trích xuất thông tin hóa đơn}
+\subsection{Đánh giá chất lượng trích xuất thông tin hoá đơn}
 \label{subsec:kq-chat-luong}
 
 {\color{black}\nobreak
-Nhằm kiểm chứng liệu các sai lệch về mặt ký tự tại Mục~\ref{subsec:kq-lossless} có làm suy giảm độ chính xác ngữ nghĩa hay không, thực nghiệm tiến hành đối chiếu đầu ra JSON của cả ba chế độ giải mã với nhãn chuẩn từ bộ dữ liệu MC-OCR trên tập 30 hóa đơn thuộc tác vụ W1. Quá trình đánh giá tập trung vào bốn trường thông tin cốt lõi gồm: tên người bán, địa chỉ, thời gian lập và tổng tiền (các nhãn gốc chỉ dùng để đối chiếu hậu kiểm, không cung cấp trong prompt). Do dữ liệu đầu vào của W1 ở dạng tiếng Việt không dấu, toàn bộ giá trị trích xuất và nhãn chuẩn đều được chuẩn hóa về dạng không dấu trước khi tính độ khớp.
+Nhằm kiểm chứng liệu các sai lệch về mặt ký tự tại Mục~\ref{subsec:kq-lossless} có làm suy giảm độ chính xác ngữ nghĩa hay không, thực nghiệm tiến hành đối chiếu đầu ra JSON của cả ba chế độ giải mã với nhãn chuẩn từ bộ dữ liệu MC-OCR trên tập 30 hoá đơn thuộc tác vụ W1. Quá trình đánh giá tập trung vào bốn trường thông tin cốt lõi gồm: tên người bán, địa chỉ, thời gian lập và tổng tiền (các nhãn gốc chỉ dùng để đối chiếu hậu kiểm, không cung cấp trong prompt). Do dữ liệu đầu vào của W1 ở dạng tiếng Việt không dấu, toàn bộ giá trị trích xuất và nhãn chuẩn đều được chuẩn hoá về dạng không dấu trước khi tính độ khớp.
 \par}
 
 \input{chapters/gen-chat-luong}
 
 {\color{black}
-Kết quả tại Bảng~\ref{tab:chat-luong} cho thấy giải mã suy đoán giữ chất lượng trích xuất tương đương giải mã thông thường. Trên cả chín cấu hình thử nghiệm (3 GPU $\times$ 3 chế độ), mô hình đều sinh ra định dạng JSON hợp lệ cho toàn bộ 30/30 hóa đơn. Độ chính xác ở từng trường thông tin giữa ba chế độ gần như tương đương, với mức dao động tối đa chỉ 1 hóa đơn và không cho thấy xu hướng suy giảm ở chế độ suy đoán; điển hình trên A10 và A100, cả hai chế độ suy đoán đạt 26/30 hóa đơn chính xác ở trường thời gian, nhỉnh hơn giải mã thông thường (25/30). Đáng chú ý, trong tổng số 55 mẫu đầu ra của giải mã suy đoán có sự sai khác nguyên văn so với giải mã thông thường, có tới 49 mẫu (chiếm 89,1\%) cho kết quả trích xuất trường dữ liệu hoàn toàn trùng khớp. Điều này cho thấy phần lớn các biến đổi nhỏ về mặt từ ngữ hoặc định dạng chuỗi không làm sai lệch giá trị ngữ nghĩa cốt lõi.
+Kết quả tại Bảng~\ref{tab:chat-luong} cho thấy giải mã suy đoán giữ chất lượng trích xuất tương đương giải mã thông thường. Trên cả chín cấu hình thử nghiệm (3 GPU $\times$ 3 chế độ), mô hình đều sinh ra định dạng JSON hợp lệ cho toàn bộ 30/30 hoá đơn. Độ chính xác ở từng trường thông tin giữa ba chế độ gần như tương đương, với mức dao động tối đa chỉ 1 hoá đơn và không cho thấy xu hướng suy giảm ở chế độ suy đoán; điển hình trên A10 và A100, cả hai chế độ suy đoán đạt 26/30 hoá đơn chính xác ở trường thời gian, nhỉnh hơn giải mã thông thường (25/30). Đáng chú ý, trong tổng số 55 mẫu đầu ra của giải mã suy đoán có sự sai khác nguyên văn so với giải mã thông thường, có tới 49 mẫu (chiếm 89,1\%) cho kết quả trích xuất trường dữ liệu hoàn toàn trùng khớp. Điều này cho thấy phần lớn các biến đổi nhỏ về mặt từ ngữ hoặc định dạng chuỗi không làm sai lệch giá trị ngữ nghĩa cốt lõi.
 \par}
 
 {\color{black}
-Tổng hợp lại, kết quả đối chiếu với nhãn chuẩn trên 30 hóa đơn của W1 cung cấp bằng chứng trực tiếp rằng giải mã suy đoán trong FlexSDS duy trì độ chính xác trích xuất tương đương giải mã thông thường.
+Tổng hợp lại, kết quả đối chiếu với nhãn chuẩn trên 30 hoá đơn của W1 cung cấp bằng chứng trực tiếp rằng giải mã suy đoán trong FlexSDS duy trì độ chính xác trích xuất tương đương giải mã thông thường.
 \par}
 
 \subsection{Kiểm tra khả năng vận hành của hệ thống}
@@ -492,6 +492,10 @@ Thời gian khởi động được tính từ khi tiến trình máy chủ bắ
 
 {\color{black}
 Bảng~\ref{tab:kiem-chung-nfr} đối chiếu bảy yêu cầu phi chức năng với bằng chứng từ hai nguồn: nhật ký của đợt đo và bộ kiểm thử tự động. Bộ kiểm thử tự động trên phiên bản mã nguồn hiện hành ghi nhận 1.939 ca kiểm thử đạt yêu cầu và không phát sinh bất kỳ lỗi nào, khẳng định tính đúng đắn và độ ổn định của toàn bộ các thành phần chức năng trong hệ thống.
+\par}
+
+{\color{black}
+Cả bảy yêu cầu đều có bằng chứng ủng hộ. Bốn yêu cầu đầu được kiểm chứng trực tiếp trong đợt đo trên GPU thật: chẳng hạn, $99{,}8\%$ trong 546\,403 phản hồi xác thực được gắn đúng với lượt sinh nháp, và cả 18 máy chủ thích ứng đều nạp đúng hồ sơ chi phí của GPU đang chạy và xác nhận đúng phiên bản vLLM được hỗ trợ. Ba yêu cầu còn lại được kiểm chứng bằng kiểm thử tự động, vì đợt đo không chạm tới chúng: thời gian chọn ngân sách nằm lẫn trong thời gian bước, lớp bảo vệ bộ nhớ chưa phải kích hoạt do bộ nhớ đệm KV cao nhất chỉ đạt $89{,}7\%$, dưới ngưỡng, còn token truy cập không thuộc phép đo. Hai điểm còn để ngỏ là tính đúng đắn ở mức phân phối xác suất token và quyền của tệp token trên Linux.
 \par}
 
 \begin{table}[H]
@@ -521,10 +525,6 @@ STT & \centering\arraybackslash Yêu cầu & \centering\arraybackslash Bằng ch
 \hline
 \end{tabularx}
 \end{table}
-
-{\color{black}
-Cả bảy yêu cầu đều có bằng chứng ủng hộ. Bốn yêu cầu đầu được kiểm chứng trực tiếp trong đợt đo trên GPU thật: chẳng hạn, $99{,}8\%$ trong 546\,403 phản hồi xác thực được gắn đúng với lượt sinh nháp, và cả 18 máy chủ thích ứng đều nạp đúng hồ sơ chi phí của GPU đang chạy và xác nhận đúng phiên bản vLLM được hỗ trợ. Ba yêu cầu còn lại được kiểm chứng bằng kiểm thử tự động, vì đợt đo không chạm tới chúng: thời gian chọn ngân sách nằm lẫn trong thời gian bước, lớp bảo vệ bộ nhớ chưa phải kích hoạt do bộ nhớ đệm KV cao nhất chỉ đạt $89{,}7\%$, dưới ngưỡng, còn token truy cập không thuộc phép đo. Hai điểm còn để ngỏ là tính đúng đắn ở mức phân phối xác suất token và quyền của tệp token trên Linux.
-\par}
 
 {\color{black}
 Nhìn chung, các kết quả kiểm tra bổ trợ cho thấy FlexSDS vận hành ổn định và đáp ứng đầy đủ các yêu cầu phi chức năng đã đề ra. Hệ thống duy trì tốc độ tái khởi động nhanh sau lần khởi tạo đầu tiên, đảm bảo tính sẵn sàng cao và cung cấp cơ sở thực nghiệm tin cậy cho việc triển khai trên các hạ tầng GPU tương đương.
@@ -573,7 +573,7 @@ Thứ nhất, thực nghiệm chỉ sử dụng một cặp mô hình đích Qwe
 \par}
 
 {\color{black}
-Thứ hai, tập dữ liệu thực nghiệm tập trung vào ba tác vụ xử lý thông tin hóa đơn với số lượng mẫu giới hạn. Mặc dù các tác vụ có sự khác biệt về đặc điểm đầu ra, kết quả chưa phản ánh đầy đủ hiệu năng của phương pháp trên những lĩnh vực và dạng dữ liệu khác. Ngoài ra, giới hạn độ dài đầu ra của từng tác vụ có thể ảnh hưởng đến đặc điểm giải mã và kết quả đo hiệu năng.
+Thứ hai, tập dữ liệu thực nghiệm tập trung vào ba tác vụ xử lý thông tin hoá đơn với số lượng mẫu giới hạn. Mặc dù các tác vụ có sự khác biệt về đặc điểm đầu ra, kết quả chưa phản ánh đầy đủ hiệu năng của phương pháp trên những lĩnh vực và dạng dữ liệu khác. Ngoài ra, giới hạn độ dài đầu ra của từng tác vụ có thể ảnh hưởng đến đặc điểm giải mã và kết quả đo hiệu năng.
 \par}
 
 {\color{black}
@@ -585,7 +585,7 @@ Thứ tư, hồ sơ chi phí GPU được xây dựng trong các điều kiện 
 \par}
 
 {\color{black}
-Thứ năm, các kiểm tra đầu ra mới tập trung vào mức độ trùng khớp văn bản và chất lượng trích xuất thông tin hóa đơn trên tập mẫu đã lựa chọn. Những phép kiểm tra này chưa đủ để chứng minh tính tương đương về phân phối xác suất đầu ra giữa các chế độ giải mã hoặc đánh giá toàn diện chất lượng sinh văn bản trên nhiều tác vụ.
+Thứ năm, các kiểm tra đầu ra mới tập trung vào mức độ trùng khớp văn bản và chất lượng trích xuất thông tin hoá đơn trên tập mẫu đã lựa chọn. Những phép kiểm tra này chưa đủ để chứng minh tính tương đương về phân phối xác suất đầu ra giữa các chế độ giải mã hoặc đánh giá toàn diện chất lượng sinh văn bản trên nhiều tác vụ.
 \par}
 
 {\color{black}

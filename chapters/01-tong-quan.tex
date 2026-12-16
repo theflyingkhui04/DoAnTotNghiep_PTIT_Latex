@@ -564,7 +564,7 @@ Hệ thống ước lượng xác suất chấp nhận có điều kiện cho t�
 
 \subsection{Hệ số tăng tốc thực nghiệm}
 
-Mỗi cấu hình phục vụ được sử dụng trong thực nghiệm được gọi là một làn. Làn \texttt{vanilla} sử dụng giải mã thông thường và được chọn làm mốc so sánh. Hệ số tăng tốc thực nghiệm được tính bằng tỉ số giữa TPOT của làn \texttt{vanilla} và làn đang đánh giá:
+Mỗi cấu hình phục vụ được sử dụng trong thực nghiệm được gọi là một chế độ. Chế độ giải mã thông thường được chọn làm mốc so sánh. Hệ số tăng tốc thực nghiệm được tính bằng tỉ số giữa TPOT của chế độ giải mã thông thường và chế độ đang đánh giá:
 
 \begin{equation}
 \label{eq:speedup-do}
@@ -577,9 +577,9 @@ S_{\text{đo}}
 }
 \end{equation}
 
-trong đó $p50$ là trung vị và \texttt{eval} là làn đang được đánh giá. Hai giá trị TPOT được so sánh trong cùng điều kiện phần cứng, workload, mức đồng thời và theo quy trình đo tương ứng.
+trong đó $p50$ là trung vị, \texttt{vanilla} ký hiệu chế độ giải mã thông thường và \texttt{eval} là chế độ đang được đánh giá. Hai giá trị TPOT được so sánh trong cùng điều kiện phần cứng, tác vụ, mức đồng thời và theo quy trình đo tương ứng.
 
-Khi $S_{\text{đo}}>1$, tốc độ sinh token được cải thiện; khi $S_{\text{đo}}=1$, tốc độ không thay đổi; còn khi $S_{\text{đo}}<1$, làn đang đánh giá chậm hơn giải mã thông thường. Ví dụ, nếu TPOT của làn \texttt{vanilla} là $30$~ms/token và TPOT của làn đang đánh giá là $20$~ms/token thì hệ số tăng tốc bằng $1{,}5$.
+Khi $S_{\text{đo}}>1$, tốc độ sinh token được cải thiện; khi $S_{\text{đo}}=1$, tốc độ không thay đổi; còn khi $S_{\text{đo}}<1$, chế độ đang đánh giá chậm hơn giải mã thông thường. Ví dụ, nếu TPOT của chế độ giải mã thông thường là $30$~ms/token và TPOT của chế độ đang đánh giá là $20$~ms/token thì hệ số tăng tốc bằng $1{,}5$.
 
 Khác với hệ số tăng tốc lý thuyết tại~\eqref{eq:speedup} và hệ số tăng tốc ước lượng của bộ điều khiển, $S_{\text{đo}}$ được xác định từ kết quả thực nghiệm. Chỉ số này phản ánh tốc độ sinh token theo TPOT trung vị, không thay thế cho thông lượng hoặc độ trễ đầu--cuối.
 

@@ -48,7 +48,7 @@ Trong giải mã suy đoán, ngân sách nháp $K$ là số token tối đa mà 
  \item Lập hồ sơ chi phí cho từng GPU và cặp mô hình bằng cách đo thời gian xử lý theo $K$ và kích thước batch. Trước khi đo, hệ thống chạy thử một số lượt (\mbox{warm-up}) để thời gian khởi tạo tài nguyên trên GPU không làm sai lệch kết quả.
  \item Thiết kế bộ điều khiển chọn $K$ trước khi sinh nháp. Bộ điều khiển kết hợp hồ sơ chi phí với kết quả xác thực gần đây của từng yêu cầu để so sánh tốc độ sinh dự kiến giữa các mức $K$, kể cả phương án tạm dừng sinh nháp ($K=0$).
  \item Tích hợp bộ điều khiển vào bộ lập lịch bất đồng bộ của vLLM, gắn kết quả xác thực với đúng lượt sinh nháp và hiệu chỉnh chi phí theo thời gian đo được. Xây dựng công cụ dòng lệnh FlexSDS để kiểm tra cấu hình, hiệu chuẩn GPU và quản lý dịch vụ.
- \item So sánh ba chế độ gồm giải mã thông thường, EAGLE với ngân sách cố định và EAGLE với ngân sách thích ứng trên T4, A10 và A100 ở các mức 1, 8 và 32 yêu cầu đồng thời. Đo thời gian sinh mỗi token và số token đầu ra mỗi giây cho ba tác vụ gồm trích xuất thông tin hóa đơn, sinh truy vấn SQL và viết báo cáo phân tích. Đối chiếu văn bản với kết quả giải mã thông thường và đánh giá độ chính xác của từng trường trích xuất từ hóa đơn.
+ \item So sánh ba chế độ gồm giải mã thông thường, EAGLE với ngân sách cố định và EAGLE với ngân sách thích ứng trên T4, A10 và A100 ở các mức 1, 8 và 32 yêu cầu đồng thời. Đo thời gian sinh mỗi token và số token đầu ra mỗi giây cho ba tác vụ gồm trích xuất thông tin hoá đơn, sinh truy vấn SQL và viết báo cáo phân tích. Đối chiếu văn bản với kết quả giải mã thông thường và đánh giá độ chính xác của từng trường trích xuất từ hoá đơn.
 \end{DanhSachDeCuong}
 
 \newpage

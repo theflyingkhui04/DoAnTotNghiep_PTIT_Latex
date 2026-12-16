@@ -1,7 +1,7 @@
 \TrangKhongSo{KẾT LUẬN}
 
 {\color{black}
-Đồ án đã nghiên cứu bài toán tối ưu hiệu năng suy luận mô hình ngôn ngữ lớn thông qua phương pháp giải mã suy đoán, tập trung vào việc lựa chọn ngân sách nháp phù hợp với điều kiện phục vụ. Trên cơ sở phân tích những hạn chế của việc sử dụng ngân sách nháp cố định, đồ án đã đề xuất và xây dựng hệ thống FlexSDS với cơ chế điều chỉnh ngân sách nháp thích ứng dựa trên hồ sơ chi phí GPU và thông tin thu thập trong quá trình giải mã.
+Đồ án đã nghiên cứu bài toán tối ưu hiệu năng suy luận mô hình LLM thông qua phương pháp giải mã suy đoán, tập trung vào việc lựa chọn ngân sách nháp phù hợp với điều kiện phục vụ. Trên cơ sở phân tích những hạn chế của việc sử dụng ngân sách nháp cố định, đồ án đã đề xuất và xây dựng hệ thống FlexSDS với cơ chế điều chỉnh ngân sách nháp thích ứng dựa trên hồ sơ chi phí GPU và thông tin thu thập trong quá trình giải mã.
 \par}
 
 {\color{black}
@@ -9,7 +9,7 @@ Hệ thống được triển khai trên nền tảng GPU serverless, tích hợ
 \par}
 
 {\color{black}
-Các thực nghiệm được tiến hành trên ba GPU NVIDIA T4, A10 và A100, kết hợp với ba tác vụ xử lý thông tin hóa đơn và ba mức yêu cầu đồng thời. Kết quả cho thấy giải mã suy đoán với ngân sách cố định cải thiện tốc độ giải mã trong 18/27 điều kiện khảo sát, nhưng có thể gây suy giảm hiệu năng khi mức đồng thời tăng, và hiện tượng này chỉ xuất hiện trên T4 và A10. Điều này cho thấy hiệu quả của ngân sách nháp cố định phụ thuộc đáng kể vào đặc điểm phần cứng và điều kiện phục vụ.
+Các thực nghiệm được tiến hành trên ba GPU NVIDIA T4, A10 và A100, kết hợp với ba tác vụ xử lý thông tin hoá đơn và ba mức yêu cầu đồng thời. Kết quả cho thấy giải mã suy đoán với ngân sách cố định cải thiện tốc độ giải mã trong 18/27 điều kiện khảo sát, nhưng có thể gây suy giảm hiệu năng khi mức đồng thời tăng, và hiện tượng này chỉ xuất hiện trên T4 và A10. Điều này cho thấy hiệu quả của ngân sách nháp cố định phụ thuộc đáng kể vào đặc điểm phần cứng và điều kiện phục vụ.
 \par}
 
 {\color{black}
