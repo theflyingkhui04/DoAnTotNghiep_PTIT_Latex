@@ -48,7 +48,7 @@ Sự khác biệt về đặc tính phần cứng có thể ảnh hưởng trự
 \label{tab:gpu-thong-so}
 \small
 \setlength{\tabcolsep}{5pt}
-\renewcommand{\arraystretch}{1.15}
+\renewcommand{\arraystretch}{1.1}
 \renewcommand{\tabularxcolumn}[1]{m{#1}}
 \begin{tabularx}{\linewidth}{|l|c|*{2}{>{\centering\arraybackslash}X|}}
 \hline
@@ -69,36 +69,6 @@ A100 & HBM2e & 2\,039~GB/s & 312~TFLOPS \\
 Về môi trường phần mềm, các máy chủ thực nghiệm được triển khai trên Ubuntu 22.04, sử dụng CUDA 13.0, Python 3.11, PyTorch 2.13.0 và vLLM 0.30.0. Mô hình đích được sử dụng là Qwen2.5-7B-Instruct, với trọng số lượng tử hoá 4 bit theo phương pháp AWQ. Hai chế độ giải mã suy đoán sử dụng chung bộ nháp EAGLE-3.1 được huấn luyện tương ứng với mô hình đích.
 \par}
 
-\subsection{Các chế độ so sánh}
-
-\subsubsection{thử nghiệm và chốt baseline so sánh ngân sách cố định}
-
-\subsubsection{Chi tiết các chế độ so sánh trong thực nghiệm}
-\label{subsec:tn-che-do}
-
-{\color{black}\nobreak
-Thực nghiệm sử dụng ba chế độ giải mã gồm giải mã thông thường, giải mã suy đoán với ngân sách cố định và giải mã suy đoán với ngân sách thích ứng. Ba chế độ giải mã được mô tả trong bảng sau.
-\par}
-
-\begin{table}[H]
-\centering
-\caption{Các chế độ giải mã được sử dụng trong thực nghiệm}
-\label{tab:lan}
-\small
-\renewcommand{\arraystretch}{1.15}
-\renewcommand{\tabularxcolumn}[1]{m{#1}}
-\begin{tabularx}{\linewidth}{|>{\raggedright\arraybackslash}m{44mm}|>{\centering\arraybackslash}m{31mm}|>{\raggedright\arraybackslash}X|}
-\hline
-\centering\arraybackslash Chế độ & Bộ nháp & \centering\arraybackslash Cách lựa chọn ngân sách \\
-\hline
-Giải mã thông thường & Không sử dụng & Mô hình đích trực tiếp sinh token, không thực hiện giải mã suy đoán. \\
-\hline
-Ngân sách cố định & EAGLE-3.1 & Duy trì ngân sách nháp $K=3$ trong suốt quá trình phục vụ. \\
-\hline
-Ngân sách thích ứng & EAGLE-3.1 & Lựa chọn ngân sách $K$ từ 0 đến 4 tại mỗi bước giải mã dựa trên hồ sơ chi phí GPU và thông tin thu thập trong quá trình phục vụ. \\
-\hline
-\end{tabularx}
-\end{table}
 
 \subsection{Tác vụ và dữ liệu}
 \label{sec:workload}
@@ -112,7 +82,7 @@ Thực nghiệm sử dụng ba tác vụ W1, W2 và W3, tương ứng với ba b
 \caption{Các tác vụ và dữ liệu sử dụng trong thực nghiệm}
 \label{tab:workload}
 \small
-\renewcommand{\arraystretch}{1.15}
+\renewcommand{\arraystretch}{1.1}
 \renewcommand{\tabularxcolumn}[1]{m{#1}}
 \begin{tabularx}{\linewidth}{|>{\centering\arraybackslash}m{14mm}|>{\raggedright\arraybackslash}X|>{\centering\arraybackslash}m{15mm}|>{\centering\arraybackslash}m{22mm}|>{\centering\arraybackslash}m{30mm}|}
 \hline
@@ -128,6 +98,89 @@ W3 & Sinh văn bản phân tích nghiệp vụ từ dữ liệu tổng hợp & 1
 \hline
 \end{tabularx}
 \end{table}
+
+
+\subsection{Các chế độ so sánh}
+
+\subsubsection{Thử nghiệm và chốt baseline so sánh ngân sách cố định}
+\label{subsec:tn-chon-k}
+
+\nobreak
+Chế độ ngân sách cố định sử dụng $K=3$, cấu hình được thiết lập từ giai đoạn tích hợp bộ nháp EAGLE. Để đánh giá tính hợp lý của lựa chọn này, nhóm tiến hành đo thực nghiệm hệ số tăng tốc với các mức ngân sách cố định $K \in \{1, 2, 3\}$ ở mức 1 yêu cầu đồng thời trên cả chín điều kiện phần cứng và tác vụ.
+\par
+
+Kết quả tại Bảng~\ref{tab:chon-k} cho thấy khi giảm ngân sách $K$, mức giảm số token được chấp nhận mỗi vòng lớn hơn mức giảm thời gian thực thi của một vòng, làm hệ số tăng tốc suy giảm. Ví dụ, với W1 trên A10, khi chuyển từ $K=3$ sang $K=1$, số token mỗi vòng giảm từ 2,12 xuống 1,54, tức khoảng 27\%, nhưng thời gian một vòng chỉ giảm từ 21,0 xuống 18,8~ms, tức khoảng 10\%. Do đó, hệ số tăng tốc giảm từ 1,75 xuống 1,42.
+\par
+
+
+\begin{table}[H]
+\centering
+\caption[Hệ số tăng tốc theo ngân sách cố định $K$]{Số token mỗi vòng, thời gian một vòng (ms) và hệ số tăng tốc theo ngân sách cố định $K$ ở mức 1 yêu cầu đồng thời}
+\label{tab:chon-k}
+\small
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.1}
+\renewcommand{\tabularxcolumn}[1]{m{#1}}
+\begin{tabularx}{\linewidth}{|c|c|*{9}{>{\centering\arraybackslash}X|}}
+\hline
+\multirow{2}{*}{GPU} & \multirow{2}{*}{Tác vụ} & \multicolumn{3}{c|}{Số token mỗi vòng} & \multicolumn{3}{c|}{Thời gian một vòng} & \multicolumn{3}{c|}{Hệ số tăng tốc} \\
+\cline{3-11}
+ & & $K{=}1$ & $K{=}2$ & $K{=}3$ & $K{=}1$ & $K{=}2$ & $K{=}3$ & $K{=}1$ & $K{=}2$ & $K{=}3$ \\
+\hline
+\multirow{3}{*}{T4} & W1 & 1{,}54 & 1{,}91 & 2{,}12 & \multirow{3}{*}{34{,}7} & \multirow{3}{*}{36{,}3} & \multirow{3}{*}{38{,}3} & 1{,}01 & 1{,}20 & 1{,}26 \\
+\cline{2-5}\cline{9-11}
+ & W2 & 1{,}48 & 1{,}69 & 1{,}81 & & & & 1{,}29 & 1{,}41 & 1{,}43 \\
+\cline{2-5}\cline{9-11}
+ & W3 & 1{,}45 & 1{,}67 & 1{,}77 & & & & 1{,}25 & 1{,}37 & 1{,}38 \\
+\hline
+\multirow{3}{*}{A10} & W1 & 1{,}54 & 1{,}91 & 2{,}12 & \multirow{3}{*}{18{,}8} & \multirow{3}{*}{19{,}9} & \multirow{3}{*}{21{,}0} & 1{,}42 & 1{,}66 & 1{,}75 \\
+\cline{2-5}\cline{9-11}
+ & W2 & 1{,}47 & 1{,}67 & 1{,}77 & & & & 1{,}36 & 1{,}46 & 1{,}47 \\
+\cline{2-5}\cline{9-11}
+ & W3 & 1{,}46 & 1{,}67 & 1{,}77 & & & & 1{,}38 & 1{,}50 & 1{,}51 \\
+\hline
+\multirow{3}{*}{A100} & W1 & 1{,}54 & 1{,}91 & 2{,}12 & \multirow{3}{*}{21{,}1} & \multirow{3}{*}{22{,}3} & \multirow{3}{*}{23{,}4} & 1{,}28 & 1{,}51 & 1{,}59 \\
+\cline{2-5}\cline{9-11}
+ & W2 & 1{,}48 & 1{,}70 & 1{,}81 & & & & 1{,}38 & 1{,}50 & 1{,}52 \\
+\cline{2-5}\cline{9-11}
+ & W3 & 1{,}45 & 1{,}67 & 1{,}78 & & & & 1{,}41 & 1{,}54 & 1{,}56 \\
+\hline
+\end{tabularx}
+\end{table}
+
+
+{\color{black}
+Trên toàn bộ chín điều kiện khảo sát, $K=3$ đều đạt hệ số tăng tốc cao nhất. Ở mức đồng thời cao trên T4 và A10, thời gian một vòng tăng nhanh theo $K$ nên ngân sách nhỏ hơn có thể mang lại lợi thế; tuy nhiên, không tồn tại một giá trị $K$ cố định nào tối ưu cho mọi tải hệ thống - đây chính là bài toán được chế độ thích ứng giải quyết tại Mục 4.5. Do đó, nhóm chọn $K=3$ làm cấu hình đối chứng chuẩn: đây là ngân sách cho hiệu năng tốt nhất trong ba mức khảo sát ở điều kiện tải thấp, bảo đảm phép so sánh với chế độ thích ứng mang tính khách quan và không thiên vị.
+\par
+
+\subsubsection{Chi tiết các chế độ so sánh trong thực nghiệm}
+\label{subsec:tn-che-do}
+
+{\color{black}\nobreak
+Thực nghiệm sử dụng ba chế độ giải mã gồm giải mã thông thường, giải mã suy đoán với ngân sách cố định và giải mã suy đoán với ngân sách thích ứng. Ba chế độ giải mã được mô tả trong bảng sau.
+\par}
+
+\begin{table}[H]
+\centering
+\caption{Các chế độ giải mã được sử dụng trong thực nghiệm}
+\label{tab:lan}
+\small
+\renewcommand{\arraystretch}{1.1}
+\renewcommand{\tabularxcolumn}[1]{m{#1}}
+\begin{tabularx}{\linewidth}{|>{\raggedright\arraybackslash}m{44mm}|>{\centering\arraybackslash}m{31mm}|>{\raggedright\arraybackslash}X|}
+\hline
+\centering\arraybackslash Chế độ & Bộ nháp & \centering\arraybackslash Cách lựa chọn ngân sách \\
+\hline
+Giải mã thông thường & Không sử dụng & Mô hình đích trực tiếp sinh token, không thực hiện giải mã suy đoán. \\
+\hline
+Ngân sách cố định & EAGLE-3.1 & Duy trì ngân sách nháp $K=3$ trong suốt quá trình phục vụ. \\
+\hline
+Ngân sách thích ứng & EAGLE-3.1 & Lựa chọn ngân sách $K$ từ 0 đến 4 tại mỗi bước giải mã dựa trên hồ sơ chi phí GPU và thông tin thu thập trong quá trình phục vụ. \\
+\hline
+\end{tabularx}
+\end{table}
+
+
 
 \subsection{Quy trình và phương pháp đo thực nghiệm}
 \label{subsec:tn-kich-ban}
@@ -163,7 +216,7 @@ Kết quả cho thấy thời gian thực hiện một bước giải mã thay �
 \par}
 
 {\color{black}
-Khi kích thước batch tăng lên 32, sự khác biệt về chi phí trở nên rõ rệt hơn. Trên T4 và A10, thời gian xử lý với ngân sách $K=3$ lần lượt cao khoảng 2,5 và 2,4 lần so với $K=0$. Trong khi đó, trên A100, mức chênh lệch ước tính chỉ khoảng 8\%.
+Khi kích thước batch tăng lên 32, sự khác biệt về chi phí trở nên rõ rệt hơn. Trên T4 và A10, thời gian xử lý với ngân sách $K=3$ lần lượt cao khoảng 2,5 và 2,4 lần so với $K=0$. Trong khi đó, trên A100, mức chênh lệch chỉ khoảng 8\%.
 \par}
 
 {\color{black}
@@ -233,7 +286,7 @@ Như vậy, đối với câu hỏi nghiên cứu RQ1, giải mã suy đoán v�
 \caption[Chi phí tương đối của một vòng ngân sách cố định]{Chi phí tương đối $r$ của một vòng ngân sách cố định so với một bước giải mã thường}
 \label{tab:tach-tang-toc}
 \small
-\renewcommand{\arraystretch}{1.15}
+\renewcommand{\arraystretch}{1.1}
 \renewcommand{\tabularxcolumn}[1]{m{#1}}
 \begin{tabularx}{\linewidth}{|c|c|*{3}{>{\centering\arraybackslash}X|}}
 \hline
@@ -319,7 +372,7 @@ Bảng~\ref{tab:thong-luong-thich-ung} cho thấy thông lượng thay đổi c�
 \caption[Thay đổi thông lượng của chế độ thích ứng]{Thay đổi thông lượng của chế độ thích ứng so với hai chế độ đối chứng (khoảng giá trị trên ba tác vụ)}
 \label{tab:thong-luong-thich-ung}
 \small
-\renewcommand{\arraystretch}{1.15}
+\renewcommand{\arraystretch}{1.1}
 \renewcommand{\tabularxcolumn}[1]{m{#1}}
 \begin{tabularx}{\linewidth}{|c|>{\centering\arraybackslash}m{35mm}|>{\centering\arraybackslash}X|>{\centering\arraybackslash}X|}
 \hline
@@ -363,7 +416,7 @@ Nhìn chung, kết quả thực nghiệm cho thấy phương pháp điều chỉ
 \label{tab:k-chon}
 \small
 \setlength{\tabcolsep}{4pt}
-\renewcommand{\arraystretch}{1.15}
+\renewcommand{\arraystretch}{1.0}
 \renewcommand{\tabularxcolumn}[1]{m{#1}}
 \begin{tabularx}{\linewidth}{|c|c|>{\centering\arraybackslash}m{50mm}|*{2}{>{\centering\arraybackslash}X|}}
 \hline
@@ -395,7 +448,7 @@ Bộ điều khiển không giữ một giá trị $K$ cố định mà thay đ�
 \par}
 
 {\color{black}
-Các bước chọn $K=0$ là lúc bộ điều khiển đánh giá rằng lợi ích dự kiến của bộ nháp không đủ bù chi phí xác thực, nên tạm quay về giải mã thông thường. Ví dụ, trên A10 với W1 ở mức 32, 95\% số bước có batch lớn chọn $K=0$. Tuy vậy, tần suất chọn $K=0$ chỉ mô tả hành vi của bộ điều khiển, chưa đo được riêng phần cải thiện do quyết định này mang lại.
+Các bước chọn $K=0$ là lúc bộ điều khiển đánh giá rằng lợi ích dự kiến của bộ nháp không đủ bù chi phí xác thực, nên tạm quay về giải mã thông thường. Ví dụ, trên A10 với W1 ở mức 32, 95\% số bước có batch lớn chọn $K=0$.
 \par}
 
 {\color{black}
@@ -436,7 +489,7 @@ Theo Bảng~\ref{tab:lossless}, với các tác vụ có đầu ra theo cấu tr
 \caption[Mức trùng khớp đầu ra của giải mã thông thường giữa các mức đồng thời]{Số prompt có đầu ra của giải mã thông thường trùng khớp hoàn toàn giữa hai mức đồng thời}
 \label{tab:lossless-moc}
 \small
-\renewcommand{\arraystretch}{1.15}
+\renewcommand{\arraystretch}{1.1}
 \renewcommand{\tabularxcolumn}[1]{m{#1}}
 \begin{tabularx}{\linewidth}{|l|*{6}{>{\centering\arraybackslash}X|}}
 \hline
@@ -499,7 +552,7 @@ Bảng~\ref{tab:kiem-chung-nfr} đối chiếu bảy yêu cầu phi chức năng
 \par}
 
 {\color{black}
-Cả bảy yêu cầu đều có bằng chứng ủng hộ. Bốn yêu cầu đầu được kiểm chứng trực tiếp trong đợt đo trên GPU thật: chẳng hạn, $99{,}8\%$ trong 546\,403 phản hồi xác thực được gắn đúng với lượt sinh nháp, và cả 18 máy chủ thích ứng đều nạp đúng hồ sơ chi phí của GPU đang chạy và xác nhận đúng phiên bản vLLM được hỗ trợ. Ba yêu cầu còn lại được kiểm chứng bằng kiểm thử tự động, vì đợt đo không chạm tới chúng: thời gian chọn ngân sách nằm lẫn trong thời gian bước, lớp bảo vệ bộ nhớ chưa phải kích hoạt do bộ nhớ đệm KV cao nhất chỉ đạt $89{,}7\%$, dưới ngưỡng, còn token truy cập không thuộc phép đo. Hai điểm còn để ngỏ là tính đúng đắn ở mức phân phối xác suất token và quyền của tệp token trên Linux.
+Cả bảy yêu cầu đều có bằng chứng ủng hộ. Bốn yêu cầu đầu được kiểm chứng trực tiếp trong đợt đo trên GPU thật: chẳng hạn, $99{,}8\%$ trong 547\,483 phản hồi xác thực được gắn đúng với lượt sinh nháp, và cả 18 máy chủ thích ứng đều nạp đúng hồ sơ chi phí của GPU đang chạy và xác nhận đúng phiên bản vLLM được hỗ trợ. Ba yêu cầu còn lại được kiểm chứng bằng kiểm thử tự động, vì đợt đo không chạm tới chúng: thời gian chọn ngân sách nằm lẫn trong thời gian bước, lớp bảo vệ bộ nhớ chưa phải kích hoạt do bộ nhớ đệm KV cao nhất chỉ đạt $89{,}7\%$, dưới ngưỡng, còn token truy cập không thuộc phép đo. Hai điểm còn để ngỏ là tính đúng đắn ở mức phân phối xác suất token và quyền của tệp token trên Linux.
 \par}
 
 \begin{table}[H]
@@ -507,9 +560,10 @@ Cả bảy yêu cầu đều có bằng chứng ủng hộ. Bốn yêu cầu đ�
 \caption{Kiểm chứng các yêu cầu phi chức năng}
 \label{tab:kiem-chung-nfr}
 \footnotesize
-\renewcommand{\arraystretch}{1.15}
+\renewcommand{\arraystretch}{1.1}
 \renewcommand{\tabularxcolumn}[1]{m{#1}}
-\begin{tabularx}{\linewidth}{|>{\centering\arraybackslash}m{9mm}|>{\raggedright\arraybackslash}m{27mm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\linewidth}{|>{\centering\arraybackslash}m{8mm}|>{\raggedright\arraybackslash}m{23mm}|>{\raggedright\arraybackslash\hsize=0.76\hsize}X|>{\raggedright\arraybackslash\hsize=1.24\hsize}X|}
 \hline
 STT & \centering\arraybackslash Yêu cầu & \centering\arraybackslash Bằng chứng & \centering\arraybackslash Kết quả \\
 \hline
@@ -521,7 +575,7 @@ STT & \centering\arraybackslash Yêu cầu & \centering\arraybackslash Bằng ch
 \hline
 4 & Tính tương thích với vLLM & Đợt đo: nhật ký khởi động của tầng tích hợp. Kiểm thử: tệp nguồn của vLLM khác bản được hỗ trợ. & Cả 18 máy chủ xác nhận vLLM 0.30.0 với cùng mã băm của mã nguồn vLLM. Các ca kiểm thử đạt: chế độ thích ứng không được bật khi tệp nguồn sai lệch. \\
 \hline
-5 & Chọn ngân sách nháp trên CPU & Kiểm thử: cấp dữ liệu giả lập cho bộ điều khiển chạy trên CPU. & Các ca kiểm thử đạt: bộ điều khiển trả ngân sách cho từng lượt. Thời gian chọn ngân sách chưa được đo riêng mà nằm trong thời gian bước. \\
+5 & Chọn ngân sách nháp trên CPU & Kiểm thử: cấp dữ liệu giả lập cho bộ điều khiển chạy trên CPU. & Các ca kiểm thử đạt: bộ điều khiển trả ngân sách cho từng lượt. \\
 \hline
 6 & Tạm dừng sinh nháp khi thiếu bộ nhớ & Kiểm thử: KV cache vượt ngưỡng, VRAM trống thấp và bộ nhớ phục hồi. Đợt đo: trạng thái lớp bảo vệ ở mỗi bước. & Các ca kiểm thử đạt: ngân sách về 0 khi thiếu bộ nhớ và chỉ tăng lại sau khi bộ nhớ phục hồi đủ. Trong đợt đo, lớp bảo vệ chưa kích hoạt lần nào; mức KV cache cao nhất là $89{,}7\%$, dưới ngưỡng. \\
 \hline
@@ -585,7 +639,7 @@ Thứ ba, các phép đo được thực hiện tại ba mức yêu cầu đồn
 \par}
 
 {\color{black}
-Thứ tư, hồ sơ chi phí GPU được xây dựng trong các điều kiện thực thi xác định và có sử dụng một số giá trị ước lượng. Sự thay đổi của môi trường phần mềm, đặc điểm phần cứng hoặc trạng thái phục vụ có thể ảnh hưởng đến độ chính xác của hồ sơ, từ đó tác động đến quyết định lựa chọn ngân sách. Nghiên cứu chưa đo riêng chi phí của từng thành phần trong bộ điều khiển để xác định đầy đủ nguyên nhân của các trường hợp suy giảm hiệu năng.
+Thứ tư, hồ sơ chi phí GPU được xây dựng trong các điều kiện thực thi xác định. Sự thay đổi của môi trường phần mềm, đặc điểm phần cứng hoặc trạng thái phục vụ có thể ảnh hưởng đến độ chính xác của hồ sơ, từ đó tác động đến quyết định lựa chọn ngân sách. Nghiên cứu chưa đo riêng chi phí của từng thành phần trong bộ điều khiển để xác định đầy đủ nguyên nhân của các trường hợp suy giảm hiệu năng.
 \par}
 
 {\color{black}

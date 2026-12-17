@@ -15,7 +15,9 @@
 \ifTheoLeMauWord
   \geometry{a4paper,left=25mm,right=18mm,top=20mm,bottom=20mm,headheight=14pt}
 \else
-  \geometry{a4paper,left=30mm,right=20mm,top=25mm,bottom=25mm,headheight=14pt}
+  % QĐ 4228/QĐ-HV (Phu luc 1, II.5): tren/duoi/phai 2,0 cm, trai 3,0 cm;
+  % header/footer cach mep giay 1,0 cm.
+  \geometry{a4paper,left=30mm,right=20mm,top=20mm,bottom=20mm,headheight=14pt,headsep=7mm,footskip=9.2mm}
 \fi
 % extreport khong ho tro class option 13pt. Dinh nghia lai body 13pt
 % va line spacing ~1.27 theo PDF. Muon body 14pt: doi {13pt}{16pt} thanh {14pt}{18pt}.
@@ -32,7 +34,8 @@
 \RequirePackage{setspace}
 \setstretch{1.03}
 \setlength{\parindent}{1cm}
-\setlength{\parskip}{4pt}
+% QĐ 4228: cach doan truoc/sau 3 pt (Word) = 6 pt giua hai doan.
+\setlength{\parskip}{6pt}
 % Cho phep gian chu them khi dong co ten lop/ham dai (\texttt), tranh tran le.
 \setlength{\emergencystretch}{3em}
 \RequirePackage{titlesec}
@@ -50,6 +53,7 @@
 \RequirePackage{caption}
 \RequirePackage{subcaption}
 \RequirePackage{fancyhdr}
+\RequirePackage{etoolbox}
 % Bo sung cho noi dung do an: so do TikZ, thuat toan, mau danh dau.
 \RequirePackage{xcolor}
 \RequirePackage{tikz}
@@ -73,45 +77,95 @@
 \setcounter{tocdepth}{3}
 \setcounter{secnumdepth}{3}
 
-% Cap chuong: chu in hoa, dam, o giua, chuong + so tren mot dong rieng.
-\titleformat{\chapter}[display]
- {\normalfont\bfseries\centering\fontsize{16}{20}\selectfont}
- {CHƯƠNG \thechapter}{5pt}{\MakeUppercase}
-\titlespacing*{\chapter}{0pt}{0pt}{20pt}
+% Cap chuong (QĐ 4228, Mau 10): "CHƯƠNG 1: TÊN CHƯƠNG" tren mot dong, in hoa, dam, o giua, co 14.
+\titleformat{\chapter}[block]
+ {\normalfont\bfseries\centering\fontsize{14}{18}\selectfont}
+ {CHƯƠNG \thechapter:}{0.4em}{\MakeUppercase}
+\titlespacing*{\chapter}{0pt}{0pt}{18pt}
 \titleformat{name=\chapter,numberless}[block]
- {\normalfont\bfseries\centering\fontsize{16}{20}\selectfont}{}{0pt}{\MakeUppercase}
-\titlespacing*{name=\chapter,numberless}{0pt}{0pt}{16pt}
-\titleformat{\section}{\normalfont\bfseries\fontsize{14}{18}\selectfont}{\thesection}{0.8em}{}
+ {\normalfont\bfseries\centering\fontsize{14}{18}\selectfont}{}{0pt}{\MakeUppercase}
+\titlespacing*{name=\chapter,numberless}{0pt}{0pt}{18pt}
+% Tieu de muc trong chuong: dam, co 13. Muc cap 4 danh so 1.1.1.a.
+\renewcommand{\thesubsubsection}{\thesubsection.\alph{subsubsection}}
+\titleformat{\section}{\normalfont\bfseries\fontsize{13}{17}\selectfont}{\thesection}{0.8em}{}
 \titlespacing*{\section}{0pt}{14pt}{6pt}
 \titleformat{\subsection}{\normalfont\bfseries\fontsize{13}{17}\selectfont}{\thesubsection}{0.8em}{}
 \titlespacing*{\subsection}{0pt}{10pt}{6pt}
 \titleformat{\subsubsection}{\normalfont\bfseries\itshape\fontsize{13}{17}\selectfont}{\thesubsubsection}{0.8em}{}
 \titlespacing*{\subsubsection}{0pt}{10pt}{6pt}
 
-% Tieu de muc luc, danh muc theo mau.
+\makeatletter
+% Tieu de muc luc, danh muc theo mau (QĐ 4228, Mau 7 va Mau 9).
 \renewcommand{\contentsname}{\makebox[\linewidth][c]{MỤC LỤC}}
 \renewcommand{\listfigurename}{\makebox[\linewidth][c]{DANH MỤC CÁC HÌNH VẼ}}
-\renewcommand{\listtablename}{\makebox[\linewidth][c]{DANH MỤC CÁC BẢNG BIỂU}}
+\renewcommand{\listtablename}{\makebox[\linewidth][c]{DANH MỤC CÁC BẢNG}}
 % Babel cap nhat nhan sau khi vao document, cho nen gan trong captionsvietnamese.
 \addto\captionsvietnamese{%
   \renewcommand{\contentsname}{\makebox[\linewidth][c]{MỤC LỤC}}%
   \renewcommand{\listfigurename}{\makebox[\linewidth][c]{DANH MỤC CÁC HÌNH VẼ}}%
-  \renewcommand{\listtablename}{\makebox[\linewidth][c]{DANH MỤC CÁC BẢNG BIỂU}}%
+  \renewcommand{\listtablename}{\makebox[\linewidth][c]{DANH MỤC CÁC BẢNG}}%
 }
-\renewcommand{\cfttoctitlefont}{\bfseries\fontsize{16}{20}\selectfont}
-\renewcommand{\cftaftertoctitle}{}
-\renewcommand{\cftloftitlefont}{\bfseries\fontsize{16}{20}\selectfont}
-\renewcommand{\cftafterloftitle}{}
-\renewcommand{\cftlottitlefont}{\bfseries\fontsize{16}{20}\selectfont}
-\renewcommand{\cftafterlottitle}{}
+% Chu "Trang" o le phai, tren cot so trang.
+\newcommand{\ptit@cotrang}{\par\nobreak\vskip 10pt\noindent\hfill
+  {\normalfont\bfseries\fontsize{12}{15}\selectfont Trang}}
+\renewcommand{\cfttoctitlefont}{\bfseries\fontsize{14}{18}\selectfont}
+\renewcommand{\cftaftertoctitle}{\ptit@cotrang}
+\renewcommand{\cftloftitlefont}{\bfseries\fontsize{14}{18}\selectfont}
+\renewcommand{\cftafterloftitle}{\ptit@cotrang}
+\renewcommand{\cftlottitlefont}{\bfseries\fontsize{14}{18}\selectfont}
+\renewcommand{\cftafterlottitle}{\ptit@cotrang}
+\setlength{\cftbeforetoctitleskip}{0pt}
+\setlength{\cftbeforeloftitleskip}{0pt}
+\setlength{\cftbeforelottitleskip}{0pt}
+\setlength{\cftaftertoctitleskip}{4pt}
+\setlength{\cftafterloftitleskip}{4pt}
+\setlength{\cftafterlottitleskip}{4pt}
+% Muc luc co 12: chuong va muc lon (1.1) in dam, muc nho chu thuong.
+\renewcommand{\cftchapfont}{\bfseries\fontsize{12}{15}\selectfont}
+\renewcommand{\cftchappagefont}{\bfseries\fontsize{12}{15}\selectfont}
+\renewcommand{\cftsecfont}{\bfseries\fontsize{12}{15}\selectfont}
+\renewcommand{\cftsecpagefont}{\bfseries\fontsize{12}{15}\selectfont}
+\renewcommand{\cftsubsecfont}{\fontsize{12}{15}\selectfont}
+\renewcommand{\cftsubsecpagefont}{\fontsize{12}{15}\selectfont}
+\renewcommand{\cftsubsubsecfont}{\fontsize{12}{15}\selectfont}
+\renewcommand{\cftsubsubsecpagefont}{\fontsize{12}{15}\selectfont}
+\renewcommand{\cftfigfont}{\fontsize{12}{15}\selectfont}
+\renewcommand{\cftfigpagefont}{\fontsize{12}{15}\selectfont}
+\renewcommand{\cfttabfont}{\fontsize{12}{15}\selectfont}
+\renewcommand{\cfttabpagefont}{\fontsize{12}{15}\selectfont}
+\renewcommand{\cftfigpresnum}{Hình~}
+\renewcommand{\cfttabpresnum}{Bảng~}
+\setlength{\cftfigindent}{0pt}
+\setlength{\cfttabindent}{0pt}
+\setlength{\cftfignumwidth}{5.2em}
+\setlength{\cfttabnumwidth}{5.2em}
 \renewcommand{\cftchappresnum}{CHƯƠNG\ }
-\renewcommand{\cftchapaftersnum}{.\ }
+\renewcommand{\cftchapaftersnum}{:\ }
 \renewcommand{\cftchapleader}{\cftdotfill{\cftdotsep}}
 \setlength{\cftchapnumwidth}{6.5em}
 \setlength{\cftsecnumwidth}{3.2em}
 \setlength{\cftsubsecnumwidth}{4.2em}
 \setlength{\cftbeforechapskip}{5pt}
 \renewcommand{\cftdotsep}{1}
+% Dau trang cua muc luc va cac danh muc: chu thuong co dau.
+\renewcommand{\cftmarktoc}{\markboth{Mục lục}{}}
+\renewcommand{\cftmarklof}{\markboth{Danh mục các hình vẽ}{}}
+\renewcommand{\cftmarklot}{\markboth{Danh mục các bảng}{}}
+% Ten chuong trong muc luc in hoa (Mau 7). Chi in hoa phan ten, giu "CHƯƠNG n:".
+\AtBeginDocument{%
+  \let\ptit@origaddcontentsline\addcontentsline
+  \renewcommand*{\addcontentsline}[3]{%
+    \ifstrequal{#1#2}{tocchapter}%
+      {\ptit@chaptoc#3\@nil}%
+      {\ptit@origaddcontentsline{#1}{#2}{#3}}}%
+}
+\def\ptit@chaptoc#1#2\@nil{%
+  \ifx\protect#1\expandafter\@firstoftwo\else\expandafter\@secondoftwo\fi
+    {\ptit@chaptoc@so#1#2\@nil}%
+    {\ptit@origaddcontentsline{toc}{chapter}{#1#2}}}
+\def\ptit@chaptoc@so\protect\numberline#1#2\@nil{%
+  \ptit@origaddcontentsline{toc}{chapter}%
+    {\protect\numberline{#1}\texorpdfstring{\protect\MakeUppercase{#2}}{#2}}}
 \captionsetup{font=small,labelfont=bf,justification=centering}
 \captionsetup[table]{position=top}
 \captionsetup[figure]{position=bottom}
@@ -127,18 +181,43 @@
 % Danh dau phan con thieu du lieu: hien chu do trong PDF, de tim bang "CẦN BỔ SUNG".
 \newcommand{\CanBoSung}[1]{\textcolor{red}{[CẦN BỔ SUNG: #1]}}
 
-% Header/footer la tuy chon (huong dan PDF noi co the co/khong).
+% Header/footer theo QĐ 4228 (Phu luc 1, II.5), co 10: header trai "Đồ án tốt nghiệp
+% Đại học", phai chuong va ten chuong; footer trai ten sinh vien, ten lop; phai so trang.
+% Bat/tat bang \HienHeadertrue / \HienHeaderfalse trong thong-tin.tex.
+\newcommand{\ptit@cohf}{\fontsize{10}{12}\selectfont}
+\newcommand{\ptit@hf}{%
+  \fancyhf{}%
+  \fancyhead[L]{\ptit@cohf\itshape Đồ án tốt nghiệp Đại học}%
+  \fancyhead[R]{\ptit@cohf\itshape\leftmark}%
+  \fancyfoot[L]{\ptit@cohf\TenSinhVien, \TenSinhVienHai, \TenSinhVienBa{} -- \LopSinhVien}%
+  \fancyfoot[R]{\ptit@cohf\thepage}%
+  \renewcommand{\headrulewidth}{0.4pt}%
+  \renewcommand{\footrulewidth}{0pt}}
+\ptit@hf
+% Goi fancy mot lan de fancyhdr dat lan dau \chaptermark, roi moi dinh nghia lai.
+\pagestyle{fancy}
+\renewcommand{\chaptermark}[1]{\markboth{Chương~\thechapter: #1}{}}
+\renewcommand{\sectionmark}[1]{}
+% Trang mo dau chuong (plain) cung co header/footer.
+\ifHienHeader\fancypagestyle{plain}{\ptit@hf}\fi
 \pagestyle{plain}
-\fancyhf{}
-\fancyhead[L]{\footnotesize\bfseries\itshape Đồ án tốt nghiệp Đại học}
-\fancyhead[R]{\footnotesize\bfseries\itshape Chương~\thechapter}
-\fancyfoot[L]{\footnotesize\TenSinhVien, \LopSinhVien}
-\fancyfoot[C]{\thepage}
-\renewcommand{\headrulewidth}{0.4pt}
-\renewcommand{\footrulewidth}{0pt}
 
-% Tieu de trang khong danh so, co hien trong muc luc.
+% Tieu de trang khong danh so chuong, co hien trong muc luc.
 \newcommand{\TrangKhongSo}[1]{%
  \cleardoublepage\chapter*{#1}%
  \phantomsection\addcontentsline{toc}{chapter}{#1}%
+ \ptit@dautrang{#1}%
 }
+% Dau trang (header) dung chu thuong co dau cho cac trang khong danh so chuong.
+\newcommand{\ptit@dautrang}[1]{%
+ \ifstrequal{#1}{MỞ ĐẦU}{\markboth{Mở đầu}{}}{%
+ \ifstrequal{#1}{KẾT LUẬN}{\markboth{Kết luận}{}}{%
+ \ifstrequal{#1}{LỜI CẢM ƠN}{\markboth{Lời cảm ơn}{}}{%
+ \ifstrequal{#1}{LỜI CAM ĐOAN}{\markboth{Lời cam đoan}{}}{%
+ \ifstrequal{#1}{DANH MỤC CÁC KÝ HIỆU VÀ CHỮ VIẾT TẮT}%
+   {\markboth{Danh mục các ký hiệu và chữ viết tắt}{}}{%
+ \markboth{#1}{}}}}}}%
+}
+% Dau trang cua Tai lieu tham khao: goi ngay truoc \input{references}.
+\newcommand{\DauTrangTaiLieu}{\def\@mkboth##1##2{\markboth{Tài liệu tham khảo}{}}}
+\makeatother

@@ -1,26 +1,78 @@
+% Trang phan nhom theo QĐ 4228/QĐ-HV, Mau 3: phan cong nhiem vu va nhom tu danh gia.
 \cleardoublepage
 \phantomsection
-\addcontentsline{toc}{chapter}{BẢNG PHÂN CÔNG CÔNG VIỆC}
-
-\begin{center}
-{\bfseries\fontsize{14}{18}\selectfont BẢNG PHÂN CÔNG CÔNG VIỆC\par}
-\end{center}
-\vspace{3mm}
+\addcontentsline{toc}{chapter}{PHÂN CÔNG NHIỆM VỤ NHÓM THỰC HIỆN}
 
 \begingroup
 \fontsize{12}{15}\selectfont
 \setlength{\tabcolsep}{4pt}
-\renewcommand{\arraystretch}{1.4}
+\renewcommand{\arraystretch}{1.25}
 \renewcommand{\tabularxcolumn}[1]{m{#1}}
-\noindent\begin{tabularx}{\linewidth}{|c|>{\centering\arraybackslash}m{43mm}|c|>{\raggedright\arraybackslash}X|}
+% Thoi han hoan thanh = ngay cua commit cuoi ve tung viec trong repo.
+% O mau do: nhom tu dien diem tu danh gia (thang 0--5).
+\newcommand{\DiemCanDien}{\textcolor{red}{\ldots}}
+
+\begin{center}
+{\bfseries\fontsize{14}{18}\selectfont PHÂN CÔNG NHIỆM VỤ NHÓM THỰC HIỆN\par}
+\end{center}
+\vspace{1mm}
+\noindent\begin{tabularx}{\linewidth}{|>{\centering\arraybackslash}m{8mm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}m{36mm}|>{\centering\arraybackslash}m{22mm}|}
 \hline
-\textbf{STT} & \textbf{Họ tên + MSV} & \textbf{Vai trò} & \multicolumn{1}{c|}{\textbf{Chi tiết nhiệm vụ}} \\
+\textbf{TT} & \multicolumn{1}{c|}{\textbf{Công việc / Nhiệm vụ}} & \multicolumn{1}{c|}{\textbf{SV thực hiện}} & \textbf{Thời hạn hoàn thành} \\
 \hline
-\rule[-8mm]{0pt}{20mm}1 & \TenSinhVien\par\MaSinhVien & \VaiTroSinhVienMot & -- Quản lý tiến độ, phân công công việc và điều phối quy trình phát triển của nhóm.\newline -- Thiết kế và hiện thực bộ điều khiển ngân sách nháp thích ứng, mô hình chi phí phần cứng và bộ ước lượng tỉ lệ chấp nhận.\newline -- Tích hợp bộ sinh nháp EAGLE vào máy chủ vLLM và kiểm tra tính tương thích mô hình.\newline -- Phát triển công cụ dòng lệnh FlexSDS để hiệu chuẩn GPU, triển khai, giám sát hệ thống trên đám mây (Modal) và đóng gói phát hành. \\
+1 & Quản lý tiến độ, phân công công việc và điều phối quy trình phát triển của nhóm. & \TenSinhVien & 04/12/2026 \\
 \hline
-\rule[-8mm]{0pt}{20mm}2 & \TenSinhVienHai\par\MaSinhVienHai & \VaiTroSinhVienHai & -- Xây dựng luồng xử lý hoá đơn 3 bước (trích xuất JSON, truy vấn SQL, sinh báo cáo) và đóng gói các bộ dữ liệu kiểm thử W1--W3.\newline -- Hiện thực cơ chế chọn ngân sách nháp theo batch, tự động hiệu chỉnh chi phí khi chạy và tạm dừng sinh nháp khi thiếu bộ nhớ.\newline -- Xây dựng hạ tầng chạy thử nghiệm trên Modal và thực hiện các đợt đo hiệu năng chính thức trên GPU T4, A10, A100.\newline -- Phát triển API và giao diện web demo hệ thống. \\
+2 & Thiết kế và hiện thực bộ điều khiển ngân sách nháp thích ứng, mô hình chi phí phần cứng và bộ ước lượng tỉ lệ chấp nhận. & \TenSinhVien & 24/11/2026 \\
 \hline
-\rule[-8mm]{0pt}{20mm}3 & \TenSinhVienBa\par\MaSinhVienBa & \VaiTroSinhVienBa & -- Xây dựng bộ công cụ đo hiệu năng và thu thập chỉ số vận hành cho từng yêu cầu.\newline -- Thực hiện các đợt đo trên GPU T4, chẩn đoán nguyên nhân sai lệch đầu ra và chạy thử nghiệm so sánh các chế độ.\newline -- Hiện thực cơ chế khớp kết quả xác thực về đúng lượt sinh nháp khi máy chủ xử lý song song.\newline -- Xây dựng các bài kiểm tra tính nhất quán đầu ra và rà soát độ chính xác của số liệu thực nghiệm. \\
+3 & Tích hợp bộ sinh nháp EAGLE vào máy chủ vLLM và kiểm tra tính tương thích mô hình. & \TenSinhVien & 25/11/2026 \\
+\hline
+4 & Phát triển công cụ dòng lệnh FlexSDS để hiệu chuẩn GPU, triển khai, giám sát hệ thống trên đám mây (Modal) và đóng gói phát hành. & \TenSinhVien & 04/12/2026 \\
+\hline
+5 & Xây dựng luồng xử lý hoá đơn 3 bước (trích xuất JSON, truy vấn SQL, sinh báo cáo) và đóng gói các bộ dữ liệu kiểm thử W1--W3. & \TenSinhVienHai & 04/12/2026 \\
+\hline
+6 & Hiện thực cơ chế chọn ngân sách nháp theo batch, tự động hiệu chỉnh chi phí khi chạy và tạm dừng sinh nháp khi thiếu bộ nhớ. & \TenSinhVienHai & 02/12/2026 \\
+\hline
+7 & Xây dựng hạ tầng chạy thử nghiệm trên Modal và thực hiện các đợt đo hiệu năng chính thức trên GPU T4, A10, A100. & \TenSinhVienHai & 02/12/2026 \\
+\hline
+8 & Phát triển API và giao diện web demo hệ thống. & \TenSinhVienHai & 14/12/2026 \\
+\hline
+9 & Xây dựng bộ công cụ đo hiệu năng, thu thập và tổng hợp các chỉ số vận hành theo từng yêu cầu và lần lặp. & \TenSinhVienBa & 23/11/2026 \\
+\hline
+10 & Thực hiện các thử nghiệm đối chứng trên GPU T4, phân tích sai lệch đầu ra và so sánh hiệu năng giữa các chế độ giải mã. & \TenSinhVienBa & 15/11/2026 \\
+\hline
+11 & Tích hợp bộ điều khiển ngân sách nháp vào bộ lập lịch của vLLM và hiện thực cơ chế gắn kết quả xác thực với đúng lượt sinh nháp khi xử lý bất đồng bộ. & \TenSinhVienBa & 12/11/2026 \\
+\hline
+12 & Xây dựng bộ kiểm thử tính nhất quán đầu ra và kiểm chứng tính đầy đủ, chính xác của dữ liệu thực nghiệm. & \TenSinhVienBa & 23/11/2026 \\
 \hline
 \end{tabularx}\par
+
+\clearpage
+\begin{center}
+{\bfseries\fontsize{14}{18}\selectfont NHÓM THỰC HIỆN TỰ ĐÁNH GIÁ\par}
+\end{center}
+\vspace{1mm}
+\setlength{\tabcolsep}{3pt}
+\noindent\begin{tabularx}{\linewidth}{|>{\centering\arraybackslash}m{8mm}|>{\raggedright\arraybackslash}X|*{5}{>{\centering\arraybackslash}m{20mm}|}}
+\hline
+\textbf{TT} & \multicolumn{1}{c|}{\textbf{SV thực hiện}} & \textbf{Thái độ tham gia} & \textbf{Mức hoàn thành CV} & \textbf{Kỹ năng giao tiếp} & \textbf{Kỹ năng hợp tác} & \textbf{Kỹ năng lãnh đạo} \\
+\hline
+1 & \TenSinhVien & 5 & 5 & 5 & 5 & 5 \\
+\hline
+2 & \TenSinhVienHai & 5 & 5 & 5 & 5 & 4,5 \\
+\hline
+3 & \TenSinhVienBa & 5 & 5 & 5 & 5 & 4,5 \\
+\hline
+\end{tabularx}\par
+
+\vspace{5mm}
+\noindent\textbf{\textit{Ghi chú}}:
+\begin{list}{\raisebox{0.2ex}{\scriptsize$\blacksquare$}}{%
+  \setlength{\leftmargin}{8mm}\setlength{\labelwidth}{4mm}\setlength{\labelsep}{3mm}%
+  \setlength{\itemsep}{1pt}\setlength{\parsep}{0pt}\setlength{\topsep}{3pt}\setlength{\partopsep}{0pt}}
+\item Thái độ tham gia: Đánh giá điểm thái độ tham gia công việc chung của nhóm (từ 0: không tham gia, đến 5: chủ động, tích cực).
+\item Mức hoàn thành CV: Đánh giá điểm mức độ hoàn thành công việc được giao (từ 0: không hoàn thành, đến 5: hoàn thành xuất sắc).
+\item Kỹ năng giao tiếp: Đánh giá điểm khả năng tương tác, giao tiếp trong nhóm (từ 0: không hoặc giao tiếp rất yếu, đến 5: giao tiếp xuất sắc).
+\item Kỹ năng hợp tác: Đánh giá điểm khả năng hợp tác, hỗ trợ lẫn nhau, giải quyết mâu thuẫn, xung đột.
+\item Kỹ năng lãnh đạo: Đánh giá điểm khả năng lãnh đạo (từ 0: không có khả năng lãnh đạo, đến 5: có khả năng lãnh đạo tốt, tổ chức và điều phối công việc trong nhóm hiệu quả).
+\end{list}
 \endgroup
