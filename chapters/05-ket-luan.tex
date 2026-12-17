@@ -1,17 +1,21 @@
 \TrangKhongSo{KẾT LUẬN}
 
-{\color{red}
-Nhóm đã xây dựng FlexSDS, hệ thống phục vụ mô hình ngôn ngữ lớn có khả năng điều chỉnh ngân sách nháp trong quá trình giải mã. Dựa trên đặc điểm phần cứng và kết quả xử lý các yêu cầu, hệ thống lựa chọn ngân sách phù hợp cho từng bước giải mã. Nhóm cũng phát triển các công cụ hỗ trợ triển khai, giám sát và đánh giá hệ thống.
+{\color{black}
+Trong quá trình nghiên cứu bài toán nâng cao hiệu năng suy luận của các mô hình ngôn ngữ lớn, nhóm nhận thấy một trong những khó khăn khi áp dụng các phương pháp tăng tốc là duy trì được hiệu quả khi điều kiện vận hành thay đổi. Cùng một cấu hình có thể giúp rút ngắn thời gian sinh văn bản khi hệ thống phục vụ ít yêu cầu, nhưng lại làm chậm quá trình này khi nhiều yêu cầu được xử lý đồng thời. Xuất phát từ vấn đề đó, nhóm đã đề xuất và xây dựng hệ thống FlexSDS với cơ chế điều chỉnh ngân sách nháp thích ứng trong quá trình giải mã.
 \par}
 
-{\color{red}
-So với giải mã thông thường, FlexSDS rút ngắn thời gian sinh mỗi token (TPOT) trong 21 trên 27 điều kiện khảo sát, còn chế độ ngân sách cố định đạt kết quả này trong 18 điều kiện. Khi so sánh trực tiếp, FlexSDS có TPOT thấp hơn ngân sách cố định trong 8 trên 27 điều kiện. Cả tám trường hợp đều thuộc nhóm chín điều kiện mà ngân sách cố định làm chậm quá trình sinh token so với giải mã thông thường. Trong ba trường hợp, FlexSDS còn đạt tốc độ cao hơn giải mã thông thường.
+{\color{black}
+Trên cơ sở phân tích mối quan hệ giữa chi phí xử lý và lợi ích tăng tốc, nhóm đã xây dựng bộ điều khiển có khả năng lựa chọn ngân sách nháp dựa trên đặc điểm phần cứng và thông tin thu thập trong quá trình vận hành. Khi ước tính thời gian sinh và xác thực phần nháp sẽ vượt quá thời gian tiết kiệm được, bộ điều khiển có thể giảm ngân sách hoặc tạm dừng sinh nháp. Bên cạnh việc tích hợp bộ điều khiển vào hệ thống phục vụ suy luận, nhóm đã phát triển các công cụ hỗ trợ triển khai, quản lý và giám sát, đồng thời xây dựng quy trình thực nghiệm để đánh giá hiệu quả của giải pháp trong nhiều điều kiện khác nhau.
 \par}
 
-{\color{red}
-$K$ết quả cho thấy đóng góp chính của FlexSDS là hạn chế suy giảm hiệu năng khi điều kiện phục vụ thay đổi. Ở cả 18 điều kiện mà ngân sách cố định đã giúp tăng tốc, FlexSDS vẫn nhanh hơn giải mã thông thường nhưng chậm hơn cấu hình cố định. Trên tập hoá đơn được đánh giá, độ chính xác trích xuất thông tin của ba chế độ gần tương đương.
+{\color{black}
+Kết quả thực nghiệm cho thấy FlexSDS rút ngắn thời gian sinh mỗi token (TPOT) so với giải mã thông thường trong 21 trên 27 điều kiện khảo sát, trong khi phương pháp sử dụng ngân sách cố định đạt kết quả tương ứng ở 18 điều kiện. Khi so sánh trực tiếp với ngân sách cố định, FlexSDS có TPOT thấp hơn trong 8 trên 27 điều kiện. Đáng chú ý, cả tám trường hợp này đều thuộc nhóm chín điều kiện mà ngân sách cố định làm giảm tốc độ sinh token. Lấy giải mã thông thường làm mốc, FlexSDS thu hẹp khoảng cách về tốc độ ở năm trường hợp và vượt mốc này ở ba trường hợp còn lại.
 \par}
 
-{\color{red}
-Phạm vi thực nghiệm còn hạn chế về cấu hình đối chứng, loại tác vụ và cách tạo tải. Trong thời gian tới, nhóm dự kiến so sánh nhiều mức ngân sách cố định ở tải cao và đánh giá hệ thống khi lưu lượng yêu cầu biến động. Nhóm cũng sẽ đo riêng chi phí của bộ điều khiển để xác định nguyên nhân chênh lệch hiệu năng và cải thiện cách lựa chọn ngân sách.
+{\color{black}
+Từ những kết quả trên, nhóm nhận thấy đóng góp chính của FlexSDS là khả năng hạn chế sự suy giảm hiệu năng khi điều kiện phục vụ thay đổi. Trong cả 18 điều kiện mà ngân sách cố định đã phát huy hiệu quả, FlexSDS vẫn duy trì được phần lớn lợi ích tăng tốc so với giải mã thông thường, dù tốc độ sinh token thấp hơn so với cấu hình cố định. Bên cạnh đó, kết quả đối chiếu các trường thông tin trích xuất từ hoá đơn với nhãn chuẩn cho thấy độ chính xác của ba chế độ giải mã gần như tương đương trên tập mẫu khảo sát.
+\par}
+
+{\color{black}
+Phạm vi thực nghiệm của đồ án còn hạn chế về số mức ngân sách cố định được khảo sát và tính đa dạng của các tác vụ. Trong thời gian tới, nhóm dự kiến so sánh thêm các mức ngân sách cố định ở tải cao, đồng thời đánh giá khả năng thích ứng của hệ thống khi lưu lượng yêu cầu biến động liên tục. Việc phân tích chi phí của bộ điều khiển trong những điều kiện mà cấu hình cố định đã hoạt động hiệu quả cũng là cơ sở để tiếp tục hoàn thiện phương pháp lựa chọn ngân sách nháp. Qua quá trình thực hiện đồ án, nhóm nhận thấy giá trị của một phương pháp tăng tốc suy luận cần được xem xét trên cả hai phương diện, bao gồm mức độ cải thiện hiệu năng có thể đạt được và khả năng duy trì lợi ích đó khi điều kiện vận hành thay đổi.
 \par}

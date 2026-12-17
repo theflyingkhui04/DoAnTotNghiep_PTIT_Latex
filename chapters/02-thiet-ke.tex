@@ -277,7 +277,7 @@ Khi hiệu chuẩn GPU, hệ thống đo thời gian chạy mô hình đích và
 \endlastfoot
 1. Tính đúng đắn của giải mã &
 Việc điều chỉnh động ngân sách nháp không làm thay đổi nội dung và chất lượng câu trả lời. Bộ điều khiển chỉ đặt số lượng token nháp tối đa ở mỗi bước; việc xác thực chuỗi nháp và chọn token đầu ra vẫn do engine vLLM thực hiện theo đúng quy tắc giải mã của mô hình đích. &
-+ \textcolor{red}{Đối chiếu mã nguồn tại các điểm giao tiếp để xác nhận bộ lập lịch của vLLM nhận đúng số token nháp do bộ điều khiển quy định.}
++ Kiểm tra bằng cách đối chiếu mã nguồn tại các điểm giao tiếp để xác nhận tham số số token nháp được truyền chính xác từ bộ điều khiển vào bộ lập lịch của vLLM.
 
 + Kiểm thử bằng cách chạy thử nghiệm trên cùng một tập đầu vào mẫu khi bật và tắt bộ điều khiển, sau đó so sánh văn bản sinh ra để ghi nhận mức độ trùng khớp. \\
 \hline
@@ -285,7 +285,7 @@ Việc điều chỉnh động ngân sách nháp không làm thay đổi nội d
 Đảm bảo tính nhất quán dữ liệu khi xử lý bất đồng bộ theo pipeline. Hệ thống phải truy vết và gắn chính xác mỗi kết quả xác thực trả về với đúng yêu cầu phục vụ và đúng quyết định ngân sách đã dùng để tạo ra chuỗi nháp đó. &
 + Tạo kịch bản chuyển đổi ngân sách bằng cách cho hệ thống thực thi hai batch liên tiếp nhau với hai mức ngân sách nháp khác nhau.
 
-+ \textcolor{red}{Mô phỏng phản hồi trễ bằng cách trì hoãn việc trả kết quả xác thực cho đến khi bộ lập lịch hoàn tất việc lập kế hoạch cho bước tiếp theo.}
++ Mô phỏng phản hồi trễ bằng cách giữ kết quả xác thực của chuỗi nháp ở bước cũ trả về sau khi bộ lập lịch đã chốt xong kế hoạch cho bước mới.
 
 + Đối chiếu dữ liệu bằng cách kiểm tra log trạng thái để xác nhận kết quả này được cập nhật đúng cho yêu cầu ban đầu và mức ngân sách cũ, không bị gán nhầm sang bước mới.
 \\

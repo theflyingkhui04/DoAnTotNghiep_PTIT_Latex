@@ -41,7 +41,7 @@ Khi chọn độ dài nháp cho từng yêu cầu, SmartSpec phải dự đoán 
 
 Trong đồ án, hệ thống chọn ngân sách trước khi sinh nháp và dùng số đo trên GPU để ước lượng thời gian của bước sắp chạy. Khó khăn là các yêu cầu thực tế có thể khác với các yêu cầu dùng khi đo. Chẳng hạn, cùng một số lượng yêu cầu và cùng một ngân sách nháp, mô hình có thể phải xử lý những đoạn văn bản trước đó dài hơn, khiến thời gian của bước thay đổi. Nếu hai mức ngân sách dự kiến cho tốc độ gần nhau, sai lệch nhỏ về thời gian cũng có thể làm hệ thống chọn mức kém hiệu quả hơn. Vì vậy, hệ thống cần đối chiếu thời gian đã đo trước với thời gian quan sát được trong lúc phục vụ.
 
-Bên cạnh thời gian xử lý, hệ thống còn phải ước lượng bao nhiêu token nháp sẽ được chấp nhận. Các yêu cầu trong cùng một batch có thể đang sinh những nội dung rất khác nhau, trong khi hệ thống phải chọn một ngân sách chung. Hệ thống dựa vào kết quả kiểm tra gần nhất của từng yêu cầu để chọn ngân sách nháp. \textcolor{red}{Do các bước xử lý có thể diễn ra song song, kết quả xác thực của bước trước có thể được trả về sau khi hệ thống đã chọn ngân sách cho bước tiếp theo. Hệ thống cần gắn kết quả này với đúng lượt sinh nháp để đánh giá chính xác hiệu quả của ngân sách đã sử dụng.} Nếu hệ thống tạm dừng sinh nháp, các bước tạm dừng cũng không tạo thêm chuỗi nháp để kiểm tra. Do đó, chọn được lúc nên giảm ngân sách mới giải quyết một phần bài toán. Hệ thống còn cần xác định khi nào nên thử sinh nháp trở lại.
+Bên cạnh thời gian xử lý, hệ thống còn phải ước lượng bao nhiêu token nháp sẽ được chấp nhận. Các yêu cầu trong cùng một batch có thể đang sinh những nội dung rất khác nhau, trong khi hệ thống phải chọn một ngân sách chung. Hệ thống dựa vào kết quả kiểm tra gần nhất của từng yêu cầu để chọn ngân sách nháp. Do các bước xử lý có thể diễn ra song song, kết quả xác thực của bước trước có thể được trả về sau khi hệ thống đã chọn ngân sách cho bước tiếp theo. Hệ thống cần gắn kết quả này với đúng lượt sinh nháp để đánh giá chính xác hiệu quả của ngân sách đã sử dụng. Nếu hệ thống tạm dừng sinh nháp, các bước tạm dừng cũng không tạo thêm chuỗi nháp để kiểm tra. Do đó, chọn được lúc nên giảm ngân sách mới giải quyết một phần bài toán. Hệ thống còn cần xác định khi nào nên thử sinh nháp trở lại.
 
 Các phương pháp đã khảo sát cho thấy có thể điều chỉnh số token nháp được sinh hoặc được xác thực trong lúc phục vụ. Tuy nhiên, cùng một ngân sách nháp có thể mất nhiều thời gian xử lý hơn khi đổi GPU hoặc tăng số yêu cầu đồng thời. Ngay cả khi giữ nguyên hai yếu tố này, số token nháp được chấp nhận vẫn có thể thay đổi theo tác vụ. Vì vậy, với cặp mô hình đích và bộ nháp đang xét, điều cần làm rõ trước hết là trong những điều kiện nào ngân sách cố định giúp giảm thời gian sinh mỗi token so với giải mã thông thường và khi nào nó làm tăng thời gian này. Kết quả đó là mốc để đánh giá việc chọn lại ngân sách ở mỗi bước giúp giữ được bao nhiêu lợi ích khi sinh nháp có lợi và giảm được bao nhiêu thời gian chờ khi ngân sách cố định làm chậm quá trình sinh.
 
@@ -49,7 +49,7 @@ Các phương pháp đã khảo sát cho thấy có thể điều chỉnh số t
 \label{sec:cau-hoi-nghien-cuu-flexsds}
 
 \subsection{Câu hỏi nghiên cứu}
-\textcolor{red}{Đồ án tập trung trả lời hai câu hỏi nghiên cứu sau.}
+Đồ án tập trung trả lời hai câu hỏi nghiên cứu sau.
 
 RQ1. Với từng loại GPU, tác vụ và số yêu cầu đồng thời được khảo sát, giải mã suy đoán với ngân sách nháp cố định làm giảm hay tăng thời gian sinh mỗi token so với giải mã thông thường, và mức chênh lệch là bao nhiêu?
 
