@@ -150,7 +150,7 @@ Kết quả tại Bảng~\ref{tab:chon-k} cho thấy khi giảm ngân sách $K$,
 
 
 {\color{black}
-Trên toàn bộ chín điều kiện khảo sát, $K=3$ đều đạt hệ số tăng tốc cao nhất. Ở mức đồng thời cao trên T4 và A10, thời gian một vòng tăng nhanh theo $K$ nên ngân sách nhỏ hơn có thể mang lại lợi thế; tuy nhiên, không tồn tại một giá trị $K$ cố định nào tối ưu cho mọi tải hệ thống - đây chính là bài toán được chế độ thích ứng giải quyết tại Mục 4.5. Do đó, nhóm chọn $K=3$ làm cấu hình đối chứng chuẩn: đây là ngân sách cho hiệu năng tốt nhất trong ba mức khảo sát ở điều kiện tải thấp, bảo đảm phép so sánh với chế độ thích ứng mang tính khách quan và không thiên vị.
+Trên toàn bộ chín điều kiện khảo sát, $K=3$ đều đạt hệ số tăng tốc cao nhất. Ở mức đồng thời cao trên T4 và A10, thời gian một vòng tăng nhanh theo $K$ nên ngân sách nhỏ hơn có thể mang lại lợi thế; tuy nhiên, không tồn tại một giá trị $K$ cố định nào tối ưu cho mọi tải hệ thống - đây chính là bài toán được chế độ thích ứng giải quyết tại Mục 4.5. Do đó, nhóm chọn $K = 3$ làm cấu hình đối chứng đại diện cho chế độ cố định nhờ ưu thế vượt trội trong không gian khảo sát $K \in \{1, 2, 3\}$ và tính nhất quán với thiết lập tích hợp ban đầu, tạo mốc tham chiếu chuẩn để đánh giá cơ chế điều chỉnh linh hoạt.
 \par
 
 \subsubsection{Chi tiết các chế độ so sánh trong thực nghiệm}
@@ -190,11 +190,19 @@ Thực nghiệm được tổ chức trên ba GPU NVIDIA T4, A10 và A100, kết
 \par}
 
 {\color{black}
-Đối với mỗi ô đo, nhóm thực hiện 3 yêu cầu warm-up, sau đó tiến hành 5 lần lặp, mỗi lần gồm 32 yêu cầu. Ba mức đồng thời được lựa chọn nhằm khảo sát hiệu năng trong những điều kiện tải khác nhau. Mức 1 đại diện cho trường hợp phục vụ từng yêu cầu riêng lẻ, mức 8 đại diện cho tải trung bình và mức 32 tương ứng với giới hạn số chuỗi được xử lý đồng thời trong cấu hình máy chủ. Ở mức 32, các yêu cầu của một lần lặp được gửi đồng thời, sau đó số yêu cầu đang xử lý giảm dần khi từng yêu cầu hoàn tất.
+Đối với mỗi ô đo, nhóm thực hiện 3 yêu cầu warm-up, sau đó tiến hành 5 lần lặp, mỗi lần gồm 32 yêu cầu. Ba mức đồng thời được lựa chọn nhằm khảo sát hiệu năng trong những điều kiện tải khác nhau. Mức 1 đại diện cho trường hợp phục vụ từng yêu cầu riêng lẻ, mức 8 đại diện cho tải trung bình và mức 32 tương ứng với giới hạn số chuỗi được xử lý đồng thời trong cấu hình máy chủ. {\color{red}Mức đồng thời là số yêu cầu tối đa được xử lý cùng lúc; ở mức 8, số này được giữ cho đến khi đã gửi hết 32 yêu cầu.} Ở mức 32, các yêu cầu của một lần lặp được gửi đồng thời, sau đó số yêu cầu đang xử lý giảm dần khi từng yêu cầu hoàn tất.
 \par}
 
 {\color{black}
 Trong mỗi lần lặp, hệ thống ghi nhận thời điểm bắt đầu, thời điểm nhận token đầu tiên, thời điểm hoàn tất, số token đầu ra và các thông tin liên quan đến quá trình giải mã suy đoán. Mức sử dụng VRAM được lấy mẫu theo chu kỳ 0,25 giây để xác định giá trị cao nhất quan sát được trong thời gian đo.
+\par}
+
+{\color{red}
+W1 có 30 prompt, W2 và W3 mỗi tác vụ có 12 prompt. Vì mỗi lần lặp cần 32 yêu cầu, các prompt được dùng lại theo vòng, và mỗi lần lặp bắt đầu ở vị trí lệch so với lần trước để các prompt được dùng đều; qua một ô đo, mỗi prompt của W1 được gửi 5 đến 6 lần, của W2 và W3 là 13 đến 14 lần. Ba chế độ giải mã dùng cùng một dãy prompt, với temperature bằng 0 và seed 42; ba yêu cầu warm-up không được tính vào kết quả.
+\par}
+
+{\color{red}
+TPOT của một yêu cầu là thời gian từ khi nhận token đầu tiên đến khi hoàn tất, chia cho số token còn lại. Mỗi ô đo được chạy lặp lại 5 lần, mỗi lần gửi 32 yêu cầu. Với mỗi lần lặp, nhóm lấy trung vị TPOT của 32 yêu cầu, thu được 5 giá trị TPOT ứng với 5 lần lặp; TPOT của ô đo là trung vị của 5 giá trị đó, và thông lượng cũng được lấy trung vị qua 5 lần lặp. Cả 81 ô đo đều có đủ 160 yêu cầu hoàn tất, và chênh lệch TPOT giữa các lần lặp có trung vị 3,1\%, lớn nhất 13,2\%, dưới ngưỡng cảnh báo 15\%.
 \par}
 
 {\color{black}
@@ -635,7 +643,7 @@ Thứ hai, tập dữ liệu thực nghiệm tập trung vào ba tác vụ xử 
 \par}
 
 {\color{black}
-Thứ ba, các phép đo được thực hiện tại ba mức yêu cầu đồng thời cố định gồm 1, 8 và 32. Cơ chế tạo tải vòng kín cho phép duy trì mức đồng thời đã thiết lập nhưng chưa phản ánh đầy đủ môi trường có lưu lượng yêu cầu biến động liên tục hoặc nhiều loại tác vụ được phục vụ đồng thời. Vì vậy, khả năng thích nghi của bộ điều khiển trong những điều kiện tải động vẫn cần được kiểm chứng thêm.
+Thứ ba, các phép đo được thực hiện tại ba mức yêu cầu đồng thời cố định gồm 1, 8 và 32. {\color{red}Mức đồng thời chỉ là giới hạn trên: ở mức 32, các yêu cầu được gửi cùng lúc rồi giảm dần, nên kết quả phản ánh một đợt tải đến cùng lúc hơn là tải duy trì liên tục. Thực nghiệm cũng chưa phản ánh} đầy đủ môi trường có lưu lượng yêu cầu biến động liên tục hoặc nhiều loại tác vụ được phục vụ đồng thời. Vì vậy, khả năng thích nghi của bộ điều khiển trong những điều kiện tải động vẫn cần được kiểm chứng thêm.
 \par}
 
 {\color{black}
