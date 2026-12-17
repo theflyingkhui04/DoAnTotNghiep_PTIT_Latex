@@ -41,17 +41,23 @@
 \smallskip
 \noindent\textbf{1/ Tên đồ án tốt nghiệp:} \TenDeTai\par
 \smallskip
-\noindent\textbf{2/ Nội dung, nhiệm vụ nghiên cứu}\par
-Trong giải mã suy đoán, ngân sách nháp $K$ là số token tối đa mà bộ nháp được phép đề xuất cho mỗi yêu cầu trong một bước. Một mức $K$ cố định có thể giúp mô hình sinh văn bản nhanh hơn khi tải thấp nhưng lại làm chậm quá trình sinh khi tải tăng. Để duy trì lợi ích tăng tốc và hạn chế mức suy giảm tốc độ khi tải tăng, FlexSDS chọn lại $K$ ở mỗi bước giải mã. Các yêu cầu trong cùng một nhóm xử lý trên GPU (batch) dùng chung mức $K$ này.
+\noindent\textbf{2/ Nội dung và nhiệm vụ của đồ án}\par
+Giải mã suy đoán là một trong những phương pháp nâng cao tốc độ suy luận của mô hình ngôn ngữ lớn. Trong phương pháp này, số token tối đa mà bộ nháp được phép đề xuất cho mỗi yêu cầu trong một lượt sinh nháp được gọi là ngân sách nháp (draft token budget). Việc lựa chọn ngân sách nháp phù hợp có ảnh hưởng trực tiếp đến hiệu quả của quá trình giải mã. Tuy nhiên, một mức ngân sách nháp cố định có thể mang lại lợi ích tăng tốc trong điều kiện này nhưng lại gây suy giảm hiệu năng trong điều kiện khác do sự khác biệt về đặc điểm phần cứng, tính chất của tác vụ và mức tải của hệ thống.
+
+Xuất phát từ vấn đề đó, đồ án tập trung xây dựng hệ thống giải mã suy đoán với cơ chế điều chỉnh ngân sách nháp thích ứng theo điều kiện vận hành thực tế, hướng tới việc khai thác hiệu quả tài nguyên tính toán và duy trì lợi ích tăng tốc trong nhiều điều kiện khác nhau.
+
+Các nhiệm vụ chính của đồ án bao gồm:
 \begin{DanhSachDeCuong}
- \item Phân tích ảnh hưởng của loại GPU, kích thước batch và tỉ lệ chấp nhận nháp đến tốc độ sinh token. Khảo sát cách SmartSpec, Nightjar và D-cut điều chỉnh số token nháp được sinh hoặc xác thực.
- \item Lập hồ sơ chi phí cho từng GPU và cặp mô hình bằng cách đo thời gian xử lý theo $K$ và kích thước batch. Trước khi đo, hệ thống chạy thử một số lượt (\mbox{warm-up}) để thời gian khởi tạo tài nguyên trên GPU không làm sai lệch kết quả.
- \item Thiết kế bộ điều khiển chọn $K$ trước khi sinh nháp. Bộ điều khiển kết hợp hồ sơ chi phí với kết quả xác thực gần đây của từng yêu cầu để so sánh tốc độ sinh dự kiến giữa các mức $K$, kể cả phương án tạm dừng sinh nháp ($K=0$).
- \item Tích hợp bộ điều khiển vào bộ lập lịch bất đồng bộ của vLLM, gắn kết quả xác thực với đúng lượt sinh nháp và hiệu chỉnh chi phí theo thời gian đo được. Xây dựng công cụ dòng lệnh FlexSDS để kiểm tra cấu hình, hiệu chuẩn GPU và quản lý dịch vụ.
- \item So sánh ba chế độ gồm giải mã thông thường, EAGLE với ngân sách cố định và EAGLE với ngân sách thích ứng trên T4, A10 và A100 ở các mức 1, 8 và 32 yêu cầu đồng thời. Đo thời gian sinh mỗi token và số token đầu ra mỗi giây cho ba tác vụ gồm trích xuất thông tin hoá đơn, sinh truy vấn SQL và viết báo cáo phân tích. Đối chiếu văn bản với kết quả giải mã thông thường và đánh giá độ chính xác của từng trường trích xuất từ hoá đơn.
+ \interlinepenalty=10000 % Giữ trọn từng nhiệm vụ trên cùng một trang.
+ \item Tìm hiểu cơ sở lý thuyết về quá trình suy luận của mô hình ngôn ngữ lớn và phương pháp giải mã suy đoán. Khảo sát, phân tích ưu điểm và hạn chế của các phương pháp hiện có.
+ \item Phân tích các yếu tố ảnh hưởng đến hiệu quả của giải mã suy đoán, làm rõ mối quan hệ giữa ngân sách nháp, chi phí xử lý và khả năng tăng tốc trong các điều kiện vận hành khác nhau.
+ \item Đề xuất cơ chế điều chỉnh ngân sách nháp thích ứng dựa trên đặc điểm phần cứng và thông tin thu thập trong quá trình vận hành, nhằm duy trì lợi ích tăng tốc và hạn chế sự suy giảm hiệu năng khi điều kiện phục vụ thay đổi.
+ \item Phân tích các yêu cầu chức năng và phi chức năng của hệ thống. Thiết kế kiến trúc tổng thể, các thành phần chức năng và luồng xử lý của hệ thống.
+ \item Xây dựng hệ thống phục vụ suy luận tích hợp cơ chế điều chỉnh ngân sách nháp thích ứng. Phát triển các công cụ hỗ trợ triển khai, quản lý và giám sát hoạt động của hệ thống.
+ \item Xây dựng quy trình thực nghiệm, tiến hành kiểm thử và đánh giá hiệu năng, chất lượng đầu ra cũng như khả năng vận hành của hệ thống. Phân tích kết quả đạt được, chỉ ra những hạn chế và đề xuất hướng phát triển tiếp theo.
 \end{DanhSachDeCuong}
 
-\newpage
+\smallskip
 \noindent\textbf{3/ Tài liệu tham khảo chính:}\par
 \begin{DanhSachDeCuong}
  \item Leviathan Y., Kalman M. và Matias Y. (2023), \textit{Fast Inference from Transformers via Speculative Decoding}, ICML 2023.
