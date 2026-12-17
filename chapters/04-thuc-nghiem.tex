@@ -77,6 +77,10 @@ Về môi trường phần mềm, các máy chủ thực nghiệm được tri�
 Thực nghiệm sử dụng ba tác vụ W1, W2 và W3, tương ứng với ba bước trong quy trình xử lý thông tin hoá đơn: trích xuất dữ liệu từ văn bản hoá đơn, chuyển câu hỏi thành truy vấn SQL và tạo báo cáo phân tích từ dữ liệu đã tổng hợp. Các tác vụ được lựa chọn nhằm đánh giá hiệu năng giải mã suy đoán trên những dạng đầu ra có đặc điểm khác nhau, từ dữ liệu có cấu trúc đến văn bản tự do. Thông tin về các tác vụ được tổng hợp trong Bảng~\ref{tab:workload}.
 \par}
 
+{\color{red}
+Đối với W1, nhóm chọn 30 hoá đơn từ bộ dữ liệu MC-OCR. Các hoá đơn được chọn đều có ảnh với điểm chất lượng từ 0,85 trở lên và có nhãn cho tên người bán, địa chỉ và thời gian lập hoá đơn. Đối với W2, nhóm xây dựng 12 câu hỏi đại diện cho các dạng truy vấn khác nhau như lọc, tổng hợp và nhóm dữ liệu. W3 gồm 12 tình huống phân tích nghiệp vụ như đánh giá xu hướng, phát hiện bất thường và đề xuất phương án xử lý.
+\par}
+
 \begin{table}[H]
 \centering
 \caption{Các tác vụ và dữ liệu sử dụng trong thực nghiệm}
@@ -102,15 +106,16 @@ W3 & Sinh văn bản phân tích nghiệp vụ từ dữ liệu tổng hợp & 1
 
 \subsection{Các chế độ so sánh}
 
-\subsubsection{Thử nghiệm và chốt baseline so sánh ngân sách cố định}
+\subsubsection{\textcolor{red}{Cơ sở lựa chọn ngân sách nháp cố định làm đối chứng}}
 \label{subsec:tn-chon-k}
 
-\nobreak
-Chế độ ngân sách cố định sử dụng $K=3$, cấu hình được thiết lập từ giai đoạn tích hợp bộ nháp EAGLE. Để đánh giá tính hợp lý của lựa chọn này, nhóm tiến hành đo thực nghiệm hệ số tăng tốc với các mức ngân sách cố định $K \in \{1, 2, 3\}$ ở mức 1 yêu cầu đồng thời trên cả chín điều kiện phần cứng và tác vụ.
-\par
+{\color{red}\nobreak
+Nhóm sử dụng ngân sách nháp $K$ bằng 3 từ giai đoạn tích hợp hệ thống. Để đánh giá lựa chọn này, nhóm so sánh ba mức ngân sách cố định $K$ bằng 1, 2 và 3 trên chín tổ hợp phần cứng và tác vụ. Trong phép so sánh này, máy chủ xử lý từng yêu cầu một.
+\par}
 
-Kết quả tại Bảng~\ref{tab:chon-k} cho thấy khi giảm ngân sách $K$, mức giảm số token được chấp nhận mỗi vòng lớn hơn mức giảm thời gian thực thi của một vòng, làm hệ số tăng tốc suy giảm. Ví dụ, với W1 trên A10, khi chuyển từ $K=3$ sang $K=1$, số token mỗi vòng giảm từ 2,12 xuống 1,54, tức khoảng 27\%, nhưng thời gian một vòng chỉ giảm từ 21,0 xuống 18,8~ms, tức khoảng 10\%. Do đó, hệ số tăng tốc giảm từ 1,75 xuống 1,42.
-\par
+{\color{red}
+Bảng~\ref{tab:chon-k} cho thấy khi giảm ngân sách nháp, số token đầu ra trung bình mỗi vòng giảm theo tỉ lệ lớn hơn mức giảm thời gian xử lý một vòng. Với W1 trên A10, khi giảm $K$ từ 3 xuống 1, số token mỗi vòng giảm từ 2,12 xuống 1,54 (khoảng 27\%), trong khi thời gian xử lý giảm từ 21,0 xuống 18,8~ms (khoảng 10\%). Hệ số tăng tốc tương ứng giảm từ 1,75 xuống 1,42.
+\par}
 
 
 \begin{table}[H]
@@ -149,9 +154,11 @@ Kết quả tại Bảng~\ref{tab:chon-k} cho thấy khi giảm ngân sách $K$,
 \end{table}
 
 
-{\color{black}
-Trên toàn bộ chín điều kiện khảo sát, $K=3$ đều đạt hệ số tăng tốc cao nhất. Ở mức đồng thời cao trên T4 và A10, thời gian một vòng tăng nhanh theo $K$ nên ngân sách nhỏ hơn có thể mang lại lợi thế; tuy nhiên, không tồn tại một giá trị $K$ cố định nào tối ưu cho mọi tải hệ thống - đây chính là bài toán được chế độ thích ứng giải quyết tại Mục 4.5. Do đó, nhóm chọn $K = 3$ làm cấu hình đối chứng đại diện cho chế độ cố định nhờ ưu thế vượt trội trong không gian khảo sát $K \in \{1, 2, 3\}$ và tính nhất quán với thiết lập tích hợp ban đầu, tạo mốc tham chiếu chuẩn để đánh giá cơ chế điều chỉnh linh hoạt.
-\par
+{\color{red}
+Ở mức một yêu cầu đồng thời, $K$ bằng 3 đạt hệ số tăng tốc cao nhất trong ba mức ngân sách đã khảo sát trên cả chín tổ hợp phần cứng và tác vụ. Nhóm vì vậy giữ $K$ bằng 3 làm cấu hình đối chứng cho các thực nghiệm tiếp theo.
+
+Phép so sánh giữa các mức ngân sách cố định chưa bao gồm $K$ bằng 4 và chưa được thực hiện ở mức 8 hoặc 32 yêu cầu đồng thời. Do đó, kết quả này chưa đủ để xác định ngân sách cố định tối ưu cho từng điều kiện phục vụ.
+\par}
 
 \subsubsection{Chi tiết các chế độ so sánh trong thực nghiệm}
 \label{subsec:tn-che-do}
@@ -189,8 +196,10 @@ Ngân sách thích ứng & EAGLE-3.1 & Lựa chọn ngân sách $K$ từ 0 đế
 Thực nghiệm được tổ chức trên ba GPU NVIDIA T4, A10 và A100, kết hợp với ba tác vụ W1, W2, W3 và ba mức yêu cầu đồng thời gồm 1, 8 và 32. Tổng cộng có 27 điều kiện thực nghiệm, mỗi điều kiện được đánh giá trên ba chế độ giải mã: thông thường, ngân sách cố định và ngân sách thích ứng, tương ứng với 81 ô đo.
 \par}
 
-{\color{black}
-Đối với mỗi ô đo, nhóm thực hiện 3 yêu cầu warm-up, sau đó tiến hành 5 lần lặp, mỗi lần gồm 32 yêu cầu. Ba mức đồng thời được lựa chọn nhằm khảo sát hiệu năng trong những điều kiện tải khác nhau. Mức 1 đại diện cho trường hợp phục vụ từng yêu cầu riêng lẻ, mức 8 đại diện cho tải trung bình và mức 32 tương ứng với giới hạn số chuỗi được xử lý đồng thời trong cấu hình máy chủ. {\color{red}Mức đồng thời là số yêu cầu tối đa được xử lý cùng lúc; ở mức 8, số này được giữ cho đến khi đã gửi hết 32 yêu cầu.} Ở mức 32, các yêu cầu của một lần lặp được gửi đồng thời, sau đó số yêu cầu đang xử lý giảm dần khi từng yêu cầu hoàn tất.
+{\color{red}
+Với mỗi ô đo, nhóm gửi ba yêu cầu khởi động và loại các yêu cầu này khỏi kết quả. Sau đó, nhóm thực hiện năm lần chạy, mỗi lần gồm 32 yêu cầu.
+
+Mức đồng thời giới hạn số yêu cầu đã gửi nhưng chưa hoàn tất tại một thời điểm. Ở mức 1, chương trình gửi lần lượt từng yêu cầu. Ở mức 8, chương trình gửi tối đa tám yêu cầu cùng lúc và bổ sung yêu cầu mới khi một yêu cầu hoàn tất, cho đến khi gửi đủ 32 yêu cầu. Ở mức 32, chương trình gửi toàn bộ yêu cầu trong một đợt. Số yêu cầu đang chờ hoàn tất sau đó giảm dần.
 \par}
 
 {\color{black}
@@ -198,11 +207,16 @@ Trong mỗi lần lặp, hệ thống ghi nhận thời điểm bắt đầu, th
 \par}
 
 {\color{red}
-W1 có 30 prompt, W2 và W3 mỗi tác vụ có 12 prompt. Vì mỗi lần lặp cần 32 yêu cầu, các prompt được dùng lại theo vòng, và mỗi lần lặp bắt đầu ở vị trí lệch so với lần trước để các prompt được dùng đều; qua một ô đo, mỗi prompt của W1 được gửi 5 đến 6 lần, của W2 và W3 là 13 đến 14 lần. Ba chế độ giải mã dùng cùng một dãy prompt, với temperature bằng 0 và seed 42; ba yêu cầu warm-up không được tính vào kết quả.
+Với mỗi tác vụ, nhóm sử dụng một danh sách prompt cố định, gồm 30 prompt cho W1 và 12 prompt cho mỗi tác vụ W2, W3. Hệ thống lần lượt lấy các prompt theo thứ tự trong danh sách và quay lại đầu danh sách khi đã dùng hết. Lần chạy sau bắt đầu từ prompt tiếp theo trong danh sách.
+
+\samepage
+Trong 160 yêu cầu đo của mỗi ô, mỗi prompt của W1 được sử dụng 5 hoặc 6 lần, còn mỗi prompt của W2 và W3 được sử dụng 13 hoặc 14 lần. Ba chế độ giải mã sử dụng cùng thứ tự prompt, với tham số temperature bằng 0 và seed bằng 42.
 \par}
 
 {\color{red}
-TPOT của một yêu cầu là thời gian từ khi nhận token đầu tiên đến khi hoàn tất, chia cho số token còn lại. Mỗi ô đo được chạy lặp lại 5 lần, mỗi lần gửi 32 yêu cầu. Với mỗi lần lặp, nhóm lấy trung vị TPOT của 32 yêu cầu, thu được 5 giá trị TPOT ứng với 5 lần lặp; TPOT của ô đo là trung vị của 5 giá trị đó, và thông lượng cũng được lấy trung vị qua 5 lần lặp. Cả 81 ô đo đều có đủ 160 yêu cầu hoàn tất, và chênh lệch TPOT giữa các lần lặp có trung vị 3,1\%, lớn nhất 13,2\%, dưới ngưỡng cảnh báo 15\%.
+Với mỗi yêu cầu có ít nhất hai token đầu ra, nhóm tính TPOT bằng cách chia khoảng thời gian từ khi nhận token đầu tiên đến khi yêu cầu hoàn tất cho số token đầu ra còn lại. Trong mỗi lần chạy, nhóm lấy trung vị TPOT của 32 yêu cầu. TPOT của ô đo là trung vị của năm giá trị thu được từ năm lần chạy. Thông lượng của ô đo cũng là trung vị của năm giá trị thông lượng tương ứng.
+
+Cả 81 ô đo đều có đủ 160 yêu cầu hoàn tất. Với mỗi ô, nhóm tính mức dao động tương đối bằng cách lấy hiệu giữa TPOT lớn nhất và nhỏ nhất của năm lần chạy chia cho TPOT trung vị của ô, rồi biểu diễn kết quả theo phần trăm. Trên 81 ô đo, trung vị của mức dao động là 3,1\% và giá trị lớn nhất là 13,2\%, thấp hơn ngưỡng cảnh báo 15\%.
 \par}
 
 {\color{black}
@@ -339,8 +353,8 @@ Trên GPU NVIDIA T4, ở mức một yêu cầu đồng thời, chi phí tương
 Ngược lại, trên GPU NVIDIA A100, chi phí tương đối dao động từ 1,14 đến 1,45 ở cả ba mức đồng thời, luôn thấp hơn số token đầu ra trung bình mỗi vòng của từng tác vụ. Do đó, ngân sách cố định duy trì được lợi ích tăng tốc trong cả chín điều kiện khảo sát, phù hợp với kết quả TPOT đã trình bày.
 \par}
 
-{\color{black}
-Như vậy, hiệu năng của phương pháp dùng ngân sách nháp cố định bị chi phối bởi sự cân bằng giữa số token sinh ra (\(\tau \)) và thời gian thực hiện một vòng suy đoán (\(r\)). Trong thực nghiệm, số token trung bình thu được mỗi vòng gần như ổn định theo từng loại tác vụ (khoảng 2,1 token ở W1 và 1,8 token ở W2, W3) và không bị ảnh hưởng bởi phần cứng hay số lượng yêu cầu. Ngược lại, khi mức tải đồng thời tăng lên, chi phí tính toán mỗi vòng trên T4 và A10 tăng vọt, làm triệt tiêu lợi ích từ lượng token sinh thêm. Do đó, việc giữ cố định một giá trị \(K\) không thể đạt hiệu quả tối ưu trên mọi cấu hình và mức tải, tạo cơ sở thực nghiệm cho cơ chế điều chỉnh \(K\) thích ứng được trình bày tại Mục~\ref{sec:tn-rq2}.
+{\color{red}
+Với $K$ bằng 3, số token đầu ra trung bình mỗi vòng thay đổi ít giữa các cấu hình phần cứng và mức tải của cùng một tác vụ. Trên T4 và A10, khi số yêu cầu đồng thời tăng, chi phí tương đối của một vòng giải mã suy đoán tăng đến mức vượt lợi ích thu được từ số token sinh thêm. $K$ết quả này cho thấy hiệu quả của cấu hình đối chứng phụ thuộc vào điều kiện phục vụ. Mục~\ref{sec:tn-rq2} đánh giá khả năng hạn chế mức suy giảm này khi hệ thống tự điều chỉnh ngân sách nháp.
 \par}
 
 %=====================================================================
@@ -359,20 +373,20 @@ Mục này trả lời câu hỏi nghiên cứu RQ2 bằng cách so sánh chế 
 Hiệu năng của phương pháp thích ứng được đánh giá trên 27 điều kiện thực nghiệm, gồm ba GPU, ba tác vụ và ba mức yêu cầu đồng thời. Trong mỗi điều kiện, chế độ thích ứng được so sánh với giải mã thông thường và ngân sách cố định; TPOT và hệ số tăng tốc của từng điều kiện đã có trong Bảng~\ref{tab:t4}, \ref{tab:a10} và~\ref{tab:a100}.
 \par}
 
-{\color{black}
-Kết quả cho thấy chế độ thích ứng cải thiện TPOT so với giải mã thông thường trong 21/27 điều kiện, trong khi chế độ ngân sách cố định cải thiện ở 18/27 điều kiện. Điều này cho thấy phương pháp thích ứng đạt lợi ích tăng tốc trong nhiều điều kiện khảo sát hơn, mặc dù không đồng nghĩa với việc luôn có hiệu năng tốt hơn ngân sách cố định.
+{\color{red}
+So với giải mã thông thường, FlexSDS có thời gian sinh mỗi token (TPOT) thấp hơn trong 21/27 điều kiện, còn chế độ ngân sách cố định đạt kết quả này trong 18/27 điều kiện. Khi so sánh trực tiếp hai chế độ giải mã suy đoán, FlexSDS có TPOT thấp hơn ngân sách cố định trong 8/27 điều kiện và cao hơn trong 19/27 điều kiện còn lại.
+\par}
+
+{\color{red}
+Cả tám trường hợp FlexSDS có TPOT thấp hơn ngân sách cố định đều thuộc nhóm chín điều kiện mà ngân sách cố định làm chậm quá trình giải mã so với giải mã thông thường. Trong tám trường hợp này, tốc độ sinh token của FlexSDS cao hơn từ 7,1\% đến 52,8\% so với ngân sách cố định. Ba trường hợp trên T4 còn đạt tốc độ cao hơn giải mã thông thường. Hệ số tăng tốc thấp nhất so với giải mã thông thường tăng từ 0,57 lên 0,86. Riêng với W1 trên T4 ở mức 8 yêu cầu đồng thời, FlexSDS chậm hơn ngân~sách~cố~định~1,5\%.
+\par}
+
+{\color{red}
+Trong 18 điều kiện mà ngân sách cố định giúp tăng tốc, FlexSDS vẫn nhanh hơn giải mã thông thường. So với ngân sách cố định, tốc độ sinh token của FlexSDS thấp hơn từ 0,3\% đến 7,2\%, với mức chênh lệch trung vị là 2,5\%. Sự khác biệt này có thể liên quan đến số token đầu ra thu được trong mỗi vòng và chi phí vận hành bộ điều khiển.
 \par}
 
 {\color{black}
-Xét riêng 9 điều kiện mà ngân sách cố định chậm hơn giải mã thông thường, chế độ thích ứng nhanh hơn ngân sách cố định ở 8/9 điều kiện, với tốc độ sinh token cao hơn từ 7,1\% đến 52,8\%. Trong đó, 3 điều kiện trên T4 chuyển từ chậm hơn sang nhanh hơn giải mã thông thường. Hệ số tăng tốc thấp nhất tăng từ 0,57 lần lên 0,86 lần, nhưng vẫn nhỏ hơn 1, nên phương pháp thích ứng chưa loại bỏ hoàn toàn hiện tượng suy giảm. Trường hợp duy nhất không được cải thiện là W1 trên T4 ở mức 8, chậm hơn ngân sách cố định 1,5\%.
-\par}
-
-{\color{black}
-Ngược lại, ở 18 điều kiện mà ngân sách cố định đã có lợi, chế độ thích ứng đều chậm hơn ngân sách cố định một chút, từ 0,3\% đến 7,2\% (trung vị 2,5\%), nên vẫn giữ được phần lớn lợi ích so với giải mã thông thường. Phần chênh này có thể đến từ việc điều chỉnh ngân sách làm thay đổi số token thu được mỗi vòng và từ chi phí điều khiển bổ sung.
-\par}
-
-{\color{black}
-Bảng~\ref{tab:thong-luong-thich-ung} cho thấy thông lượng thay đổi cùng hướng với TPOT: khi chế độ thích ứng sinh token nhanh hơn một chế độ đối chứng thì thông lượng của nó cũng cao hơn, và ngược lại. Điều này đúng ở 52 trên 54 cặp so sánh (27 điều kiện, mỗi điều kiện so với hai chế độ đối chứng); hai cặp còn lại chỉ chênh dưới 0,5\%. Tuy cùng hướng, mức chênh về thông lượng thường nhỏ hơn. Chẳng hạn, ở mức 32 trên T4 và A10, chế độ thích ứng sinh token nhanh hơn ngân sách cố định từ 18,1\% đến 52,8\%, nhưng thông lượng chỉ cao hơn từ 11,1\% đến 41,8\%. Một phần nguyên nhân là thông lượng được tính trên toàn bộ thời gian xử lý, gồm cả phần xử lý đầu vào, mà phần này gần như bằng nhau giữa các chế độ.
+\textcolor{red}{So với ngân sách cố định, FlexSDS đạt thông lượng cao hơn trong 9/27 điều kiện. Trong 52/54 cặp so sánh với hai mốc đối chứng, chế độ có TPOT thấp hơn cũng đạt thông lượng cao hơn. Ở hai cặp còn lại, chênh lệch thông lượng dưới 0,5\%. Theo Bảng~\ref{tab:thong-luong-thich-ung}, mức chênh lệch thông lượng thường nhỏ hơn mức chênh lệch tốc độ sinh token.} Chẳng hạn, ở mức 32 trên T4 và A10, chế độ thích ứng sinh token nhanh hơn ngân sách cố định từ 18,1\% đến 52,8\%, nhưng thông lượng chỉ cao hơn từ 11,1\% đến 41,8\%. Một phần nguyên nhân là thông lượng được tính trên toàn bộ thời gian xử lý, gồm cả phần xử lý đầu vào, mà phần này gần như bằng nhau giữa các chế độ.
 \par}
 
 \begin{table}[H]
@@ -519,7 +533,7 @@ Sự khác biệt giữa các cấu hình, cả giữa chế độ suy đoán v�
 \par}
 
 {\color{black}
-Một vấn đề khác với mức trùng khớp giữa các cấu hình là độ lặp lại của từng cấu hình: cùng một chế độ, khi gửi lại cùng một prompt, có cho cùng đầu ra hay không. Ở mức 1 yêu cầu đồng thời, mỗi prompt được gửi lại 5 lần với W1 và 13 lần với W2, W3. Giải mã thông thường và ngân sách cố định luôn cho cùng đầu ra qua mọi lần gửi. Chế độ thích ứng cũng lặp lại hoàn toàn trên W1 và W2; riêng W3 trên A10 và A100, số prompt cho cùng đầu ra qua mọi lần gửi lần lượt là 11/12 và 7/12. Nguyên nhân cũng là cơ chế làm tròn nêu trên: bộ điều khiển có thể chọn giá trị $K$ khác nhau giữa các lần gửi, làm đường tính toán thay đổi dù prompt và kích thước batch không đổi.
+\textcolor{red}{Để đánh giá tính ổn định của đầu ra, nhóm đối chiếu văn bản thu được khi gửi cùng một prompt nhiều lần trong cùng chế độ giải mã. Ở mức một yêu cầu đồng thời, mỗi prompt được sử dụng tổng cộng 5 hoặc 6 lần đối với W1 và 13 hoặc 14 lần đối với W2 và W3.} Giải mã thông thường và ngân sách cố định luôn cho cùng đầu ra qua mọi lần gửi. Chế độ thích ứng cũng lặp lại hoàn toàn trên W1 và W2; riêng W3 trên A10 và A100, số prompt cho cùng đầu ra qua mọi lần gửi lần lượt là 11/12 và 7/12. Nguyên nhân cũng là cơ chế làm tròn nêu trên: bộ điều khiển có thể chọn giá trị $K$ khác nhau giữa các lần gửi, làm đường tính toán thay đổi dù prompt và kích thước batch không đổi.
 \par}
 
 {\color{black}
@@ -536,7 +550,7 @@ Nhằm kiểm chứng liệu các sai lệch về mặt ký tự tại Mục~\re
 \input{chapters/gen-chat-luong}
 
 {\color{black}
-Kết quả tại Bảng~\ref{tab:chat-luong} cho thấy giải mã suy đoán giữ chất lượng trích xuất tương đương giải mã thông thường. Trên cả chín cấu hình thử nghiệm (3 GPU $\times$ 3 chế độ), mô hình đều sinh ra định dạng JSON hợp lệ cho toàn bộ 30/30 hoá đơn. Độ chính xác ở từng trường thông tin giữa ba chế độ gần như tương đương, với mức dao động tối đa chỉ 1 hoá đơn và không cho thấy xu hướng suy giảm ở chế độ suy đoán; điển hình trên A10 và A100, cả hai chế độ suy đoán đạt 26/30 hoá đơn chính xác ở trường thời gian, nhỉnh hơn giải mã thông thường (25/30). Đáng chú ý, trong tổng số 55 mẫu đầu ra của giải mã suy đoán có sự sai khác nguyên văn so với giải mã thông thường, có tới 49 mẫu (chiếm 89,1\%) cho kết quả trích xuất trường dữ liệu hoàn toàn trùng khớp. Điều này cho thấy phần lớn các biến đổi nhỏ về mặt từ ngữ hoặc định dạng chuỗi không làm sai lệch giá trị ngữ nghĩa cốt lõi.
+Kết quả tại Bảng~\ref{tab:chat-luong} cho thấy giải mã suy đoán giữ chất lượng trích xuất tương đương giải mã thông thường. Trên cả chín cấu hình thử nghiệm (3 GPU $\times$ 3 chế độ), mô hình đều sinh ra định dạng JSON hợp lệ cho toàn bộ 30/30 hoá đơn. Độ chính xác ở từng trường thông tin giữa ba chế độ gần như tương đương, với mức dao động tối đa chỉ 1 hoá đơn và không cho thấy xu hướng suy giảm ở chế độ suy đoán\textcolor{red}{. Trên cả A10 và A100, hai chế độ giải mã suy đoán trích xuất đúng trường thời gian ở 26/30 hoá đơn, trong khi giải mã thông thường đạt 25/30. Trong 55 mẫu có văn bản đầu ra khác với giải mã thông thường, 49 mẫu (89,1\%) có giá trị trùng khớp ở cả bốn trường thông tin.} Điều này cho thấy phần lớn các biến đổi nhỏ về mặt từ ngữ hoặc định dạng chuỗi không làm sai lệch giá trị ngữ nghĩa cốt lõi.
 \par}
 
 {\color{black}
@@ -615,8 +629,8 @@ Kết quả thực nghiệm cho thấy hiệu quả của giải mã suy đoán 
 Đối với câu hỏi nghiên cứu RQ1, chế độ ngân sách nháp cố định $K=3$ cải thiện tốc độ giải mã trong 18/27 điều kiện khảo sát. Trên GPU T4 và A10, lợi ích tăng tốc giảm khi mức đồng thời tăng và chuyển thành suy giảm hiệu năng ở những mức tải cao hơn. Ngược lại, trên A100, ngân sách cố định duy trì được lợi ích tăng tốc trong cả chín điều kiện thực nghiệm. Kết quả này cho thấy một ngân sách nháp cố định không bảo đảm hiệu quả như nhau trên các cấu hình phần cứng và mức tải khác nhau.
 \par}
 
-{\color{black}
-Đối với câu hỏi nghiên cứu RQ2, phương pháp điều chỉnh ngân sách nháp thích ứng của FlexSDS cải thiện TPOT so với giải mã thông thường trong 21/27 điều kiện. Đặc biệt, trong chín điều kiện mà ngân sách cố định gây suy giảm hiệu năng, phương pháp thích ứng đạt TPOT tốt hơn ngân sách cố định ở tám điều kiện. Tuy nhiên, cơ chế thích ứng chưa loại bỏ hoàn toàn hiện tượng suy giảm hiệu năng và cũng không bảo đảm luôn tốt hơn ngân sách cố định khi chế độ này đã hoạt động hiệu quả.
+{\color{red}
+Đối với RQ2, FlexSDS có TPOT thấp hơn giải mã thông thường trong 21/27 điều kiện và thấp hơn ngân sách cố định trong 8/27 điều kiện. Tám trường hợp này tập trung ở những điều kiện mà ngân sách cố định làm giảm tốc độ so với giải mã thông thường. $K$ết quả cho thấy lợi ích chính của cơ chế thích ứng là hạn chế mức suy giảm hiệu năng khi điều kiện phục vụ thay đổi.
 \par}
 
 {\color{black}
@@ -635,15 +649,15 @@ Mặc dù các thực nghiệm đã được triển khai trên nhiều cấu h�
 \par}
 
 {\color{black}
-Thứ nhất, thực nghiệm chỉ sử dụng một cặp mô hình đích Qwen2.5-7B-Instruct và bộ nháp EAGLE-3.1 trên ba GPU NVIDIA T4, A10 và A100. Do đó, kết quả chưa đủ để khẳng định hiệu quả của phương pháp điều chỉnh ngân sách nháp thích ứng đối với các kiến trúc mô hình, bộ nháp và cấu hình phần cứng khác.
+Thứ nhất, thực nghiệm chỉ sử dụng một cặp mô hình đích Qwen2.5-7B-Instruct và bộ nháp EAGLE-3.1 trên ba GPU NVIDIA T4, A10 và A100. Do đó, kết quả chưa đủ để khẳng định hiệu quả của phương pháp điều chỉnh ngân sách nháp thích ứng đối với các kiến trúc mô hình, bộ nháp và cấu hình phần cứng khác. \textcolor{red}{Ở mức 8 và 32 yêu cầu đồng thời, nhóm chỉ đo chế độ cố định với $K$ bằng 3. $K$ết quả tại hai mức tải này phản ánh chênh lệch giữa FlexSDS và cấu hình đã chọn. Việc so sánh với ngân sách cố định tốt nhất cho từng điều kiện cần được kiểm chứng thêm.}
 \par}
 
 {\color{black}
 Thứ hai, tập dữ liệu thực nghiệm tập trung vào ba tác vụ xử lý thông tin hoá đơn với số lượng mẫu giới hạn. Mặc dù các tác vụ có sự khác biệt về đặc điểm đầu ra, kết quả chưa phản ánh đầy đủ hiệu năng của phương pháp trên những lĩnh vực và dạng dữ liệu khác. Ngoài ra, giới hạn độ dài đầu ra của từng tác vụ có thể ảnh hưởng đến đặc điểm giải mã và kết quả đo hiệu năng.
 \par}
 
-{\color{black}
-Thứ ba, các phép đo được thực hiện tại ba mức yêu cầu đồng thời cố định gồm 1, 8 và 32. {\color{red}Mức đồng thời chỉ là giới hạn trên: ở mức 32, các yêu cầu được gửi cùng lúc rồi giảm dần, nên kết quả phản ánh một đợt tải đến cùng lúc hơn là tải duy trì liên tục. Thực nghiệm cũng chưa phản ánh} đầy đủ môi trường có lưu lượng yêu cầu biến động liên tục hoặc nhiều loại tác vụ được phục vụ đồng thời. Vì vậy, khả năng thích nghi của bộ điều khiển trong những điều kiện tải động vẫn cần được kiểm chứng thêm.
+{\color{red}
+Thứ ba, nhóm giới hạn số yêu cầu đồng thời ở các mức 1, 8 và 32. Mỗi lần chạy chỉ gồm 32 yêu cầu nên ở mức 32, chương trình đo không bổ sung yêu cầu mới sau đợt gửi ban đầu. $K$ết quả ở mức này phản ánh một đợt tải tập trung. Khả năng thích ứng của hệ thống khi tải cao được duy trì liên tục, khi lưu lượng biến động theo thời gian hoặc khi nhiều tác vụ được phục vụ đồng thời vẫn cần được kiểm chứng.
 \par}
 
 {\color{black}

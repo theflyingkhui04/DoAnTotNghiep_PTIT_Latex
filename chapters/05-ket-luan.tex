@@ -1,25 +1,17 @@
 \TrangKhongSo{KẾT LUẬN}
 
-{\color{black}
-Trong quá trình nghiên cứu bài toán nâng cao hiệu năng suy luận của các mô hình ngôn ngữ lớn, nhóm nhận thấy một trong những khó khăn của việc áp dụng các phương pháp tăng tốc là duy trì được hiệu quả khi điều kiện vận hành thay đổi. Một phương pháp có thể mang lại lợi ích đáng kể trong những điều kiện thuận lợi nhưng cũng có thể làm suy giảm hiệu năng khi nhu cầu xử lý tăng lên. Xuất phát từ vấn đề này, nhóm đã nghiên cứu, đề xuất và xây dựng hệ thống FlexSDS với mục tiêu nâng cao khả năng thích nghi của hệ thống phục vụ suy luận trước sự thay đổi của môi trường thực thi và mức tải.
+{\color{red}
+Nhóm đã xây dựng FlexSDS, hệ thống phục vụ mô hình ngôn ngữ lớn có khả năng điều chỉnh ngân sách nháp trong quá trình giải mã. Dựa trên đặc điểm phần cứng và kết quả xử lý các yêu cầu, hệ thống lựa chọn ngân sách phù hợp cho từng bước giải mã. Nhóm cũng phát triển các công cụ hỗ trợ triển khai, giám sát và đánh giá hệ thống.
 \par}
 
-{\color{black}
-Đóng góp chính của đồ án là xây dựng được cơ chế cho phép hệ thống chủ động điều chỉnh hoạt động giải mã dựa trên đặc điểm của môi trường triển khai và thông tin thu thập trong quá trình vận hành. Trên cơ sở đó, nhóm đã phát triển một hệ thống phục vụ suy luận với các chức năng hỗ trợ triển khai, quản lý và giám sát. Bên cạnh việc xây dựng giải pháp, nhóm cũng đã thiết lập quy trình thực nghiệm, thu thập và phân tích số liệu, qua đó làm rõ những yếu tố ảnh hưởng đến hiệu quả của phương pháp tăng tốc cũng như khả năng thích nghi của giải pháp đề xuất trong các điều kiện vận hành khác nhau.
+{\color{red}
+So với giải mã thông thường, FlexSDS rút ngắn thời gian sinh mỗi token (TPOT) trong 21 trên 27 điều kiện khảo sát, còn chế độ ngân sách cố định đạt kết quả này trong 18 điều kiện. Khi so sánh trực tiếp, FlexSDS có TPOT thấp hơn ngân sách cố định trong 8 trên 27 điều kiện. Cả tám trường hợp đều thuộc nhóm chín điều kiện mà ngân sách cố định làm chậm quá trình sinh token so với giải mã thông thường. Trong ba trường hợp, FlexSDS còn đạt tốc độ cao hơn giải mã thông thường.
 \par}
 
-{\color{black}
-Kết quả thực nghiệm cho thấy phương pháp thích ứng cải thiện tốc độ sinh token so với giải mã thông thường trong 21 trên 27 điều kiện khảo sát, trong khi phương pháp sử dụng cấu hình cố định đạt được kết quả tương ứng ở 18 trên 27 điều kiện. Đáng chú ý, trong chín trường hợp cấu hình cố định gây suy giảm hiệu năng, phương pháp thích ứng cải thiện tốc độ so với cấu hình cố định ở tám trường hợp, trong đó có ba trường hợp đạt tốc độ cao hơn cả giải mã thông thường. Đồng thời, phương pháp thích ứng vẫn duy trì được phần lớn lợi ích tăng tốc trong những điều kiện mà cấu hình cố định đã hoạt động hiệu quả. Kết quả đánh giá chất lượng đầu ra cũng ghi nhận độ chính xác trích xuất thông tin gần như tương đương giữa các phương pháp trên tập dữ liệu khảo sát.
+{\color{red}
+$K$ết quả cho thấy đóng góp chính của FlexSDS là hạn chế suy giảm hiệu năng khi điều kiện phục vụ thay đổi. Ở cả 18 điều kiện mà ngân sách cố định đã giúp tăng tốc, FlexSDS vẫn nhanh hơn giải mã thông thường nhưng chậm hơn cấu hình cố định. Trên tập hoá đơn được đánh giá, độ chính xác trích xuất thông tin của ba chế độ gần tương đương.
 \par}
 
-{\color{black}
-Từ những kết quả trên, nhóm nhận thấy ưu điểm nổi bật của giải pháp nằm ở khả năng dung hoà giữa việc tận dụng lợi ích tăng tốc trong những điều kiện thuận lợi và hạn chế sự suy giảm hiệu năng trong những điều kiện bất lợi. Tuy nhiên, khả năng thích ứng này vẫn đi kèm với sự đánh đổi nhất định về hiệu năng. Trong những trường hợp cấu hình cố định đã phù hợp, phương pháp thích ứng có thể làm giảm một phần lợi ích tăng tốc. Bên cạnh đó, phạm vi thực nghiệm còn hạn chế, đặc biệt là khả năng phản ánh sự biến động liên tục của lưu lượng yêu cầu và tính đa dạng của các tác vụ trong môi trường sử dụng thực tế.
-\par}
-
-{\color{black}
-Trong thời gian tới, nhóm định hướng tiếp tục hoàn thiện cơ chế điều chỉnh nhằm nâng cao độ chính xác của các quyết định, giảm chi phí xử lý phát sinh và duy trì hiệu năng ổn định hơn trước những biến động của môi trường vận hành. Việc mở rộng phạm vi đánh giá và thử nghiệm hệ thống trong những điều kiện gần với thực tế hơn cũng là hướng phát triển cần thiết để kiểm chứng khả năng ứng dụng của giải pháp.
-\par}
-
-{\color{black}\samepage
-Qua quá trình thực hiện đồ án, nhóm nhận thấy rằng giá trị của một phương pháp tăng tốc suy luận cần được xem xét trên cả hai phương diện, bao gồm mức độ cải thiện hiệu năng có thể đạt được và khả năng duy trì lợi ích đó khi điều kiện vận hành thay đổi. Đây cũng là cơ sở để nhóm tiếp tục phát triển các giải pháp phục vụ mô hình ngôn ngữ lớn theo hướng thích ứng, hiệu quả và phù hợp hơn với nhu cầu sử dụng thực tế.
+{\color{red}
+Phạm vi thực nghiệm còn hạn chế về cấu hình đối chứng, loại tác vụ và cách tạo tải. Trong thời gian tới, nhóm dự kiến so sánh nhiều mức ngân sách cố định ở tải cao và đánh giá hệ thống khi lưu lượng yêu cầu biến động. Nhóm cũng sẽ đo riêng chi phí của bộ điều khiển để xác định nguyên nhân chênh lệch hiệu năng và cải thiện cách lựa chọn ngân sách.
 \par}
